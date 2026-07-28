@@ -41,6 +41,11 @@ try {
     process.exit(0);
   }
 
+  const fetchArgs = [turboLndFetchPath];
+  if (process.platform === "win32") {
+    fetchArgs.push("--targets=ios,android,windows");
+  }
+
   console.log(
     `[postinstall] Fetching LND binaries (react-native-turbo-lnd ${markerVersion || "none"} -> ${installedVersion}).`,
   );
@@ -52,7 +57,7 @@ try {
       if (key.toLowerCase() === "psmodulepath") delete env[key];
     }
   }
-  const result = spawnSync(process.execPath, [turboLndFetchPath], {
+  const result = spawnSync(process.execPath, fetchArgs, {
     cwd: repoRoot,
     env,
     stdio: "inherit",

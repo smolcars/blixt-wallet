@@ -169,12 +169,14 @@ export default function Drawer({ navigation }: DrawerContentComponentProps) {
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={goToLightningBrowser}>
-            <View style={style.menuItem}>
-              <Icon style={style.menuItemIcon} type="MaterialCommunityIcons" name="web" />
-              <Text style={style.menuItemText}>{t("menu.lightningBrowser")}</Text>
-            </View>
-          </TouchableOpacity>
+          {PLATFORM !== "windows" && (
+            <TouchableOpacity onPress={goToLightningBrowser}>
+              <View style={style.menuItem}>
+                <Icon style={style.menuItemIcon} type="MaterialCommunityIcons" name="web" />
+                <Text style={style.menuItemText}>{t("menu.lightningBrowser")}</Text>
+              </View>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity onPress={() => goToScreen("OnChain")}>
             <View style={style.menuItem}>
@@ -271,6 +273,7 @@ const style = StyleSheet.create({
   blixtTitle: {
     marginTop: 3,
     fontFamily: blixtTheme.fontMedium,
+    fontWeight: blixtTheme.fontMediumWeight,
     fontSize: 33 / PixelRatio.getFontScale(),
   },
   menu: {
@@ -314,6 +317,7 @@ const style = StyleSheet.create({
   },
   menuItemText: {
     fontFamily: blixtTheme.fontMedium,
+    fontWeight: blixtTheme.fontMediumWeight,
     fontSize: 14 * fontFactorNormalized,
   },
   bottom: {

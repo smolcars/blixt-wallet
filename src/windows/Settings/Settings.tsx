@@ -38,7 +38,6 @@ import {
   FeeServerRequiresHttpsError,
 } from "../../utils/onchain-fees";
 import Clipboard from "@react-native-clipboard/clipboard";
-import DialogAndroid from "react-native-dialogs";
 import { pick } from "@react-native-documents/picker";
 import NativeBlixtTools from "../../turbomodules/NativeBlixtTools";
 import { IFiatRates } from "../../state/Fiat";
@@ -56,6 +55,7 @@ import { blixtTheme } from "../../native-base-theme/variables/commonColor";
 import Input from "../../components/Input";
 import ReactNativePermissions from "react-native-permissions";
 import notifee, { AuthorizationStatus } from "@notifee/react-native";
+import DialogAndroid from "../../utils/dialog-android";
 import { restartAppOrNotify, showRestartNeededAlert } from "../../utils/restart-app";
 
 interface ISettingsProps {
