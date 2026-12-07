@@ -302,7 +302,7 @@ export const setupApp = async () => {
       StorageItem.transactionGeolocationMapStyle,
       "darkMode" satisfies keyof typeof MapStyle,
     ),
-    setItem(StorageItem.onchainExplorer, "mempool"),
+    setItem(StorageItem.onchainExplorer, "rbitcoin"),
     setItem(StorageItem.onchainFeeServer, defaultOnchainFeeServer(Chain)),
     setItemObject<boolean>(StorageItem.multiPathPaymentsEnabled, true),
     setItem(StorageItem.onboardingState, "SEND_ONCHAIN"),

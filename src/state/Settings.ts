@@ -36,6 +36,7 @@ import { languages } from "../i18n/i18n.constants";
 const log = logger("Settings");
 
 export const OnchainExplorer = {
+  rbitcoin: "https://rbitcoin.space/tx/",
   mempool: `https://mempool.space/${Chain === "testnet" ? "testnet/" : ""}tx/`,
   blockstream: `https://blockstream.info/${Chain === "testnet" ? "testnet/" : ""}tx/`,
   oxt: `https://oxt.me/transaction/`,
@@ -260,7 +261,7 @@ export const settings: ISettingsModel = {
       ((await getItem(StorageItem.transactionGeolocationMapStyle)) as keyof typeof MapStyle) ||
         "darkMode",
     );
-    actions.setOnchainExplorer((await getItem(StorageItem.onchainExplorer)) ?? "mempool");
+    actions.setOnchainExplorer((await getItem(StorageItem.onchainExplorer)) ?? "rbitcoin");
     actions.setOnchainFeeServer(
       (await getItem(StorageItem.onchainFeeServer)) ?? defaultOnchainFeeServer(Chain),
     );
@@ -769,7 +770,7 @@ export const settings: ISettingsModel = {
   preferFiat: false,
   transactionGeolocationEnabled: false,
   transactionGeolocationMapStyle: "darkMode",
-  onchainExplorer: "mempool",
+  onchainExplorer: "rbitcoin",
   onchainFeeServer: defaultOnchainFeeServer(Chain),
   multiPathPaymentsEnabled: false,
   torEnabled: false,
