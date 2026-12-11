@@ -103,7 +103,8 @@ export default function SendCamera({ navigation }: Props) {
     setBusy(true);
     try {
       const [accepted] = await promptLightningAddress();
-      if (accepted && focusedRef.current) {
+      // LoadingModal just closed; useIsFocused may not have rendered that change yet.
+      if (accepted && mountedRef.current && navigation.isFocused()) {
         setPaused(true);
         gotoLnurl("PayRequest");
       }

@@ -23,7 +23,7 @@ Dependency fixes found during Blixt's platform work. Status reflects the last re
 
 The bridgeless module-selection helper only selected Turbo Animated on iOS. Include macOS while retaining the existing bridgeless and C++-driver guards.
 
-- Local patch: [react-native-macos@0.83.0.patch](patches/react-native-macos@0.83.0.patch).
+- Local patch: [react-native-macos@0.83.1.patch](patches/react-native-macos@0.83.1.patch). Both the Animated fix and runtime-teardown completion API are still needed on 0.83.1.
 - Checkout: `~/Projects/Blixt/react-native-macos-animation-fix`.
 - Branch: `fix/macos-bridgeless-native-animated`; commit: `3be54f4`.
 - Reproducer: `~/Projects/Blixt/react-native-macos-animation-reproducer`.

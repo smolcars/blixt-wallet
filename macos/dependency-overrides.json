@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "react-native": "0.83.10",
-    "react-native-macos": "0.83.0",
+    "react-native-macos": "0.83.1",
     "react-native-screens": "4.25.0",
     "blixt-macos-camera": "file:./camera",
     "blixt-macos-biometrics": "file:./biometrics"
@@ -14,6 +14,6 @@
   },
   "patchedDependencies": {
     "react-native-screens@4.25.0": "patches/react-native-screens@4.25.0.patch",
-    "react-native-macos@0.83.0": "patches/react-native-macos@0.83.0.patch"
+    "react-native-macos@0.83.1": "patches/react-native-macos@0.83.1.patch"
   }
 }

@@ -70,7 +70,7 @@
     "react-native-keyboard-controller": "^1.22.4",
     "react-native-keychain": "10.0.0",
     "react-native-linear-gradient": "^2.8.3",
-    "react-native-macos": "0.83.0",
+    "react-native-macos": "0.83.1",
     "react-native-maps": "1.29.0",
     "react-native-nitro-image": "0.15.2",
     "react-native-nitro-modules": "0.37.0",
@@ -135,6 +135,7 @@
     "eslint-plugin-prettier": "5.5.6",
     "eslint-plugin-react-hooks": "^7.1.1",
     "prettier": "3.9.6",
+    "react-test-renderer": "19.2.3",
     "typescript": "7.0.2",
     "vite": "^8.2.2",
     "vite-plugin-node-polyfills": "^0.28.0",
@@ -157,7 +158,7 @@
     }
   },
   "patchedDependencies": {
-    "react-native-macos@0.83.0": "../patches/react-native-macos@0.83.0.patch",
+    "react-native-macos@0.83.1": "../patches/react-native-macos@0.83.1.patch",
     "react-native-screens@4.25.0": "../patches/react-native-screens@4.25.0.patch",
     "react-native-svg@15.15.5": "../patches/react-native-svg@15.15.5.patch"
   }

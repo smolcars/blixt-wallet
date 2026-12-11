@@ -2,7 +2,7 @@
 
 Upstream fixes and contribution follow-ups are tracked in [UPSTREAM_FIXES.md](../UPSTREAM_FIXES.md).
 
-The target uses the React Native macOS 0.83.0 template and now runs a minimal wallet with temporary desktop adapters. A development-signed, sandboxed Regtest build reached Overview, created a real wallet, and unlocked it after restart. Dependency installation, autolinking, code generation, and JavaScript bundling pass. The original debug mainnet wallet has also been backed up, reopened, and unlocked; the user confirmed it works. This is an initial runnable target, not validation of every feature or migration path. Later issue-log entries supersede the historical initial-build results below.
+The target runs React Native macOS 0.83.1, based on the 0.83.0 template and now runs a minimal wallet with temporary desktop adapters. A development-signed, sandboxed Regtest build reached Overview, created a real wallet, and unlocked it after restart. Dependency installation, autolinking, code generation, and JavaScript bundling pass. The original debug mainnet wallet has also been backed up, reopened, and unlocked; the user confirmed it works. This is an initial runnable target, not validation of every feature or migration path. Later issue-log entries supersede the historical initial-build results below.
 
 ## Current status — 2026-10-16
 
@@ -18,7 +18,7 @@ macOS now uses the shared background-gradient header instead of the SVG componen
 
 Mobile uses the root `package.json`, `bun.lock`, and `node_modules` with RN 0.85.2. macOS has its own `macos/package.json`, `macos/bun.lock`, and `macos/node_modules`. Shared application source remains in `src/`; there is no copy of the app.
 
-Do not edit `macos/package.json` by hand. `scripts/sync-macos-package.cjs` generates it from the root dependencies/devDependencies and `macos/dependency-overrides.json`. Shared dependency additions, changes, and removals propagate automatically. The override file contains only desktop differences: RN 0.83.10, react-native-macos 0.83.0, Screens 4.25.0, matching RN tooling, the two-import Screens patch, and the bridgeless Animated module selection and runtime shutdown patch. React currently stays at the shared 19.2.3 version. The macOS fork's exact RN peer is now satisfied.
+Do not edit `macos/package.json` by hand. `scripts/sync-macos-package.cjs` generates it from the root dependencies/devDependencies and `macos/dependency-overrides.json`. Shared dependency additions, changes, and removals propagate automatically. The override file contains only desktop differences: RN 0.83.10, react-native-macos 0.83.1, Screens 4.25.0, matching RN tooling, the two-import Screens patch, and the bridgeless Animated module selection and runtime shutdown patch. React currently stays at the shared 19.2.3 version. The macOS fork's exact RN peer is now satisfied.
 
 The generator also derives the application version, engine requirement, codegen configuration (adjusting the shared-source path), and inherited patches. Desktop scripts are explicit rather than inheriting mobile build/postinstall commands. Generated dependency declarations remain synchronized; the two lockfiles resolve and freeze their own dependency graphs. A shared version range can resolve differently between lockfiles, and each platform still needs compatibility testing.
 
@@ -40,7 +40,7 @@ Screens is installed under its real package name in the desktop tree; the former
 
 The previous single-root solution is preserved by Git snapshot `3c364219` (`Restore runnable macOS wallet with isolated root dependency resolution`). Later historical log entries describing root aliases refer to that snapshot, not the current layout.
 
-Sources: [0.83.0 release](https://github.com/microsoft/react-native-macos/releases/tag/react-native-macos%400.83.0), [published macOS package](https://unpkg.com/react-native-macos@0.83.0/package.json), [template](https://github.com/microsoft/react-native-macos/tree/19f618c/packages/react-native/local-cli/generator-macos/templates/macos).
+Sources: [0.83.1 release](https://github.com/microsoft/react-native-macos/releases/tag/react-native-macos%400.83.1), [published macOS package](https://unpkg.com/react-native-macos@0.83.1/package.json), [template](https://github.com/microsoft/react-native-macos/tree/19f618c/packages/react-native/local-cli/generator-macos/templates/macos).
 
 ## Setup and checks
 
@@ -389,7 +389,7 @@ Re-enabled transitions experimentally and reproduced the original failure with r
 
 RN macOS 0.83.0's `Libraries/Animated/shouldUseTurboAnimatedModule.js` only selected the bridgeless Turbo Animated module for `Platform.OS === "ios"`. The running macOS app was bridgeless/Fabric and exposed `NativeAnimatedTurboModule`, but this check selected the older Animated module instead. The older path can leave queued operations waiting for mounting work; the Turbo implementation explicitly flushes animation starts. Including macOS in that platform check made the standalone native probe advance and finish and resolved the navigation stall.
 
-Persisted the fix as `patches/react-native-macos@0.83.0.patch`, registered only in `macos/dependency-overrides.json` and the generated desktop package/lockfile. This changes JavaScript module selection, not native implementation, and retains the existing C++-driver and bridgeless guards. No React Navigation patch, custom adapter, or JS-driver override is needed. Mobile's RN package is untouched.
+Persisted the fix as a versioned patch under `patches/`, registered only in `macos/dependency-overrides.json` and the generated desktop package/lockfile. This changes JavaScript module selection, not native implementation, and retains the existing C++-driver and bridgeless guards. No React Navigation patch, custom adapter, or JS-driver override is needed. Mobile's RN package is untouched.
 
 Removed the forced macOS no-animation options from the shared stack hook and root horizontal transitions. The existing screen-transitions preference now works on macOS. Desktop nested fades use upstream `forFadeFromCenter` with its normalized progress range instead of the old custom index-dependent fade. Desktop swipe-back gestures remain disabled; intentionally unanimated routes such as Help and Overview retain their existing behavior.
 
@@ -575,3 +575,17 @@ A user crash report showed `__cxa_pure_virtual` in Fabric `ShadowNode::clone` / 
 Every normal termination now waits for React invalidation after the LND wait (or immediately if LND is not RPC-ready). The RN macOS patch adds host/instance invalidation completion callbacks, coalesces repeated invalidations, and explicitly stops the JS message queue before signalling completion on the main queue. AppDelegate only permits termination after that signal. Persistent Mode window hiding still does not begin teardown. The local Apple getStatus stub is unrelated to the polling path, which calls the C export directly.
 
 Validation: signed arm64 Debug build passed. Three isolated app runs loaded a JavaScript-driven looping animation, received normal Quit events, logged React teardown completion, and exited with code zero. The probe used a separate bundle identifier and no wallet code or data. Native coordinator tests also cover waiting for the React completion callback. The user subsequently confirmed the rebuilt wallet quits without a crash.
+
+## React Native macOS 0.83.1 — 2026-12-09
+
+Updated the desktop override, generated manifest, Bun lockfile, and CocoaPods lockfile to 0.83.1. The release still requires upstream RN 0.83.10 and its matching tooling. Its virtualized-lists package moves to 0.83.1 as well.
+
+The [release](https://github.com/microsoft/react-native-macos/releases/tag/react-native-macos%400.83.1) includes Fabric native-props synchronization, safe-area, and accessibility fixes. It does not include our bridgeless Animated selection fix or the host/instance invalidation-completion API. Both remain in `patches/react-native-macos@0.83.1.patch`; the patch applies unchanged, and the installed files match the published package plus that patch.
+
+Validation: dependency installation, frozen-lockfile validation, CocoaPods/codegen, all 67 focused regression tests, the production macOS JavaScript bundle, and an arm64 Debug native build with signing disabled pass. Wallet startup and hardware interaction were not repeated for this patch upgrade.
+
+### Final review and shutdown recheck — 2026-12-11
+
+All 74 regression tests and the production macOS bundle pass. Manual Lightning-address entry now checks navigation's current focus after LoadingModal closes, avoiding a stale React focus value that could discard a successful lookup. Navigation regression tests cover success, cancellation, unsuccessful lookups, and completion after leaving Send.
+
+The native shutdown coordinator test again passed readiness gating, waiting for status zero rather than the RPC reply, the 15-second timeout, and waiting for React teardown acknowledgement. Three isolated runs of the 0.83.1 Debug app binary, using a separate bundle identifier and a wallet-free JavaScript animation screen, received normal termination requests, logged React teardown completion, and exited with code zero. No existing wallet or live LND daemon was started or stopped during this recheck.

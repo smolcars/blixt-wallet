@@ -15,6 +15,7 @@
 		985DDBC6A9FAB958AC53E525 /* NativeSpeedloader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 98BF0F9122D57AABCC734FED /* NativeSpeedloader.cpp */; };
 		AAF171900000000000000002 /* BlixtNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF171900000000000000001 /* BlixtNotifications.swift */; };
 		AAF171900000000000000004 /* BlixtNotificationsBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = AAF171900000000000000003 /* BlixtNotificationsBridge.m */; };
+		ABC123450000000000000001 /* BlixtLndShutdown.mm in Sources */ = {isa = PBXBuildFile; fileRef = ABC123450000000000000002 /* BlixtLndShutdown.mm */; };
 		CC3585152A5F1AB5006924C2 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = CC3585142A5F1AB5006924C2 /* Fonts */; };
 		CC855CF72CB68FD000C74CC4 /* BlixtToolsTurbo.mm in Sources */ = {isa = PBXBuildFile; fileRef = CC855CF62CB68FD000C74CC4 /* BlixtToolsTurbo.mm */; };
 		CC9860EE2A5F393500047BB1 /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = CC9860ED2A5F391D00047BB1 /* libresolv.tbd */; };
@@ -27,7 +28,6 @@
 		CCF0B1012E22222200B11111 /* ScheduledSyncTurbo.mm in Sources */ = {isa = PBXBuildFile; fileRef = CCF0B1032E22222200B11111 /* ScheduledSyncTurbo.mm */; };
 		D0A21E7D0DC47563FFC374AF /* NativeSpeedloaderModuleProvider.mm in Sources */ = {isa = PBXBuildFile; fileRef = BDDD30E1F302CD43C71AC731 /* NativeSpeedloaderModuleProvider.mm */; };
 		F4AA76A8F5B3294D3F2ECF4E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A3E24C472B13DD57D26AF383 /* PrivacyInfo.xcprivacy */; };
-		ABC123450000000000000001 = {isa = PBXBuildFile; fileRef = ABC123450000000000000002; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,6 +46,7 @@
 		A9BD7459E243B80577E9ED0F /* Pods-BlixtWallet-macOS.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlixtWallet-macOS.release.xcconfig"; path = "Target Support Files/Pods-BlixtWallet-macOS/Pods-BlixtWallet-macOS.release.xcconfig"; sourceTree = "<group>"; };
 		AAF171900000000000000001 /* BlixtNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlixtNotifications.swift; sourceTree = "<group>"; };
 		AAF171900000000000000003 /* BlixtNotificationsBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BlixtNotificationsBridge.m; sourceTree = "<group>"; };
+		ABC123450000000000000002 /* BlixtLndShutdown.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = BlixtLndShutdown.mm; sourceTree = "<group>"; };
 		ABC8E9039325EFFA65F6F005 /* LndMobileToolsTurbo.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = LndMobileToolsTurbo.mm; path = ../ios/LndMobile/LndMobileToolsTurbo.mm; sourceTree = "<group>"; };
 		AEE1D77CCB16CF78F11ED4A4 /* libPods-BlixtWallet.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-BlixtWallet.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B29DDBA289F4975C5AE6FB87 /* Pods-BlixtWallet.release regtest.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlixtWallet.release regtest.xcconfig"; path = "Target Support Files/Pods-BlixtWallet/Pods-BlixtWallet.release regtest.xcconfig"; sourceTree = "<group>"; };
@@ -66,7 +67,6 @@
 		CCF0B1022E22222200B11111 /* ScheduledSyncTurbo.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = ScheduledSyncTurbo.h; path = ../ios/LndMobile/ScheduledSyncTurbo.h; sourceTree = "<group>"; };
 		CCF0B1032E22222200B11111 /* ScheduledSyncTurbo.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = ScheduledSyncTurbo.mm; path = ../ios/LndMobile/ScheduledSyncTurbo.mm; sourceTree = "<group>"; };
 		FED7D8800362015D2F8292FC /* Pods-BlixtWallet.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlixtWallet.release.xcconfig"; path = "Target Support Files/Pods-BlixtWallet/Pods-BlixtWallet.release.xcconfig"; sourceTree = "<group>"; };
-		ABC123450000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = BlixtLndShutdown.mm; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -97,7 +97,7 @@
 				CC26772C2A50A80E005E96BE /* BlixtWallet-macOS.entitlements */,
 				5142014C2437B4B30078DB4F /* AppDelegate.swift */,
 				01036C4A4D724146887AC71E /* BlixtMenuBarController.swift */,
-				ABC123450000000000000002,
+				ABC123450000000000000002 /* BlixtLndShutdown.mm */,
 				AAF171900000000000000003 /* BlixtNotificationsBridge.m */,
 				AAF171900000000000000001 /* BlixtNotifications.swift */,
 				514201512437B4B40078DB4F /* Assets.xcassets */,
@@ -356,7 +356,7 @@
 				CC9860FE2A5F3A3A00047BB1 /* lightning.pb.swift in Sources */,
 				5142014D2437B4B30078DB4F /* AppDelegate.swift in Sources */,
 				77BA30D0A28B41B69F346B00 /* BlixtMenuBarController.swift in Sources */,
-				ABC123450000000000000001,
+				ABC123450000000000000001 /* BlixtLndShutdown.mm in Sources */,
 				AAF171900000000000000004 /* BlixtNotificationsBridge.m in Sources */,
 				AAF171900000000000000002 /* BlixtNotifications.swift in Sources */,
 				CC9860FB2A5F3A3A00047BB1 /* BlixtTools.swift in Sources */,

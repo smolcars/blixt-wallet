@@ -138,7 +138,7 @@ To start the application:
 
 ### macOS
 
-The macOS target is being restored on React Native macOS 0.83.0 and requires macOS 14 or newer. Its `macos/package.json` is generated from the root manifest plus `macos/dependency-overrides.json`, with a separate desktop lockfile and install tree; mobile remains on React Native 0.85.2. A minimal signed Regtest wallet now runs with temporary adapters and disabled desktop features. Wallet creation and restart/unlock have been checked. See [restoration status and library compatibility](macos/RESTORATION.md) for limitations and validation details.
+The macOS target is being restored on React Native macOS 0.83.1 and requires macOS 14 or newer. Its `macos/package.json` is generated from the root manifest plus `macos/dependency-overrides.json`, with a separate desktop lockfile and install tree; mobile remains on React Native 0.85.2. A minimal signed Regtest wallet now runs with temporary adapters and disabled desktop features. Wallet creation and restart/unlock have been checked. See [restoration status and library compatibility](macos/RESTORATION.md) for limitations and validation details.
 
 - Install [Xcode](https://developer.apple.com/xcode/), [Node](https://nodejs.org) and [Bun](https://bun.com)
 - Install CocoaPods (`pod` must be on your PATH).

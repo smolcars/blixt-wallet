@@ -52,7 +52,7 @@ test("desktop shared imports resolve inside its own install tree", () => {
   };
   for (const [name, expected, version] of [
     ["react-native-screens", "react-native-screens", "4.25.0"],
-    ["react-native", "react-native-macos", "0.83.0"],
+    ["react-native", "react-native-macos", "0.83.1"],
     ["react", "react", "19.2.3"],
   ]) {
     const result = desktop.resolver.resolveRequest(context, name, "macos");
