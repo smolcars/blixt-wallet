@@ -45,7 +45,7 @@ import { LoginMethods } from "../../state/Security";
 import { MapStyle } from "../../utils/google-maps";
 import TorSvg from "./TorSvg";
 import { fromUnixTime } from "date-fns";
-import { readFile } from "react-native-fs";
+import { readFile } from "@dr.pogodin/react-native-fs";
 import { useTranslation } from "react-i18next";
 import { verifyChanBackup } from "react-native-turbo-lnd";
 import { NavigationProp } from "@react-navigation/native";
@@ -2017,7 +2017,7 @@ ${t("experimental.tor.disabled.msg2")}`;
             },
           ]
         : []),
-      ...(["android", "macos"].includes(PLATFORM)
+      ...(["android", "macos", "windows"].includes(PLATFORM)
         ? [
             {
               type: "item",
@@ -2027,7 +2027,7 @@ ${t("experimental.tor.disabled.msg2")}`;
                 ? t("debug.persistentServices.subtitleMacos", {
                     defaultValue: "Keep the node running when you close the window. Use Quit Blixt to exit.",
                   })
-                : t("debug.persistentServices.subtitle"),
+                : t(PLATFORM === "windows" ? "debug.persistentServices.subtitleWindows" : "debug.persistentServices.subtitle"),
               checkBox: true,
               checked: persistentServicesEnabled,
               onPress: changePersistentServicesEnabledPress,

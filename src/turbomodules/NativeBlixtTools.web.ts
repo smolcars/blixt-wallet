@@ -66,6 +66,7 @@ const NativeBlixtToolsWeb: Spec = {
   excludeLndICloudBackup: async () => true,
   setPersistentModeEnabled: (_enabled: boolean) => {},
   macosOpenFileDialog: async () => null,
+  setPersistentModeEnabled: (_enabled: boolean) => {},
   onLndLog: emptyLndLogEmitter,
 };
 

@@ -39,6 +39,7 @@ export interface Spec extends TurboModule {
   DEBUG_deleteWallet(): Promise<boolean>;
   DEBUG_deleteDatafolder(): Promise<boolean>;
   restartApp(): void;
+  setPersistentModeEnabled(enabled: boolean): void;
   checkICloudEnabled(): Promise<boolean>;
   checkApplicationSupportExists(): Promise<boolean>;
   createIOSApplicationSupportAndLndDirectories(): Promise<boolean>;

@@ -43,7 +43,7 @@ export enum StorageItem {
   fiatUnit = "fiatUnit",
   name = "name",
   language = "language",
-  walletPassword = "walletPassword",
+  walletPassword = "walletPassword", // Legacy plaintext key: migration/removal only; use keystore for writes.
   autopilotEnabled = "autopilotEnabled",
   autopilotNodePubkey = "autopilotNodePubkey",
   pushNotificationsEnabled = "pushNotificationsEnabled",

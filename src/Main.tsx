@@ -47,6 +47,7 @@ import { PLATFORM } from "./utils/constants";
 import Prompt, { IPromptNavigationProps } from "./windows/HelperWindows/Prompt";
 import HelperAlert, { IHelperAlertNavigationProps } from "./windows/HelperWindows/Alert";
 import { isInstanceBricked } from "./storage/app";
+import NativeBlixtTools from "./turbomodules/NativeBlixtTools";
 
 const RootStack = createStackNavigator();
 
@@ -96,7 +97,7 @@ export type RootStackParamList = {
 export default function Main() {
   const persistentServicesEnabled = useStoreState((store) => store.settings.persistentServicesEnabled);
   useEffect(() => {
-    if (PLATFORM === "macos") {
+    if (PLATFORM === "macos" || PLATFORM === "windows") {
       NativeBlixtTools.setPersistentModeEnabled(persistentServicesEnabled);
     }
   }, [persistentServicesEnabled]);
@@ -302,7 +303,7 @@ export default function Main() {
       );
     }
     return (
-      <>
+      <Container>
         <StatusBar
           backgroundColor="transparent"
           hidden={false}
@@ -310,7 +311,7 @@ export default function Main() {
           networkActivityIndicatorVisible={true}
           barStyle="light-content"
         />
-      </>
+      </Container>
     );
   }
 

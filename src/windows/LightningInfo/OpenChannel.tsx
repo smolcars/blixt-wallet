@@ -146,7 +146,7 @@ export default function OpenChannel({ navigation, route }: IOpenChannelProps) {
                   value={peer}
                   onChangeText={setPeer}
                 />
-                {PLATFORM !== "macos" && PLATFORM !== "windows" && (
+                {PLATFORM !== "macos" && (
                   <Icon type="AntDesign" name="camera" onPress={onCameraPress} />
                 )}
               </>

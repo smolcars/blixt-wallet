@@ -148,13 +148,6 @@ const config = {
         };
       }
 
-      if (platform === "windows" && moduleName === "react-native-vision-camera") {
-        return {
-          filePath: path.resolve(__dirname, "src/shims/react-native-vision-camera.windows.tsx"),
-          type: "sourceFile",
-        };
-      }
-
       if (platform === "windows" && moduleName === "react-native-permissions") {
         return {
           filePath: path.resolve(__dirname, "src/shims/react-native-permissions.windows.ts"),
@@ -165,24 +158,6 @@ const config = {
       if (platform === "windows" && moduleName === "react-native-webview") {
         return {
           filePath: path.resolve(__dirname, "src/shims/webview.windows.tsx"),
-          type: "sourceFile",
-        };
-      }
-
-      if (platform === "windows" && moduleName === "react-native-turbo-lnd") {
-        return resolve(
-          {
-            ...context,
-            resolveRequest: null,
-          },
-          "react-native-turbo-lnd/mock",
-          platform,
-        );
-      }
-
-      if (platform === "windows" && moduleName === "react-native-fs") {
-        return {
-          filePath: path.resolve(__dirname, "src/shims/react-native-fs.windows.ts"),
           type: "sourceFile",
         };
       }
@@ -201,20 +176,6 @@ const config = {
         };
       }
 
-      if (platform === "windows" && moduleName === "react-native-svg") {
-        return {
-          filePath: path.resolve(__dirname, "src/shims/react-native-svg.windows.tsx"),
-          type: "sourceFile",
-        };
-      }
-
-      if (platform === "windows" && moduleName === "react-native-svg/css") {
-        return {
-          filePath: path.resolve(__dirname, "src/shims/react-native-svg-css.windows.tsx"),
-          type: "sourceFile",
-        };
-      }
-
       return resolve(
         {
           ...context,
@@ -226,7 +187,8 @@ const config = {
     },
     blockList: [
       // This stops "npx @react-native-community/cli run-windows" from causing the metro server to crash if its already running
-      new RegExp(`^${windowsPathRegExpSource}(?:[\\\\/].*)?$`, "i"),
+      // Camera's JS specs live alongside its native implementation, as on macOS.
+      new RegExp(`^${windowsPathRegExpSource}[\\\\/](?!camera(?:[\\\\/]|$)).+`, "i"),
       // This prevents "npx @react-native-community/cli run-windows" from hitting: EBUSY: resource busy or locked, open msbuild.ProjectImports.zip or other files produced by msbuild
       new RegExp(`^${rnwPathRegExpSource}[\\\\/]build(?:[\\\\/].*)?$`, "i"),
       new RegExp(`^${rnwPathRegExpSource}[\\\\/]target(?:[\\\\/].*)?$`, "i"),

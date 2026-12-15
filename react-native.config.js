@@ -34,16 +34,6 @@ module.exports = {
         windows: null,
       },
     },
-    "react-native-fs": {
-      platforms: {
-        windows: null,
-      },
-    },
-    "react-native-svg": {
-      platforms: {
-        windows: null,
-      },
-    },
   },
   assets: ["./assets/fonts/"],
 };

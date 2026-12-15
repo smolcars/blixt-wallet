@@ -117,8 +117,9 @@ class BarcodeMask extends React.Component<IBarcodeMaskProps> {
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...StyleSheet.absoluteFill,
   },
   finder: {
     alignItems: "center",

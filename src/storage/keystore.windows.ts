@@ -1,17 +1,10 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-// Temporary Windows bring-up shim. This is intentionally isolated so it can be
-// replaced with real secure storage once a Windows-native backend exists.
-const PREFIX = "@blixt/windows/insecure-keystore/";
-
-const getStorageKey = (key: string) => `${PREFIX}${key}`;
-
+import NativeWindowsKeystore from "./NativeWindowsKeystore";
 export const setItem = async (key: string, value: string, _accessible?: unknown) => {
-  await AsyncStorage.setItem(getStorageKey(key), value);
+  await NativeWindowsKeystore.setItem(key, value);
 };
 
 export const getItem = async (key: string): Promise<string | null> => {
-  return await AsyncStorage.getItem(getStorageKey(key));
+  return await NativeWindowsKeystore.getItem(key);
 };
 
 export const setItemObject = async <T>(key: string, value: T) =>
@@ -19,7 +12,7 @@ export const setItemObject = async <T>(key: string, value: T) =>
 export const getItemObject = async (key: string) => JSON.parse((await getItem(key)) || "null");
 
 export const removeItem = async (key: string) => {
-  await AsyncStorage.removeItem(getStorageKey(key));
+  await NativeWindowsKeystore.removeItem(key);
 };
 
 export const setSeed = async (seed: string[]) => setItemObject("seed", seed);

@@ -708,8 +708,10 @@ export function DrawerComponent() {
       screenOptions={{
         header: () => <></>,
         drawerStyle: {
-          backgroundColor: "transparent",
-          borderRightColor: "transparent",
+          backgroundColor: blixtTheme.dark,
+          // Permanent drawers add a themed hairline border by default.
+          borderLeftWidth: 0,
+          borderRightWidth: 0,
           width: 315,
           borderEndColor: blixtTheme.dark,
           // Permanent drawers add a hairline separator; omit it on macOS.

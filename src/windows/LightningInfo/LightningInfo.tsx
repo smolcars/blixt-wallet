@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { Icon, H1, Fab, Spinner } from "native-base";
 import { StackNavigationProp } from "@react-navigation/stack";
 
@@ -245,6 +245,14 @@ const style = StyleSheet.create({
   },
   fab: {
     backgroundColor: blixtTheme.primary,
+    ...Platform.select({
+      windows: {
+        // RNW draws the legacy NativeBase shadow as an opaque square.
+        shadowOpacity: 0,
+        shadowRadius: 0,
+        elevation: 0,
+      },
+    }),
   },
   fabNewChannelIcon: {
     color: blixtTheme.light,
