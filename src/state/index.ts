@@ -1,5 +1,5 @@
 import * as base64 from "base64-js";
-import { RnTor } from "react-native-nitro-tor";
+import { Tor } from "react-native-nitro-tor";
 
 import { Action, Thunk, action, thunk } from "easy-peasy";
 import { AlertButton } from "react-native";
@@ -296,23 +296,18 @@ export const model: IStoreModel = {
         try {
           actions.setTorLoading(true);
 
-          const torResult = await RnTor.startTorIfNotRunning({
-            data_dir: TOR_SETTINGS.dataDir,
-            socks_port: TOR_SETTINGS.socksPort,
-            target_port: TOR_SETTINGS.targetPort,
-            timeout_ms: TOR_SETTINGS.timeoutMs,
+          const torResult = await Tor.daemon.start({
+            dataDirectory: TOR_SETTINGS.dataDir,
+            socksPort: TOR_SETTINGS.socksPort,
+            bootstrapTimeoutMs: TOR_SETTINGS.timeoutMs,
           });
 
           log.i("tor result", [torResult]);
 
-          if (!torResult.is_success) {
-            throw new Error(torResult.error_message);
-          }
-
           args = `--tor.active `;
-          args += `--tor.socks=127.0.0.1:${TOR_SETTINGS.socksPort} `;
+          args += `--tor.socks=${torResult.socksAddress} `;
           args += `--tor.v3 `;
-          args += `--tor.control=${torResult.control} `;
+          args += `--tor.control=${torResult.controlAddress} `;
           args += `--listen=localhost `;
 
           debugShowStartupInfo &&

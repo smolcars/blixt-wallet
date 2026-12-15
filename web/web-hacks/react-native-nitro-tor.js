@@ -1,13 +1,11 @@
-export const RnTor = {
-  async startTorIfNotRunning() {
-    return {
-      is_success: false,
-      error_message: "Tor is not available on web",
-      control: "",
-    };
+export const Tor = {
+  daemon: {
+    async start() {
+      throw new Error("Tor is not available on web");
+    },
   },
 };
 
 export default {
-  RnTor,
+  Tor,
 };
