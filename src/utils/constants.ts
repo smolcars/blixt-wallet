@@ -1,5 +1,5 @@
 import { Platform, StatusBar } from "react-native";
-import { DocumentDirectoryPath } from "react-native-fs";
+import { DocumentDirectoryPath } from "@dr.pogodin/react-native-fs";
 
 import { Chain } from "./build";
 import { LndLogLevel } from "../state/Settings";

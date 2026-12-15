@@ -19,7 +19,7 @@ import { DrawerActions, useNavigation, NavigationProp } from "@react-navigation/
 import { createDrawerNavigator } from "@react-navigation/drawer";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { getStatusBarHeight } from "react-native-status-bar-height";
-import { LegendList } from "@legendapp/list";
+import { LegendList } from "@legendapp/list/react-native";
 import BigNumber from "bignumber.js";
 
 import { RootStackParamList } from "../Main";
@@ -708,10 +708,11 @@ export function DrawerComponent() {
       screenOptions={{
         header: () => <></>,
         drawerStyle: {
-          backgroundColor: "transparent",
-          borderRightColor: "transparent",
+          backgroundColor: blixtTheme.dark,
+          // Permanent drawers add a themed hairline border by default.
+          borderLeftWidth: 0,
+          borderRightWidth: 0,
           width: 315,
-          borderEndColor: blixtTheme.dark,
         },
         drawerType: layoutMode === "mobile" ? "front" : "permanent",
         swipeEdgeWidth: 400,

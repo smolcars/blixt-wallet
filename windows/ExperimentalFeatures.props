@@ -24,9 +24,9 @@
     <!--
       Temporary bring-up escape hatch.
 
-      Several third-party Windows projects still trip the Windows App SDK
-      transitive dependency verifier under RNW 0.82 even when they otherwise
-      build. Suppress that verifier so we can reach the next real blocker.
+      AsyncStorage 2.2.0 still trips the Windows App SDK transitive dependency
+      verifier under RNW 0.85.0. Keep this override until its Windows project
+      includes the required transitive package references.
     -->
     <WindowsAppSDKVerifyTransitiveDependencies>false</WindowsAppSDKVerifyTransitiveDependencies>
 

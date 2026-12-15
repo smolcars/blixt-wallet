@@ -1,5 +1,20 @@
 {
   "common": {
+    "camera": {
+      "permissionDenied": "Allow camera access and desktop app access in Windows Settings → Privacy & security → Camera, then retry.",
+      "noDevice": "No camera found. Connect a camera and retry, or paste an invoice.",
+      "openFailed": "Could not open the camera.",
+      "listFailed": "Could not list cameras.",
+      "choose": "Choose camera",
+      "cancel": "Cancel",
+      "openSettings": "Open Windows Settings",
+      "retry": "Retry camera"
+    },
+    "windowShutdown": {
+      "stopping": "Shutting down LND…",
+      "waiting": "Still waiting for LND to shut down…",
+      "failed": "Could not stop LND. Close again to retry."
+    },
     "generic": {
       "lightningAddress": "Lightning Address",
       "lightningBox": "Lightning Box",
@@ -1066,8 +1081,9 @@
         "title": "Enforce gossip sync on startup"
       },
       "persistentServices": {
-        "title": "Enable persistent app",
-        "subtitle": "The app stays active in the background"
+        "title": "Persistent Mode",
+        "subtitle": "The app stays active in the background",
+        "subtitleWindows": "Keep the node running when you close the window. Use Quit Blixt Wallet in the tray menu to exit."
       }
     },
     "powerUserTools": {

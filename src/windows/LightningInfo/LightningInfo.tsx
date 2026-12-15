@@ -1,8 +1,7 @@
 import React, { useEffect, useLayoutEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { Icon, H1, Fab, Spinner } from "native-base";
 import { StackNavigationProp } from "@react-navigation/stack";
-import { FlashList } from "@shopify/flash-list";
 
 import { LightningInfoStackParamList } from "./index";
 import { useStoreState, useStoreActions } from "../../state/store";
@@ -24,7 +23,7 @@ import {
   PendingChannelsResponse_PendingOpenChannel,
   PendingChannelsResponse_WaitingCloseChannel,
 } from "react-native-turbo-lnd/protos/lightning_pb";
-import { LegendList } from "@legendapp/list";
+import { LegendList } from "@legendapp/list/react-native";
 
 interface ILightningInfoProps {
   navigation: StackNavigationProp<LightningInfoStackParamList, "LightningInfo">;
@@ -87,20 +86,23 @@ export default function LightningInfo({ navigation }: ILightningInfoProps) {
   }, BigInt(0));
 
   const channelsArr = [
-    ...pendingOpenChannels.map((pendingChannel, i) => ({ ...pendingChannel, type: "pendingOpen" })),
+    ...pendingOpenChannels.map((pendingChannel, i) => ({
+      ...pendingChannel,
+      type: "pendingOpen" as const,
+    })),
     ...pendingClosingChannels.map((pendingChannel, i) => ({
       ...pendingChannel,
-      type: "pendingClose",
+      type: "pendingClose" as const,
     })),
     ...pendingForceClosingChannels.map((pendingChannel, i) => ({
       ...pendingChannel,
-      type: "pendingForceClose",
+      type: "pendingForceClose" as const,
     })),
     ...waitingCloseChannels.map((pendingChannel, i) => ({
       ...pendingChannel,
-      type: "waitingForClose",
+      type: "waitingForClose" as const,
     })),
-    ...channels.map((channel, i) => ({ ...channel, type: "open" })),
+    ...channels.map((channel, i) => ({ ...channel, type: "open" as const })),
   ];
 
   const onPressBalance = async () => {
@@ -237,6 +239,14 @@ const style = StyleSheet.create({
   },
   fab: {
     backgroundColor: blixtTheme.primary,
+    ...Platform.select({
+      windows: {
+        // RNW draws the legacy NativeBase shadow as an opaque square.
+        shadowOpacity: 0,
+        shadowRadius: 0,
+        elevation: 0,
+      },
+    }),
   },
   fabNewChannelIcon: {
     color: blixtTheme.light,

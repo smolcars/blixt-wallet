@@ -3,14 +3,42 @@
 
 #include "pch.h"
 #include "BlixtWallet.h"
+#include "WindowShutdown.h"
 
 #include "AutolinkedNativeModules.g.h"
 
 #include "NativeModules.h"
+#include "NativeSpeedloader.h"
+#include "BlixtCamera.h"
+#include <TurboModuleProvider.h>
+#include <winrt/Windows.UI.h>
 
 #include <string>
 
 namespace {
+void StyleTitleBar(winrt::Microsoft::UI::Windowing::AppWindow const &window) {
+  if (!winrt::Microsoft::UI::Windowing::AppWindowTitleBar::IsCustomizationSupported()) {
+    return;
+  }
+  const auto bar = window.TitleBar();
+  // Match blixtTheme.dark while keeping the system caption controls and drag area.
+  const winrt::Windows::UI::Color background{255, 21, 19, 20};
+  const winrt::Windows::UI::Color foreground{255, 230, 230, 230};
+  const winrt::Windows::UI::Color inactive{255, 160, 160, 160};
+  bar.BackgroundColor(background);
+  bar.ForegroundColor(foreground);
+  bar.ButtonBackgroundColor(background);
+  bar.ButtonForegroundColor(foreground);
+  bar.ButtonHoverBackgroundColor(winrt::Windows::UI::Color{255, 55, 53, 54});
+  bar.ButtonHoverForegroundColor(foreground);
+  bar.ButtonPressedBackgroundColor(winrt::Windows::UI::Color{255, 75, 73, 74});
+  bar.ButtonPressedForegroundColor(foreground);
+  bar.InactiveBackgroundColor(background);
+  bar.InactiveForegroundColor(inactive);
+  bar.ButtonInactiveBackgroundColor(background);
+  bar.ButtonInactiveForegroundColor(inactive);
+}
+
 void RegisterPackagedFonts(const wchar_t *appDirectory) {
   std::wstring fontDirectory{appDirectory};
   fontDirectory.append(L"\\Assets\\");
@@ -39,6 +67,9 @@ struct CompReactPackageProvider
  public: // IReactPackageProvider
   void CreatePackage(winrt::Microsoft::ReactNative::IReactPackageBuilder const &packageBuilder) noexcept {
     AddAttributedModules(packageBuilder, true);
+    Blixt::RegisterCameraPreview(packageBuilder);
+    winrt::Microsoft::ReactNative::AddTurboModuleProvider<facebook::react::NativeSpeedloaderModule>(
+        packageBuilder, L"NativeSpeedloader");
   }
 };
 
@@ -102,8 +133,10 @@ _Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, PSTR 
 
   // Get the AppWindow so we can configure its initial title and size
   auto appWindow{reactNativeWin32App.AppWindow()};
-  appWindow.Title(L"BlixtWallet");
-  appWindow.Resize({1000, 1000});
+  appWindow.Title(L"Blixt Wallet");
+  StyleTitleBar(appWindow);
+  appWindow.Resize({1280, 1000});
+  Blixt::ConfigureWindowShutdown(appWindow);
 
   // Get the ReactViewOptions so we can set the initial RN component to load
   auto viewOptions{reactNativeWin32App.ReactViewOptions()};

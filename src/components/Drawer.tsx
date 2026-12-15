@@ -130,7 +130,7 @@ export default function Drawer({ navigation }: DrawerContentComponentProps) {
         <View style={style.menu}>
           {(layoutMode === "full" || PLATFORM === "macos") && (
             <>
-              {PLATFORM !== "macos" && PLATFORM !== "windows" && (
+              {PLATFORM !== "macos" && (
                 <TouchableOpacity onPress={() => goToScreen("Send")}>
                   <View style={style.menuItem}>
                     <Icon style={style.menuItemIcon} type="AntDesign" name="camerao" />

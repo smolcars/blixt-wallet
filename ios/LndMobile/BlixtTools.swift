@@ -668,6 +668,15 @@ autopilot.heuristic=preferential:0.05
     }
   }
 
+  @objc(setPersistentModeEnabled:)
+  func setPersistentModeEnabled(_ enabled: Bool) {
+    #if os(macOS)
+    DispatchQueue.main.async {
+      NotificationCenter.default.post(name: Notification.Name("BlixtPersistentModeEnabledChanged"), object: enabled)
+    }
+    #endif
+  }
+
   @objc(macosOpenFileDialog:reject:)
   func macosOpenFileDialog(resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
   #if os(iOS)

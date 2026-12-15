@@ -7,7 +7,7 @@ import {
   pick,
   types,
 } from "@react-native-documents/picker";
-import { readFile } from "react-native-fs";
+import { readFile } from "@dr.pogodin/react-native-fs";
 import { Text, View, H1, Spinner, H3 } from "native-base";
 import { Button } from "../../components/Button";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { namespaces } from "../../i18n/i18n.constants";
 import { setImportChannelDbOnStartup } from "../../storage/app";
 import NativeBlixtTools from "../../turbomodules/NativeBlixtTools";
+import { showRestartNeededAlert } from "../../utils/restart-app";
 
 const iconTopPadding = (StatusBar.currentHeight ?? 0) + getStatusBarHeight(true);
 
@@ -129,19 +130,7 @@ export default function Restore({ navigation }: IProps) {
           passphrase: passphraseText,
         });
 
-        Alert.alert(
-          "Success",
-          "Blixt Wallet needs to be restarted in order to continue with the restore procedure. Close Blixt Wallet now and start it up again.",
-          [
-            {
-              style: "default",
-              text: t("buttons.ok", { ns: namespaces.common }),
-              onPress: async () => {
-                NativeBlixtTools.restartApp();
-              },
-            },
-          ],
-        );
+        showRestartNeededAlert({ mode: "acknowledge", stopDaemonFirst: false });
         return;
       }
 

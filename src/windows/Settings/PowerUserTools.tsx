@@ -23,7 +23,7 @@ import { Alert } from "../../utils/alert";
 import { restartApp, showRestartNeededAlert } from "../../utils/restart-app";
 import Clipboard from "@react-native-clipboard/clipboard";
 import { pick } from "@react-native-documents/picker";
-import { readFile } from "react-native-fs";
+import { readFile } from "@dr.pogodin/react-native-fs";
 import { useTranslation } from "react-i18next";
 import { setBrickDeviceAndExportChannelDb } from "../../storage/app";
 import {

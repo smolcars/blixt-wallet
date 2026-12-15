@@ -92,8 +92,8 @@ export const security: ISecurityModel = {
   }),
 
   storeSeed: thunk(async (actions, payload) => {
-    await setItemObject(StorageItem.seedStored, true);
     await setSeed(payload);
+    await setItemObject(StorageItem.seedStored, true);
     actions.setSeedAvailable(true);
   }),
 

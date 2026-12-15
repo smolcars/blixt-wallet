@@ -46,6 +46,7 @@ import { PLATFORM } from "./utils/constants";
 import Prompt, { IPromptNavigationProps } from "./windows/HelperWindows/Prompt";
 import HelperAlert, { IHelperAlertNavigationProps } from "./windows/HelperWindows/Alert";
 import { isInstanceBricked } from "./storage/app";
+import NativeBlixtTools from "./turbomodules/NativeBlixtTools";
 
 const RootStack = createStackNavigator();
 
@@ -93,6 +94,14 @@ export type RootStackParamList = {
 };
 
 export default function Main() {
+  const persistentServicesEnabled = useStoreState(
+    (store) => store.settings.persistentServicesEnabled,
+  );
+  useEffect(() => {
+    if (PLATFORM === "windows") {
+      NativeBlixtTools.setPersistentModeEnabled(persistentServicesEnabled);
+    }
+  }, [persistentServicesEnabled]);
   const holdOnboarding = useStoreState((store) => store.holdOnboarding);
   const appReady = useStoreState((store) => store.appReady);
   const lightningReady = useStoreState((store) => store.lightning.ready);
@@ -288,7 +297,7 @@ export default function Main() {
       );
     }
     return (
-      <>
+      <Container>
         <StatusBar
           backgroundColor="transparent"
           hidden={false}
@@ -296,7 +305,7 @@ export default function Main() {
           networkActivityIndicatorVisible={true}
           barStyle="light-content"
         />
-      </>
+      </Container>
     );
   }
 

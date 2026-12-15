@@ -3,6 +3,7 @@
 // Used by BlixtWallet.rc
 
 #define IDI_ICON1 1008
+#define IDI_TRAY 1009
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED

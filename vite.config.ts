@@ -361,7 +361,7 @@ export default defineConfig(({ command, mode }) => {
           replacement: resolvePath("web/web-hacks/react-native-dialogs.js"),
         },
         {
-          find: "react-native-fs",
+          find: "@dr.pogodin/react-native-fs",
           replacement: resolvePath("web/web-hacks/react-native-fs.js"),
         },
         {

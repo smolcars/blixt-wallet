@@ -12,6 +12,10 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeTurboLnd", "..\n
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeTurboSqlite", "..\node_modules\react-native-turbo-sqlite\windows\ReactNativeTurboSqlite\ReactNativeTurboSqlite.vcxproj", "{B3949FDF-FC46-47DC-AF0F-8ED9D3A24B3B}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RNSVG", "..\node_modules\react-native-svg\windows\RNSVG\RNSVG.vcxproj", "{7ACF84EC-EFBA-4043-8E14-40B159508902}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeFs", "..\node_modules\@dr.pogodin\react-native-fs\windows\ReactNativeFs\ReactNativeFs.vcxproj", "{8666D5AB-B3E2-4A35-BF4B-02114EE24382}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -94,6 +98,30 @@ Global
 		{B3949FDF-FC46-47DC-AF0F-8ED9D3A24B3B}.Release|x86.Build.0 = Release|Win32
 		{B3949FDF-FC46-47DC-AF0F-8ED9D3A24B3B}.Release|ARM64.ActiveCfg = Release|ARM64
 		{B3949FDF-FC46-47DC-AF0F-8ED9D3A24B3B}.Release|ARM64.Build.0 = Release|ARM64
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Debug|x64.ActiveCfg = Debug|x64
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Debug|x64.Build.0 = Debug|x64
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Debug|x86.ActiveCfg = Debug|Win32
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Debug|x86.Build.0 = Debug|Win32
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Debug|ARM64.Build.0 = Debug|ARM64
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Release|x64.ActiveCfg = Release|x64
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Release|x64.Build.0 = Release|x64
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Release|x86.ActiveCfg = Release|Win32
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Release|x86.Build.0 = Release|Win32
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Release|ARM64.ActiveCfg = Release|ARM64
+		{7ACF84EC-EFBA-4043-8E14-40B159508902}.Release|ARM64.Build.0 = Release|ARM64
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Debug|x64.ActiveCfg = Debug|x64
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Debug|x64.Build.0 = Debug|x64
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Debug|x86.ActiveCfg = Debug|Win32
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Debug|x86.Build.0 = Debug|Win32
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Debug|ARM64.ActiveCfg = Debug|ARM64
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Debug|ARM64.Build.0 = Debug|ARM64
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Release|x64.ActiveCfg = Release|x64
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Release|x64.Build.0 = Release|x64
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Release|x86.ActiveCfg = Release|Win32
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Release|x86.Build.0 = Release|Win32
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Release|ARM64.ActiveCfg = Release|ARM64
+		{8666D5AB-B3E2-4A35-BF4B-02114EE24382}.Release|ARM64.Build.0 = Release|ARM64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -39,7 +39,7 @@ import { LoginMethods } from "../../state/Security";
 import { MapStyle } from "../../utils/google-maps";
 import TorSvg from "./TorSvg";
 import { fromUnixTime } from "date-fns";
-import { readFile } from "react-native-fs";
+import { readFile } from "@dr.pogodin/react-native-fs";
 import { useTranslation } from "react-i18next";
 import { verifyChanBackup } from "react-native-turbo-lnd";
 import { NavigationProp } from "@react-navigation/native";
@@ -1331,8 +1331,12 @@ ${t("experimental.tor.disabled.msg2")}`;
     (store) => store.settings.changePersistentServicesEnabled,
   );
   const changePersistentServicesEnabledPress = async () => {
-    await changePersistentServicesEnabled(!persistentServicesEnabled);
-    restartNeeded();
+    try {
+      await changePersistentServicesEnabled(!persistentServicesEnabled);
+      if (PLATFORM === "android") restartNeeded();
+    } catch (error: any) {
+      toast(error.message);
+    }
   };
 
   // Custom invoice preimage
@@ -1922,13 +1926,17 @@ ${t("experimental.tor.disabled.msg2")}`;
             },
           ]
         : []),
-      ...(PLATFORM === "android"
+      ...(PLATFORM === "android" || PLATFORM === "windows"
         ? [
             {
               type: "item",
               icon: { type: "Entypo", name: "globe" },
               title: t("debug.persistentServices.title"),
-              subtitle: t("debug.persistentServices.subtitle"),
+              subtitle: t(
+                PLATFORM === "windows"
+                  ? "debug.persistentServices.subtitleWindows"
+                  : "debug.persistentServices.subtitle",
+              ),
               checkBox: true,
               checked: persistentServicesEnabled,
               onPress: changePersistentServicesEnabledPress,

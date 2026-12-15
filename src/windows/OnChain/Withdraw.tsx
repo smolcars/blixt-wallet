@@ -111,7 +111,7 @@ export default ({ navigation }: IOpenChannelProps) => {
                   value={address}
                   onChangeText={onAddressChange}
                 />
-                {PLATFORM !== "macos" && PLATFORM !== "windows" && (
+                {PLATFORM !== "macos" && (
                   <Icon
                     type="AntDesign"
                     name="camera"

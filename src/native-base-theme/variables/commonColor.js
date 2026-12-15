@@ -73,7 +73,9 @@ export default {
   touchableTextColor: '#757575',
 
   // Android
-  androidRipple: true,
+  // NativeBase otherwise sends Windows ListItems through Android's foreground
+  // ripple path, which paints over the row's content on RNW.
+  androidRipple: Platform.OS !== "windows",
   androidRippleColor: 'rgba(256, 256, 256, 0.3)',
   androidRippleColorDark: 'rgba(0, 0, 0, 0.15)',
   buttonUppercaseAndroidText: true,

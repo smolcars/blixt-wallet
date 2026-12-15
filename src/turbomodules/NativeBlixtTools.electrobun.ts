@@ -75,6 +75,7 @@ const NativeBlixtToolsElectrobun: Spec = {
   createIOSApplicationSupportAndLndDirectories: async () => true,
   excludeLndICloudBackup: async () => true,
   macosOpenFileDialog: async () => null,
+  setPersistentModeEnabled: (_enabled: boolean) => {},
   onLndLog: electrobunNativeBlixtTools.onLndLog as CodegenTypes.EventEmitter<string>,
 };
 
