@@ -7,7 +7,7 @@ Dependency fixes found during Blixt's platform work. Status reflects the last re
 | Dependency | Fix | Status | Blixt workaround / next step |
 | --- | --- | --- | --- |
 | React Native macOS | Await runtime teardown before app exit | Local workaround; upstream work deferred | Keep the host/instance completion patch; document its thread-exit limitation below. |
-| React Native macOS | Select Turbo Animated on bridgeless macOS | Merged into main in [PR #3145](https://github.com/microsoft/react-native-macos/pull/3145) | Keep local patch for pinned 0.83.1; prepared branch now contains regression tests only. |
+| React Native macOS | Select Turbo Animated on bridgeless macOS | Merged into main in [PR #3145](https://github.com/microsoft/react-native-macos/pull/3145) | Keep local patch for pinned 0.83.2; prepared branch now contains regression tests only. |
 | react-native-svg | Missing RCTAssert import | [PR #3069](https://github.com/software-mansion/react-native-svg/pull/3069) submitted | Keep patch until included in an adopted release. |
 | react-native-svg | Read the resolved RN package path | [PR #3070](https://github.com/software-mansion/react-native-svg/pull/3070) submitted | Keep patch until included in an adopted release. |
 | react-native-screens | Experimental tabs exports break macOS package loading | Local workaround; upstream approach undecided | Two-import patch uses plain-view fallbacks. |
@@ -23,7 +23,7 @@ Dependency fixes found during Blixt's platform work. Status reflects the last re
 
 The bridgeless module-selection helper only selected Turbo Animated on iOS. Microsoft merged the equivalent macOS fix in [PR #3145](https://github.com/microsoft/react-native-macos/pull/3145), commit `5af9f9f`, on 2026-11-17. The original local implementation is therefore no longer needed as a contribution to main.
 
-- Local patch: [react-native-macos@0.83.1.patch](patches/react-native-macos@0.83.1.patch). Both the Animated fix and runtime-teardown completion API are still needed on 0.83.1.
+- Local patch: [react-native-macos@0.83.2.patch](patches/react-native-macos@0.83.2.patch). Both the Animated fix and runtime-teardown completion API are still needed on 0.83.2.
 - Checkout: `~/Projects/Blixt/react-native-macos-animation-fix`.
 - Branch: `test/animated-module-selection`; commit: `ed48ef3`, rebased onto Microsoft main `0dbf922`. Contains only the 16 platform/architecture regression cases; the implementation and obsolete changeset were dropped.
 - Original commit `3be54f4` is retained on local branch `backup/macos-animated-before-rebase-20261211`.
@@ -44,7 +44,7 @@ Both fixes are in [react-native-svg@15.15.5.patch](patches/react-native-svg@15.1
 
 ### React Native macOS: teardown completion
 
-Upstream API design and further investigation are deferred for the macOS revival merge. Keep the teardown portion of [react-native-macos@0.83.1.patch](patches/react-native-macos@0.83.1.patch) and Blixt's AppDelegate integration. No upstream PR has been opened for this change.
+Upstream API design and further investigation are deferred for the macOS revival merge. Keep the teardown portion of [react-native-macos@0.83.2.patch](patches/react-native-macos@0.83.2.patch) and Blixt's AppDelegate integration. No upstream PR has been opened for this change.
 
 The existing `invalidate()` schedules cleanup and returns without notifying its caller when that cleanup has run. Blixt's patch adds host/instance `invalidateWithCompletion`, coalesces repeated invalidations, and dispatches completion to the main queue after the JS-thread cleanup block releases runtime resources and calls `quitSynchronous()` on the JS message queue. AppDelegate waits for that callback before allowing normal termination, after its separate LND shutdown wait.
 
