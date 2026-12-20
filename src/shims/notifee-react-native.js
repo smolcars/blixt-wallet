@@ -1,4 +1,4 @@
-import { NativeModules, Platform } from "react-native";
+import { Platform } from "react-native";
 
 export const AuthorizationStatus = {
   NOT_DETERMINED: -1,
@@ -19,9 +19,8 @@ export const AndroidVisibility = {
 };
 
 function nativeNotifications() {
-  const module = NativeModules.BlixtNotifications;
-  if (!module) throw new Error("Native macOS notifications are missing. Rebuild Blixt.");
-  return module;
+  // Only called on macOS. Web must not load this enforcing native spec.
+  return require("../turbomodules/NativeBlixtNotifications").default;
 }
 
 const notifee = {

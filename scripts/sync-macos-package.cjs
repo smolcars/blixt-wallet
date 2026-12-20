@@ -8,6 +8,16 @@ const sorted = object => Object.fromEntries(Object.entries(object).sort(([a], [b
 function generate(rootPackage, overrides) {
   const codegen = structuredClone(rootPackage.codegenConfig);
   codegen.jsSrcsDir = `../${codegen.jsSrcsDir}`;
+  // Shared specs can have native implementations registered only on macOS.
+  if (overrides.codegenConfig?.ios?.modulesProvider) {
+    codegen.ios = {
+      ...codegen.ios,
+      modulesProvider: {
+        ...codegen.ios?.modulesProvider,
+        ...overrides.codegenConfig.ios.modulesProvider,
+      },
+    };
+  }
   const patches = { ...rootPackage.patchedDependencies, ...overrides.patchedDependencies };
   return {
     name: `${rootPackage.name}-macos`,

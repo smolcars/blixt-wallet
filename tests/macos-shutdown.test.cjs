@@ -4,18 +4,60 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const babel = require('@babel/core');
+
+test('Main forwards RPC readiness through the TurboModule only on macOS', () => {
+  const ast = babel.parseSync(fs.readFileSync(path.join(__dirname, '../src/Main.tsx'), 'utf8'), {
+    babelrc: false, configFile: false, parserOpts: { plugins: ['typescript', 'jsx'] },
+  });
+  let effect;
+  babel.traverse(ast, { CallExpression(p) {
+    if (p.node.callee.name === 'useEffect' && p.node.arguments[1]?.elements?.[0]?.name === 'rpcReady') {
+      effect = p.node.arguments[0];
+    }
+  } });
+  assert.ok(effect, 'Main must forward LND readiness');
+  const { code } = babel.transformFromAstSync(babel.types.file(babel.types.program([
+    babel.types.expressionStatement(effect),
+  ])), undefined, { babelrc: false, configFile: false });
+  const spec = babel.transformFileSync(path.join(__dirname, '../src/turbomodules/NativeBlixtLndShutdown.ts'), {
+    babelrc: false, configFile: false,
+    plugins: ['@babel/plugin-transform-typescript', '@babel/plugin-transform-modules-commonjs'],
+  }).code;
+  for (const platform of ['macos', 'ios', 'android', 'web']) {
+    const calls = [];
+    const requireModule = id => {
+      assert.equal(platform, 'macos', 'other platforms must not load the macOS spec');
+      assert.equal(id, './turbomodules/NativeBlixtLndShutdown');
+      const module = { exports: {} };
+      new Function('require', 'module', 'exports', spec)(id => {
+        assert.equal(id, 'react-native');
+        return { TurboModuleRegistry: { getEnforcing(name) {
+          assert.equal(name, 'NativeBlixtLndShutdown');
+          return { setRpcReady: ready => calls.push(ready) };
+        } } };
+      }, module, module.exports);
+      return module.exports;
+    };
+    for (const ready of [false, true, false]) {
+      new Function('PLATFORM', 'rpcReady', 'require', `return (${code.trim().replace(/;$/, '')});`)(
+        platform, ready, requireModule)();
+    }
+    assert.deepEqual(calls, platform === 'macos' ? [false, true, false] : []);
+  }
+});
+
 test('native shutdown waits for status zero, skips locked LND, and times out', {skip: process.platform !== 'darwin', timeout: 30000}, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blixt-shutdown-'));
   try {
     // Compile the actual coordinator with a fake LND and no React runtime.
     let source = fs.readFileSync(path.join(__dirname, '../macos/BlixtWallet/BlixtLndShutdown.mm'), 'utf8')
-      .replace('#import <React/RCTBridgeModule.h>', '')
+      .replace('#import <BlixtTurboModules/BlixtTurboModules.h>', '')
       .replace('#import <React-RCTAppDelegate/RCTRootViewFactory.h>', '')
       .replace('#import <ReactCommon/RCTHost.h>', '')
       .replace('#include "macos/Lndmobile.xcframework/macos-arm64_x86_64/Headers/liblnd.h"', '')
-      .replace('<RCTBridgeModule>', '')
-      .replace('RCT_EXPORT_MODULE()', '')
-      .replace('RCT_EXPORT_METHOD(setRpcReady:(BOOL)ready)', '- (void)setRpcReady:(BOOL)ready');
+      .replace('<NativeBlixtLndShutdownSpec>', '')
+      .replace(/- \(std::shared_ptr<facebook::react::TurboModule>\)getTurboModule:[\s\S]*?\n}/, '');
     const preamble = `#import <Foundation/Foundation.h>
 #include <atomic>
 @interface RCTHost : NSObject
@@ -42,6 +84,8 @@ int main() { @autoreleasepool {
   BlixtLndShutdown *module = [BlixtLndShutdown new];
   assert(![BlixtLndShutdown shouldWait]);
   [module setRpcReady:YES]; assert([BlixtLndShutdown shouldWait]);
+  [module setRpcReady:NO]; assert(![BlixtLndShutdown shouldWait]);
+  [module setRpcReady:YES];
   __block BOOL done = NO;
   [BlixtLndShutdown shutdownWithCompletion:^{ done = YES; }];
   [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];

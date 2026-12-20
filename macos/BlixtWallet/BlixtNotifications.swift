@@ -2,7 +2,7 @@ import AppKit
 import React
 import UserNotifications
 
-// Retained independently of the React bridge so notification clicks also work
+// Retained independently of the React runtime so notification clicks also work
 // while the wallet window is hidden or the JavaScript runtime is starting.
 final class BlixtNotificationCenter: NSObject, UNUserNotificationCenterDelegate {
   static let shared = BlixtNotificationCenter()
@@ -44,11 +44,9 @@ final class BlixtNotificationCenter: NSObject, UNUserNotificationCenterDelegate 
   }
 }
 
-// A small subset of Notifee, implemented through RN's legacy-module interop.
+// Swift implementation used by the codegenerated Objective-C++ TurboModule.
 @objc(BlixtNotifications)
 final class BlixtNotifications: NSObject {
-  @objc static func requiresMainQueueSetup() -> Bool { false }
-
   @objc(getNotificationSettings:rejecter:)
   func getNotificationSettings(_ resolve: @escaping RCTPromiseResolveBlock,
     rejecter reject: @escaping RCTPromiseRejectBlock) {

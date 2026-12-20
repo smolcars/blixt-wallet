@@ -16,9 +16,20 @@ function load(file, imports) {
   return module.exports;
 }
 function shim(platform, native) {
-  return load("src/shims/notifee-react-native.js", {
-    "react-native": { Platform: { OS: platform }, NativeModules: { BlixtNotifications: native } },
-  }).default;
+  const imports = {
+    "react-native": { Platform: { OS: platform } },
+    get "../turbomodules/NativeBlixtNotifications"() {
+      assert.equal(platform, "macos", "other platforms must not load the macOS spec");
+      return load("src/turbomodules/NativeBlixtNotifications.ts", {
+        "react-native": { TurboModuleRegistry: { getEnforcing(name) {
+          assert.equal(name, "NativeBlixtNotifications");
+          if (!native) throw new Error(`${name} is not registered`);
+          return native;
+        } } },
+      });
+    },
+  };
+  return load("src/shims/notifee-react-native.js", imports).default;
 }
 
 test("macOS permission checks are passive and preserve all authorization statuses", async () => {
@@ -62,7 +73,7 @@ test("native permission/delivery errors and missing builds are not reported as s
   });
   await assert.rejects(api.requestPermission(), failure);
   await assert.rejects(api.displayNotification({ body: "Payment" }), failure);
-  await assert.rejects(shim("macos").getNotificationSettings(), /Rebuild Blixt/);
+  await assert.rejects(shim("macos").getNotificationSettings(), /NativeBlixtNotifications is not registered/);
 });
 test("web still reports notification permission unavailable without touching native code", async () => {
   const native = new Proxy({}, { get: () => assert.fail("web accessed native notifications") });

@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { Button, Linking, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
-import NativeCamera, { CameraDevice } from "../../macos/camera/src/NativeBlixtCamera";
+import NativeCamera, { CameraDevice } from "../turbomodules/NativeBlixtCamera";
 import CameraPreview from "../../macos/camera/src/BlixtCameraPreviewNativeComponent";
 import { Alert } from "../utils/alert";
 import { toast } from "../utils";

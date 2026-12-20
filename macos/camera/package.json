@@ -2,13 +2,12 @@
   "name": "blixt-macos-camera",
   "version": "1.0.0",
   "private": true,
-  "main": "src/NativeBlixtCamera.ts",
+  "main": "src/BlixtCameraPreviewNativeComponent.ts",
   "codegenConfig": {
     "name": "BlixtCameraSpec",
-    "type": "all",
+    "type": "components",
     "jsSrcsDir": "src",
     "ios": {
-      "modulesProvider": { "NativeBlixtCamera": "BlixtCameraModule" },
       "componentProvider": { "BlixtCameraPreview": "BlixtCameraPreviewComponentView" }
     }
   }

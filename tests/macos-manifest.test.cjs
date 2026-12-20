@@ -21,6 +21,11 @@ test("shared dependency changes propagate while explicit desktop overrides stay 
   assert.equal(desktop.dependencies["react-native-screens"], "4.25.0");
   assert.equal(desktop.codegenConfig.jsSrcsDir, "../src/turbomodules");
   assert.equal(root.codegenConfig.jsSrcsDir, "src/turbomodules");
+  assert.equal(desktop.codegenConfig.ios.modulesProvider.NativeSpeedloader, "NativeSpeedloaderModuleProvider");
+  for (const [module, provider] of Object.entries(overrides.codegenConfig.ios.modulesProvider)) {
+    assert.equal(desktop.codegenConfig.ios.modulesProvider[module], provider);
+    assert.equal(root.codegenConfig.ios.modulesProvider[module], undefined);
+  }
   assert.match(desktop.scripts.postinstall, /--targets=macos/);
   assert.equal(desktop.patchedDependencies["react-native-svg@15.15.5"], "../patches/react-native-svg@15.15.5.patch");
   delete changed.dependencies["shared-example"];

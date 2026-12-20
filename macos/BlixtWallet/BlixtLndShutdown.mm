@@ -1,5 +1,5 @@
 #import "BlixtLndShutdown.h"
-#import <React/RCTBridgeModule.h>
+#import <BlixtTurboModules/BlixtTurboModules.h>
 #include "macos/Lndmobile.xcframework/macos-arm64_x86_64/Headers/liblnd.h"
 #include <atomic>
 #import <React-RCTAppDelegate/RCTRootViewFactory.h>
@@ -12,12 +12,18 @@ static void stopFailed(void *, const char *error) {
   if (error) lndFree((void *)error);
 }
 
-@interface BlixtLndShutdown () <RCTBridgeModule>
+@interface BlixtLndShutdown () <NativeBlixtLndShutdownSpec>
 @end
 @implementation BlixtLndShutdown
-RCT_EXPORT_MODULE()
++ (NSString *)moduleName { return @"NativeBlixtLndShutdown"; }
 + (BOOL)requiresMainQueueSetup { return NO; }
-RCT_EXPORT_METHOD(setRpcReady:(BOOL)ready) { rpcReady.store(ready); }
+- (void)setRpcReady:(BOOL)ready { rpcReady.store(ready); }
+
+- (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
+    (const facebook::react::ObjCTurboModule::InitParams &)params {
+  return std::make_shared<facebook::react::NativeBlixtLndShutdownSpecJSI>(params);
+}
+
 + (void)stopReact:(RCTRootViewFactory *)factory completion:(void (^)(void))completion {
   if (factory.reactHost) {
     [factory.reactHost invalidateWithCompletion:^{

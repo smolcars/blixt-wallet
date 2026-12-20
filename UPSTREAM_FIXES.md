@@ -6,8 +6,8 @@ Dependency fixes found during Blixt's platform work. Status reflects the last re
 
 | Dependency | Fix | Status | Blixt workaround / next step |
 | --- | --- | --- | --- |
-| React Native macOS | Await runtime teardown before app exit | Local fix | Host/instance invalidation completion callback in the existing RN macOS patch. |
-| React Native macOS | Select Turbo Animated on bridgeless macOS | Prepared; publishing blocked | Local patch. Resolve fork access and submit. |
+| React Native macOS | Await runtime teardown before app exit | Local workaround; upstream work deferred | Keep the host/instance completion patch; document its thread-exit limitation below. |
+| React Native macOS | Select Turbo Animated on bridgeless macOS | Merged into main in [PR #3145](https://github.com/microsoft/react-native-macos/pull/3145) | Keep local patch for pinned 0.83.1; prepared branch now contains regression tests only. |
 | react-native-svg | Missing RCTAssert import | [PR #3069](https://github.com/software-mansion/react-native-svg/pull/3069) submitted | Keep patch until included in an adopted release. |
 | react-native-svg | Read the resolved RN package path | [PR #3070](https://github.com/software-mansion/react-native-svg/pull/3070) submitted | Keep patch until included in an adopted release. |
 | react-native-screens | Experimental tabs exports break macOS package loading | Local workaround; upstream approach undecided | Two-import patch uses plain-view fallbacks. |
@@ -21,16 +21,17 @@ Dependency fixes found during Blixt's platform work. Status reflects the last re
 
 ### React Native macOS: Animated
 
-The bridgeless module-selection helper only selected Turbo Animated on iOS. Include macOS while retaining the existing bridgeless and C++-driver guards.
+The bridgeless module-selection helper only selected Turbo Animated on iOS. Microsoft merged the equivalent macOS fix in [PR #3145](https://github.com/microsoft/react-native-macos/pull/3145), commit `5af9f9f`, on 2026-11-17. The original local implementation is therefore no longer needed as a contribution to main.
 
 - Local patch: [react-native-macos@0.83.1.patch](patches/react-native-macos@0.83.1.patch). Both the Animated fix and runtime-teardown completion API are still needed on 0.83.1.
 - Checkout: `~/Projects/Blixt/react-native-macos-animation-fix`.
-- Branch: `fix/macos-bridgeless-native-animated`; commit: `3be54f4`.
+- Branch: `test/animated-module-selection`; commit: `ed48ef3`, rebased onto Microsoft main `0dbf922`. Contains only the 16 platform/architecture regression cases; the implementation and obsolete changeset were dropped.
+- Original commit `3be54f4` is retained on local branch `backup/macos-animated-before-rebase-20261211`.
 - Reproducer: `~/Projects/Blixt/react-native-macos-animation-reproducer`.
 - PR draft: `~/Projects/Blixt/react-native-macos-animation-pr.md`.
-- Exported commit: `~/Projects/Blixt/react-native-macos-animation-fix.patch`.
-- Validation: 228 Animated tests passed; standalone native animation stalled before the fix and completed afterward.
-- Blocker: `hsjoberg/react-native` Git transport reports a disabled repository; the user also saw a locked-fork message. Connected-app publishing failed. No PR was created.
+- Historical exported fix: `~/Projects/Blixt/react-native-macos-animation-fix.patch`.
+- Rebase validation: 228 Animated tests pass across 15 suites; full Flow, repository-wide ESLint and formatting checks pass. The tests explicitly annotate and restore their override of the read-only runtime flag. The original standalone native reproduction stalled before the fix and completed afterward; it was not rerun for the test-only rebase.
+- Pushed to [hsjoberg/react-native-macos:test/animated-module-selection](https://github.com/hsjoberg/react-native-macos/tree/test/animated-module-selection). No PR has been opened for this test-only follow-up.
 
 ### react-native-svg
 
@@ -40,6 +41,23 @@ Both fixes are in [react-native-svg@15.15.5.patch](patches/react-native-svg@15.1
 - **RN resolution:** preserve Node's resolved package JSON path instead of reconstructing a `react-native/package.json` path. Four regression tests cover normal resolution, a symlinked fork, fallback, and nightly versions.
 
 ## Deferred contributions and investigations
+
+### React Native macOS: teardown completion
+
+Upstream API design and further investigation are deferred for the macOS revival merge. Keep the teardown portion of [react-native-macos@0.83.1.patch](patches/react-native-macos@0.83.1.patch) and Blixt's AppDelegate integration. No upstream PR has been opened for this change.
+
+The existing `invalidate()` schedules cleanup and returns without notifying its caller when that cleanup has run. Blixt's patch adds host/instance `invalidateWithCompletion`, coalesces repeated invalidations, and dispatches completion to the main queue after the JS-thread cleanup block releases runtime resources and calls `quitSynchronous()` on the JS message queue. AppDelegate waits for that callback before allowing normal termination, after its separate LND shutdown wait.
+
+**Completion does not guarantee that the OS JavaScript thread has fully exited.** In this call path, `quitSynchronous()` runs on the JS thread: it marks the message queue shut down and requests `CFRunLoopStop`, without joining the thread. The callback therefore acknowledges runtime cleanup and the stop request; thread unwinding may still be in progress. The existing thread-manager destructor already calls `quitSynchronous()`; the patch makes that call explicit before signalling completion.
+
+The reported quit crash involved Fabric work on the JS thread during process/C++ finalization. Isolated animation probes exited normally with the patch, the native coordinator test verifies that termination waits for the callback, and the user confirmed normal wallet quits without a crash. These results support retaining the local workaround; they do not prove a general thread-exit guarantee or establish that the patch is ready for upstream unchanged.
+
+Before proposing an upstream change:
+
+- Reproduce the quit race in a minimal app without wallet code on current upstream.
+- Define the completion contract, including whether it requires full thread exit and how to ensure that without deadlocking the main or JS thread.
+- Add native tests for completion ordering, repeated invalidation, reload interactions, and callbacks on the main queue.
+- Discuss an explicit completion API versus automatic host teardown with maintainers, and determine ownership in shared React Native Apple runtime code versus the macOS fork.
 
 ### react-native-hash
 

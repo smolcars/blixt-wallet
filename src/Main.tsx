@@ -1,4 +1,3 @@
-import { NativeModules } from "react-native";
 import React, { useEffect, useState } from "react";
 import { StatusBar } from "react-native";
 import NativeBlixtTools from "./turbomodules/NativeBlixtTools";
@@ -98,7 +97,10 @@ export default function Main() {
   }, [persistentServicesEnabled]);
   const rpcReady = useStoreState((store) => store.lightning.rpcReady);
   useEffect(() => {
-    if (PLATFORM === "macos") NativeModules.BlixtLndShutdown.setRpcReady(rpcReady);
+    if (PLATFORM === "macos") {
+      // This module is only registered on macOS; mobile/web must not load it.
+      require("./turbomodules/NativeBlixtLndShutdown").default.setRpcReady(rpcReady);
+    }
   }, [rpcReady]);
   const holdOnboarding = useStoreState((store) => store.holdOnboarding);
   const appReady = useStoreState((store) => store.appReady);

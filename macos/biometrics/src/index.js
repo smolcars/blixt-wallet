@@ -1,4 +1,4 @@
-import NativeBiometrics from "./NativeBlixtBiometrics";
+import NativeBiometrics from "../../../src/turbomodules/NativeBlixtBiometrics";
 
 function scannerError(error) {
   const result = new Error(error.message || "Touch ID authentication failed.");

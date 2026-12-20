@@ -3557,7 +3557,7 @@ SPEC CHECKSUMS:
   React-utils: a91ada3adec88e8df3b87cacc31c67f39ae266b8
   React-webperformancenativemodule: 9ef02e11b9f8557753b9c01f80c09cc4507fd5e1
   ReactAppDependencyProvider: 7ed8c4560515e11af2d627a1c928596f4195ab38
-  ReactCodegen: 4356237e7edad4cf371096a8bd0066b49189db48
+  ReactCodegen: baa8997d2cd0ff405ba0df30874db0df027a70c4
   ReactCommon: 0be5836415bd715e3ed80038600c2afaafdc5db6
   ReactNativeNitroTor: 618500d1177aac1c2435a5ee3646d06bb631198b
   RNCClipboard: 4b58c780f63676367640f23c8e114e9bd0cf86ac

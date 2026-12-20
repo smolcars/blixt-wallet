@@ -14,7 +14,7 @@
 		77BA30D0A28B41B69F346B00 /* BlixtMenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01036C4A4D724146887AC71E /* BlixtMenuBarController.swift */; };
 		985DDBC6A9FAB958AC53E525 /* NativeSpeedloader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 98BF0F9122D57AABCC734FED /* NativeSpeedloader.cpp */; };
 		AAF171900000000000000002 /* BlixtNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF171900000000000000001 /* BlixtNotifications.swift */; };
-		AAF171900000000000000004 /* BlixtNotificationsBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = AAF171900000000000000003 /* BlixtNotificationsBridge.m */; };
+		AAF171900000000000000004 /* BlixtNotificationsModule.mm in Sources */ = {isa = PBXBuildFile; fileRef = AAF171900000000000000003 /* BlixtNotificationsModule.mm */; };
 		ABC123450000000000000001 /* BlixtLndShutdown.mm in Sources */ = {isa = PBXBuildFile; fileRef = ABC123450000000000000002 /* BlixtLndShutdown.mm */; };
 		CC3585152A5F1AB5006924C2 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = CC3585142A5F1AB5006924C2 /* Fonts */; };
 		CC855CF72CB68FD000C74CC4 /* BlixtToolsTurbo.mm in Sources */ = {isa = PBXBuildFile; fileRef = CC855CF62CB68FD000C74CC4 /* BlixtToolsTurbo.mm */; };
@@ -45,7 +45,7 @@
 		A3E24C472B13DD57D26AF383 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = ../PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A9BD7459E243B80577E9ED0F /* Pods-BlixtWallet-macOS.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BlixtWallet-macOS.release.xcconfig"; path = "Target Support Files/Pods-BlixtWallet-macOS/Pods-BlixtWallet-macOS.release.xcconfig"; sourceTree = "<group>"; };
 		AAF171900000000000000001 /* BlixtNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlixtNotifications.swift; sourceTree = "<group>"; };
-		AAF171900000000000000003 /* BlixtNotificationsBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BlixtNotificationsBridge.m; sourceTree = "<group>"; };
+		AAF171900000000000000003 /* BlixtNotificationsModule.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = BlixtNotificationsModule.mm; sourceTree = "<group>"; };
 		ABC123450000000000000002 /* BlixtLndShutdown.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = BlixtLndShutdown.mm; sourceTree = "<group>"; };
 		ABC8E9039325EFFA65F6F005 /* LndMobileToolsTurbo.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = LndMobileToolsTurbo.mm; path = ../ios/LndMobile/LndMobileToolsTurbo.mm; sourceTree = "<group>"; };
 		AEE1D77CCB16CF78F11ED4A4 /* libPods-BlixtWallet.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-BlixtWallet.a"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -98,7 +98,7 @@
 				5142014C2437B4B30078DB4F /* AppDelegate.swift */,
 				01036C4A4D724146887AC71E /* BlixtMenuBarController.swift */,
 				ABC123450000000000000002 /* BlixtLndShutdown.mm */,
-				AAF171900000000000000003 /* BlixtNotificationsBridge.m */,
+				AAF171900000000000000003 /* BlixtNotificationsModule.mm */,
 				AAF171900000000000000001 /* BlixtNotifications.swift */,
 				514201512437B4B40078DB4F /* Assets.xcassets */,
 				514201562437B4B40078DB4F /* Info.plist */,
@@ -357,7 +357,7 @@
 				5142014D2437B4B30078DB4F /* AppDelegate.swift in Sources */,
 				77BA30D0A28B41B69F346B00 /* BlixtMenuBarController.swift in Sources */,
 				ABC123450000000000000001 /* BlixtLndShutdown.mm in Sources */,
-				AAF171900000000000000004 /* BlixtNotificationsBridge.m in Sources */,
+				AAF171900000000000000004 /* BlixtNotificationsModule.mm in Sources */,
 				AAF171900000000000000002 /* BlixtNotifications.swift in Sources */,
 				CC9860FB2A5F3A3A00047BB1 /* BlixtTools.swift in Sources */,
 				CC9860FA2A5F3A3A00047BB1 /* LndMobileScheduledSync.swift in Sources */,
@@ -416,6 +416,7 @@
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_OBJC_BRIDGING_HEADER = "BlixtWallet-Bridging-Header.h";
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = "BlixtWallet-Swift.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
@@ -465,6 +466,7 @@
 				REACT_NATIVE_PATH = "$(SRCROOT)/node_modules/react-native-macos";
 				SDKROOT = macosx;
 				SWIFT_OBJC_BRIDGING_HEADER = "BlixtWallet-Bridging-Header.h";
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = "BlixtWallet-Swift.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -722,6 +724,7 @@
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_OBJC_BRIDGING_HEADER = "BlixtWallet-Bridging-Header.h";
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = "BlixtWallet-Swift.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
@@ -837,6 +840,7 @@
 				REACT_NATIVE_PATH = "$(SRCROOT)/node_modules/react-native-macos";
 				SDKROOT = macosx;
 				SWIFT_OBJC_BRIDGING_HEADER = "BlixtWallet-Bridging-Header.h";
+				SWIFT_OBJC_INTERFACE_HEADER_NAME = "BlixtWallet-Swift.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = "Release Regtest";
