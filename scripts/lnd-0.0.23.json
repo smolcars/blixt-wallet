@@ -1,0 +1,16 @@
+{
+  "version": "0.0.23",
+  "revision": "363429609a903d2a63aa1bba42b7ca9190949983",
+  "lnd": {
+    "repository": "hsjoberg/lnd",
+    "ref": "3a70753a4d5f80ef08a58e77922a8d08a884bf42",
+    "tag": "cgo-v0.21.2-beta-r1"
+  },
+  "archive": "sha256:9e56fb0e2429df0316034ee3c5c1c114b225f74005d45ee63db062679f0f786c",
+  "files": {
+    "arm64-v8a/liblnd.so": "sha256:3c45e85d6ea574d333443029c3196f5f8dc9492884f642ba8e7468bef5cfb6f6",
+    "armeabi-v7a/liblnd.so": "sha256:6d30e8876aabac93ab19b1240d237725102e735280d6e0500456c9f4f999f3b3",
+    "x86/liblnd.so": "sha256:9ae308176dbaa10288811a56df1b709a66f1324ca799fafbea46ff7fa886f88d",
+    "x86_64/liblnd.so": "sha256:28b86b91d5fd12fc31628ca9b27dc6d203251da5468a8675c47834d842875176"
+  }
+}

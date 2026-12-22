@@ -151,6 +151,8 @@ android {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
             manifestPlaceholders = [buildType: ""]
+            // Keep React Native from embedding the build machine's IP in releases.
+            resValue "string", "react_native_dev_server_ip", "127.0.0.1"
             signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"

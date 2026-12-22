@@ -1,0 +1,9 @@
+# These files feed Metro. Their line endings can survive in the Hermes source hash.
+/app.json text eol=lf
+/index.js text eol=lf
+src/**/*.ts text eol=lf
+src/**/*.tsx text eol=lf
+src/**/*.js text eol=lf
+src/**/*.jsx text eol=lf
+src/**/*.json text eol=lf
+scripts/*.sh text eol=lf

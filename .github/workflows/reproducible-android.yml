@@ -1,0 +1,71 @@
+name: Reproducible Android release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    env:
+      GRADLE_USER_HOME: /tmp/blixt-android/gradle
+    strategy:
+      matrix:
+        copy: [first, second]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+      - name: Build from the lockfile without signing credentials
+        run: |
+          set -euo pipefail
+          # Android C++ debug paths can affect the build IDs in stripped libraries.
+          mkdir /tmp/blixt-android
+          git clone --quiet --no-checkout "$GITHUB_WORKSPACE" /tmp/blixt-android/wallet
+          cd /tmp/blixt-android/wallet
+          git checkout --quiet --detach "$GITHUB_SHA"
+          bun install --frozen-lockfile
+          node scripts/verify-lnd.js
+          cd android
+          bash gradlew :app:assembleChainmainnetNormalRelease --no-build-cache
+      - name: Check packaged LND and record payload hashes
+        working-directory: /tmp/blixt-android/wallet
+        run: |
+          python3 scripts/android-repro.py record \
+            android/app/build/outputs/apk/chainmainnetNormal/release/*.apk \
+            "$RUNNER_TEMP/${{ matrix.copy }}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-manifest-${{ matrix.copy }}
+          path: ${{ runner.temp }}/${{ matrix.copy }}.json
+          if-no-files-found: error
+
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+      - run: node --test scripts/verify-lnd.test.js
+      - run: python3 -B -m unittest discover -s scripts -p "test_android_repro.py"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: android-manifest-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/manifests
+      - run: python3 scripts/android-repro.py compare "$RUNNER_TEMP/manifests/first.json" "$RUNNER_TEMP/manifests/second.json"
