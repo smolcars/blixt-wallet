@@ -6,4 +6,9 @@ src/**/*.tsx text eol=lf
 src/**/*.js text eol=lf
 src/**/*.jsx text eol=lf
 src/**/*.json text eol=lf
-scripts/*.sh text eol=lf
+
+# Keep launchers usable regardless of the checkout's core.autocrlf setting.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+/android/gradlew text eol=lf
+*.sh text eol=lf
