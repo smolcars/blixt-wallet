@@ -80,6 +80,8 @@ To build/package:
 
 ### Android
 
+See [Reproducing Android releases](REPRODUCIBLE_BUILDS.md) for the pinned tools, APK checks and the Blixt 0.9.0 recovery procedure.
+
 - Install [Node](https://nodejs.org), [Bun](https://bun.com) and [Android Studio + Android SDK (including NDK)](https://developer.android.com/studio/)
 - If needed, install an emulated android device inside Android Studio
 - Install libs: `bun install`
