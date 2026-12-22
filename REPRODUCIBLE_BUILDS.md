@@ -9,9 +9,12 @@ Use Python 3.11 or later. The comparison reads uncompressed files directly from 
 ```sh
 python3 scripts/android-repro.py compare published.apk rebuilt.apk
 python3 scripts/android-repro.py compare published.apk first.json
+python3 scripts/android-repro.py compare --strict published.apk rebuilt.apk
 ```
 
-The second command accepts a build manifest from CI. Neither command checks the publisher's identity. Verify the release signature separately. The check excludes JAR signature files, the APK signing block and ZIP metadata such as timestamps, alignment and compression. Differences in native build IDs, JavaScript hashes and Android resources count as failures. Compare like variants. A Google Play split and a standalone GitHub APK have different contents.
+The default comparison accepts APKs or JSON manifests from CI. It excludes JAR signature files, the APK signing block and ZIP metadata such as timestamps, alignment and compression. Differences in native build IDs, JavaScript hashes and Android resources count as failures.
+
+Use `--strict` with two APKs to also compare every byte outside the signing block and require the same block offsets. Verify the release signature separately to establish the publisher's identity. Compare like variants. A Google Play split and a standalone GitHub APK have different contents.
 
 ## Build a current mainnet APK
 
@@ -93,7 +96,9 @@ For a full comparison use an isolated Windows VM, JDK 17, Android SDK 36, NDK 28
 
 ```powershell
 pwsh -NoProfile -File scripts/repro-0.9.0.ps1 -WalletDirectory C:\Users\CocoT1\Projects\blixt-wallet -LndDirectory C:\tmp\lnd090
-python scripts/android-repro.py compare .\blixt-wallet-mainnet-0.9.0.apk C:\Users\CocoT1\Projects\blixt-wallet\android\app\build\outputs\apk\chainmainnetNormal\release\app-chainmainnet-normal-release.apk
+python scripts/android-repro.py compare --strict .\blixt-wallet-mainnet-0.9.0.apk C:\Users\CocoT1\Projects\blixt-wallet\android\app\build\outputs\apk\chainmainnetNormal\release\app-chainmainnet-normal-release.apk
 ```
 
-The recovery build matched all 1,250 APK entries (128,080,382 decompressed bytes). It used a separate checkout and mapped source paths at compile time. Reanimated's ThinLTO build also needed the original CMake object paths and the same path separators. The VM layout above avoids that remapping. The rebuilt APK uses the debug signing key, so its whole-file SHA-256 differs from the published one.
+The recovery build matched all 1,250 APK entries (128,080,382 decompressed bytes). Both APKs have 119,674,837 bytes. Every byte outside the 16,384-byte signing block at offsets 119,573,360 through 119,589,743 matched, including ZIP metadata and compressed data.
+
+The recovery used a separate checkout and mapped source paths at compile time. Reanimated's ThinLTO build also needed the original CMake object paths and the same path separators. The VM layout above avoids that remapping. The rebuilt APK uses the debug signing key, so its whole-file SHA-256 differs from the published one.

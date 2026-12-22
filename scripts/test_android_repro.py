@@ -46,6 +46,11 @@ class AndroidReproTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 payload(path)
 
+    def test_strict_rejects_unsigned_zip(self):
+        unsigned = self.apk("unsigned.apk", [("classes.dex", b"data")])
+        with self.assertRaisesRegex(ValueError, "signing block"):
+            repro["compare_containers"](unsigned, unsigned)
+
     def test_apk_and_json_and_different_inputs(self):
         apk = self.apk("a.apk", [("classes.dex", b"data")])
         a, b = self.root / "a.json", self.root / "b.json"

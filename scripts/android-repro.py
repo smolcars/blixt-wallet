@@ -65,6 +65,43 @@ def compare_builds(first, second):
         raise SystemExit("Build inputs or metadata differ")
 
 
+def signing_block(stream):
+    """Locate the APK signing block immediately before the ZIP central directory."""
+    with zipfile.ZipFile(stream) as archive:
+        end = archive.start_dir
+    if end < 32:
+        raise ValueError("Missing APK signing block")
+    stream.seek(end - 24)
+    size = int.from_bytes(stream.read(8), "little")
+    if stream.read(16) != b"APK Sig Block 42" or not 24 <= size <= end - 8:
+        raise ValueError("Missing or invalid APK signing block")
+    start = end - size - 8
+    stream.seek(start)
+    if int.from_bytes(stream.read(8), "little") != size:
+        raise ValueError("Inconsistent APK signing block sizes")
+    return start, end
+
+
+def compare_containers(first, second):
+    """Require identical ZIP bytes and block boundaries. Verify signatures separately."""
+    with first.open("rb") as a, second.open("rb") as b:
+        start, end = signing_block(a)
+        if signing_block(b) != (start, end):
+            raise SystemExit("APK signing block offsets differ")
+        length = first.stat().st_size
+        if second.stat().st_size != length:
+            raise SystemExit("APK sizes differ")
+        for low, high in [(0, start), (end, length)]:
+            a.seek(low)
+            b.seek(low)
+            while low < high:
+                count = min(high - low, 1024 * 1024)
+                if a.read(count) != b.read(count):
+                    raise SystemExit("APK bytes outside the signing block differ")
+                low += count
+        print(f"Identical APK bytes outside the signing block [{start}, {end}).")
+
+
 def record(apk):
     command("node", "scripts/verify-lnd.js")
     manifest = json.loads((TURBO / "artifacts.json").read_text())
@@ -131,6 +168,8 @@ def main():
     capture.add_argument("apk", type=Path)
     capture.add_argument("output", type=Path)
     check = commands.add_parser("compare", help="Compare APKs and/or recorded JSON manifests")
+    check.add_argument("--strict", action="store_true",
+                       help="Also compare all APK bytes outside the signing block")
     check.add_argument("first", type=Path)
     check.add_argument("second", type=Path)
     args = parser.parse_args()
@@ -141,7 +180,11 @@ def main():
         data = record(args.apk)
         args.output.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     else:
+        if args.strict and ".json" in (args.first.suffix, args.second.suffix):
+            parser.error("--strict requires two APKs")
         compare_builds(args.first, args.second)
+        if args.strict:
+            compare_containers(args.first, args.second)
 
 
 if __name__ == "__main__":
