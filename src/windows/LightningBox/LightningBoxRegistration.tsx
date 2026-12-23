@@ -161,7 +161,11 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
         setLoading(false);
       } else {
         await changeLightningBoxAddress(json?.user?.lightningAddress);
-        await changeLightningBoxProfile({ message: lnurlpDesc, picture: null });
+        await changeLightningBoxProfile({
+          message: lnurlpDesc,
+          longDescription: "",
+          picture: null,
+        });
         navigation.replace("LightningBoxInfo");
       }
     } catch (error: any) {

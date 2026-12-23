@@ -326,6 +326,7 @@ export const settings: ISettingsModel = {
       message:
         (await getItem(StorageItem.lightningBoxLnurlPayDesc))?.trim() ||
         DEFAULT_LIGHTNINGBOX_LNURLPDESC,
+      longDescription: (await getItem(StorageItem.lightningBoxLnurlPayLongDesc))?.trim() ?? "",
       picture: await getItemObject<LightningBoxProfile["picture"]>(
         StorageItem.lightningBoxProfilePicture,
       ),
@@ -584,15 +585,20 @@ export const settings: ISettingsModel = {
 
   changeLightningBoxAddress: thunk(async (actions, payload, { getState }) => {
     const { lightningBoxAddress, lightningBoxProfile } = getState();
-    if (payload !== lightningBoxAddress && lightningBoxProfile.picture) {
-      await actions.changeLightningBoxProfile({ ...lightningBoxProfile, picture: null });
+    const { message, longDescription, picture } = lightningBoxProfile;
+    if (payload !== lightningBoxAddress && (picture || longDescription)) {
+      await actions.changeLightningBoxProfile({ message, longDescription: "", picture: null });
     }
     await setItem(StorageItem.lightningBoxAddress, payload);
     actions.setLightningBoxAddress(payload);
   }),
 
-  changeLightningBoxProfile: thunk(async (actions, { message, picture }) => {
-    const profile = { message: message.trim() || DEFAULT_LIGHTNINGBOX_LNURLPDESC, picture };
+  changeLightningBoxProfile: thunk(async (actions, { message, longDescription, picture }) => {
+    const profile = {
+      message: message.trim() || DEFAULT_LIGHTNINGBOX_LNURLPDESC,
+      longDescription: longDescription.trim(),
+      picture,
+    };
     await saveLightningBoxProfile(profile);
     actions.setLightningBoxProfile(profile);
   }),
@@ -814,7 +820,11 @@ export const settings: ISettingsModel = {
   speedloaderServer: DEFAULT_SPEEDLOADER_SERVER,
   lightningBoxServer: DEFAULT_LIGHTNINGBOX_SERVER,
   lightningBoxAddress: "",
-  lightningBoxProfile: { message: DEFAULT_LIGHTNINGBOX_LNURLPDESC, picture: null },
+  lightningBoxProfile: {
+    message: DEFAULT_LIGHTNINGBOX_LNURLPDESC,
+    longDescription: "",
+    picture: null,
+  },
   hideAmountsEnabled: false,
   randomizeSettingsOnStartup: false,
 
@@ -878,7 +888,11 @@ export const settings: ISettingsModel = {
     // state.speedloaderServer;
     // state.lightningBoxServer;
     // state.lightningBoxAddress;
-    state.setLightningBoxProfile({ message: generateGarbageText(), picture: null });
+    state.setLightningBoxProfile({
+      message: generateGarbageText(),
+      longDescription: "",
+      picture: null,
+    });
     state.setHideAmountsEnabled(rand(0, 1) === 1);
   }),
 };

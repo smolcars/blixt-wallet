@@ -23,6 +23,9 @@ import {
 import type { LightningBoxStackParamList } from "./index";
 import ProfilePicture from "./ProfilePicture";
 
+// Leave room for the thumbnail and JSON escaping in the Lightning Box response.
+const LONG_DESCRIPTION_MAX_LENGTH = 1024;
+
 async function pickProfilePicture(): Promise<NonNullable<LightningBoxProfile["picture"]>> {
   const [file] = await pick({ type: ["image/png", "image/jpeg"] });
   if (!file.hasRequestedType || !NativeBlixtTools.createImageThumbnail) {
@@ -45,12 +48,14 @@ export default function LightningBoxEdit({ navigation }: Props) {
   const profile = useStoreState((store) => store.settings.lightningBoxProfile);
   const changeProfile = useStoreActions((store) => store.settings.changeLightningBoxProfile);
   const [message, setMessage] = useState(profile.message);
+  const [longDescription, setLongDescription] = useState(profile.longDescription);
   const [picture, setPicture] = useState(profile.picture);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = picking || saving;
   const changed =
     (message.trim() || DEFAULT_LIGHTNINGBOX_LNURLPDESC) !== profile.message ||
+    longDescription.trim() !== profile.longDescription ||
     picture?.data !== profile.picture?.data;
 
   useLayoutEffect(() => {
@@ -76,7 +81,7 @@ export default function LightningBoxEdit({ navigation }: Props) {
   const save = async () => {
     setSaving(true);
     try {
-      await changeProfile({ message, picture });
+      await changeProfile({ message, longDescription, picture });
       if (navigation.isFocused()) {
         navigation.goBack();
       }
@@ -89,6 +94,7 @@ export default function LightningBoxEdit({ navigation }: Props) {
   const messageLabel = t("registration.fields.messageToPayer", {
     ns: namespaces.lightningBox.registration,
   });
+  const longDescriptionLabel = t("longDescription", { ns: namespaces.lightningBox.info });
 
   return (
     <Container>
@@ -142,6 +148,29 @@ export default function LightningBoxEdit({ navigation }: Props) {
                 />
                 <Text note>
                   {message.length}/{LIGHTNINGBOX_MESSAGE_MAX_LENGTH}
+                </Text>
+              </View>
+            ),
+          },
+          {
+            key: "longDescription",
+            title: longDescriptionLabel,
+            stacked: true,
+            component: (
+              <View style={{ flexDirection: "row", alignItems: "baseline" }}>
+                <Input
+                  accessibilityLabel={longDescriptionLabel}
+                  value={longDescription}
+                  placeholder={t("longDescriptionPlaceholder")}
+                  editable={!busy}
+                  onChangeText={setLongDescription}
+                  multiline
+                  numberOfLines={3}
+                  maxLength={LONG_DESCRIPTION_MAX_LENGTH}
+                  style={{ textAlignVertical: "top" }}
+                />
+                <Text note>
+                  {longDescription.length}/{LONG_DESCRIPTION_MAX_LENGTH}
                 </Text>
               </View>
             ),

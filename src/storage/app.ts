@@ -96,6 +96,7 @@ export enum StorageItem {
   lightningBoxServer = "lightningBoxServer",
   lightningBoxAddress = "lightningBoxAddress",
   lightningBoxLnurlPayDesc = "lightningBoxLnurlPayDesc",
+  lightningBoxLnurlPayLongDesc = "lightningBoxLnurlPayLongDesc",
   lightningBoxProfilePicture = "lightningBoxProfilePicture",
   hideAmountsEnabled = "hideAmountsEnabled",
   randomizeSettingsOnStartup = "randomizeSettingsOnStartup",
@@ -118,12 +119,18 @@ export const removeItem = async (key: StorageItem) => await AsyncStorage.removeI
 
 export interface LightningBoxProfile {
   message: string;
+  longDescription: string;
   picture: { type: "image/png;base64" | "image/jpeg;base64"; data: string } | null;
 }
 
-export const saveLightningBoxProfile = ({ message, picture }: LightningBoxProfile) =>
+export const saveLightningBoxProfile = ({
+  message,
+  longDescription,
+  picture,
+}: LightningBoxProfile) =>
   AsyncStorage.setMany({
     [StorageItem.lightningBoxLnurlPayDesc]: message,
+    [StorageItem.lightningBoxLnurlPayLongDesc]: longDescription,
     [StorageItem.lightningBoxProfilePicture]: JSON.stringify(picture),
   });
 
@@ -257,6 +264,7 @@ export const clearApp = async () => {
     removeItem(StorageItem.lightningBoxServer),
     removeItem(StorageItem.lightningBoxAddress),
     removeItem(StorageItem.lightningBoxLnurlPayDesc),
+    removeItem(StorageItem.lightningBoxLnurlPayLongDesc),
     removeItem(StorageItem.lightningBoxProfilePicture),
     removeItem(StorageItem.hideAmountsEnabled),
     removeItem(StorageItem.randomizeSettingsOnStartup),
@@ -360,6 +368,7 @@ export const setupApp = async () => {
     setItem(StorageItem.lightningBoxServer, DEFAULT_LIGHTNINGBOX_SERVER),
     // setItem(StorageItem.lightningBoxAddress, ""),
     setItem(StorageItem.lightningBoxLnurlPayDesc, DEFAULT_LIGHTNINGBOX_LNURLPDESC),
+    setItem(StorageItem.lightningBoxLnurlPayLongDesc, ""),
     setItemObject(StorageItem.lightningBoxProfilePicture, null),
     setItemObject<boolean>(StorageItem.hideAmountsEnabled, false),
     setItemObject<boolean>(StorageItem.randomizeSettingsOnStartup, false),

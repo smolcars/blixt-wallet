@@ -1218,6 +1218,7 @@
   "lightningBox.info": {
     "yourLightningAddress": "Your Lightning Address by Lightning Box is:",
     "showQrCode": "Show QR code",
+    "longDescription": "Long description",
     "editProfile": "Edit profile"
   },
   "lightningBox.edit": {
@@ -1226,7 +1227,8 @@
     "addPicture": "Add picture",
     "changePicture": "Change picture",
     "removePicture": "Remove",
-    "visibility": "Anyone who looks up this Lightning Address can see your picture and message.",
+    "longDescriptionPlaceholder": "Add payment details (optional)",
+    "visibility": "Anyone who looks up this Lightning Address can see your picture, message and long description.",
     "pictureError": "Couldn’t load this picture. Choose a different PNG or JPEG.",
     "saveError": "Couldn’t save your profile. Please try again."
   },
