@@ -32,16 +32,23 @@ test("postinstall verifies LND artifacts even when the installed version is cach
   const incomplete = install();
   assert.equal(incomplete.status, 1);
   assert.match(incomplete.stderr, /x86_64\/liblnd\.so/);
+  assert.match(incomplete.stderr, /ios-arm64\/liblnd\.a/);
+  assert.match(incomplete.stderr, /ios-arm64_x86_64-simulator\/liblnd\.a/);
   assert.equal(fs.existsSync(marker), false);
 
+  write(path.join(lnd, "android/src/main/jniLibs/x86_64/liblnd.so"), "x86_64");
+  write(path.join(lnd, "ios/Lndmobile.xcframework/ios-arm64/liblnd.a"), "");
   write(marker, "1.0.0");
   write(
     fetch,
     `
     if (process.platform === "win32" && process.env.PSModulePath) process.exit(1);
     const fs = require("node:fs");
-    fs.mkdirSync(__dirname + "/android/src/main/jniLibs/x86_64", { recursive: true });
-    fs.writeFileSync(__dirname + "/android/src/main/jniLibs/x86_64/liblnd.so", "x86_64");
+    for (const slice of ["ios-arm64", "ios-arm64_x86_64-simulator"]) {
+      const dir = __dirname + "/ios/Lndmobile.xcframework/" + slice;
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(dir + "/liblnd.a", slice);
+    }
   `,
   );
   const repaired = install();

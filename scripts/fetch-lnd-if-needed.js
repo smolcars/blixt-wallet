@@ -16,6 +16,8 @@ function missingArtifacts() {
     "android/src/main/jniLibs/arm64-v8a/liblnd.so",
     "android/src/main/jniLibs/x86_64/liblnd.so",
     "ios/Lndmobile.xcframework/Info.plist",
+    "ios/Lndmobile.xcframework/ios-arm64/liblnd.a",
+    "ios/Lndmobile.xcframework/ios-arm64_x86_64-simulator/liblnd.a",
   ].filter((file) => {
     const stat = fs.statSync(path.join(turboLndRoot, file), { throwIfNoEntry: false });
     return !stat?.isFile() || stat.size === 0;
