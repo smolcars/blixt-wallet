@@ -1,6 +1,7 @@
 package com.blixtwallet
 
 import android.content.Intent
+import android.net.Uri
 import android.nfc.NfcAdapter
 import android.os.Bundle
 import android.widget.Toast
@@ -39,15 +40,27 @@ class MainActivity : ReactActivity() {
 
     // react-native-screens override
     override fun onCreate(savedInstanceState: Bundle?) {
+        markNfcLink(intent)
         super.onCreate(null)
         currentActivity = WeakReference(this@MainActivity)
         started = true
     }
 
     override fun onNewIntent(intent: Intent) {
-        // Keep the latest tag for getIntentNfcData when a text record has no Linking URL.
-        if (intent.action == NfcAdapter.ACTION_NDEF_DISCOVERED) setIntent(intent)
+        if (intent.action == NfcAdapter.ACTION_NDEF_DISCOVERED) {
+            markNfcLink(intent)
+            // Keep text records available to getIntentNfcData as well.
+            setIntent(intent)
+        }
         super.onNewIntent(intent)
+    }
+
+    // React Native Linking drops the intent action. Preserve the NFC origin so
+    // a tag cannot enter the normal VIEW flow for LNURL, login or peer links.
+    private fun markNfcLink(intent: Intent) {
+        if (intent.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return
+        val uri = intent.data ?: return
+        if (uri.scheme != "blixt-nfc") intent.data = Uri.parse("blixt-nfc:$uri")
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

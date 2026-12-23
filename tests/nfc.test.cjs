@@ -31,11 +31,20 @@ test("NFC accepts Lightning URIs, plain text and the Lightning option in Bitcoin
   ]) {
     assert.equal(nfcPaymentRequest(["https://example.org", value, "lnurl1second"]), invoice);
   }
-  for (const value of ["lnurl1example", "alice@example.org", "lnurlw://example.org/w"]) {
-    assert.equal(nfcPaymentRequest([value]), value);
-  }
   assert.equal(nfcPaymentRequest(["hello", "https://example.org", "bitcoin:bc1qexample"]), undefined);
   assert.equal(nfcPaymentRequest([]), undefined);
+});
+
+test("tags never select network resolvers or peer URIs, even inside a combined request", () => {
+  for (const value of [
+    "lnurl1example", "alice@example.org", "deadbeef@example.org",
+    "lnurlw://example.org/w", "lnurlp://example.org/p", "keyauth://example.org/login",
+  ]) {
+    assert.equal(nfcPaymentRequest([value]), undefined);
+    assert.equal(nfcPaymentRequest(["lightning:" + value]), undefined);
+    assert.equal(nfcPaymentRequest(["bitcoin:?lightning=" + encodeURIComponent(value)]), undefined);
+    assert.equal(nfcPaymentRequest([value, "lnbc1example"]), "lnbc1example");
+  }
 });
 
 const noahAddress = "bitcoin:bc1qexample?ark=ark1example";
@@ -54,8 +63,9 @@ test("Noah's combined request supplies an invoice only after an amount is set", 
 
 test("Android NFC links open one confirmation on launch or resume and explain a missing invoice", async () => {
   const calls = [];
+  let initialURL = "blixt-nfc:" + noahRequest;
   const { deeplinkManager: manager } = load("src/state/DeeplinkManager.ts", {
-    "react-native": { Linking: { getInitialURL: async () => noahRequest } },
+    "react-native": { Linking: { getInitialURL: async () => initialURL } },
     "easy-peasy": { action: fn => fn, thunk: fn => fn },
     "../utils/navigation": {},
     "../utils": { waitUntilTrue: async ready => assert.ok(ready()), toast: key => calls.push(key) },
@@ -64,7 +74,10 @@ test("Android NFC links open one confirmation on launch or resume and explain a 
     "../i18n/i18n.constants": { namespaces: { send: {} } },
     "../utils/build": { LnBech32Prefix: "lnbc" },
     "../utils/constants": { PLATFORM: "android" },
-    "../turbomodules/NativeBlixtTools": {},
+    "../turbomodules/NativeBlixtTools": {
+      getIntentStringData: async () => null,
+      getIntentNfcData: async () => "lnurl1text",
+    },
     "./../utils/log": () => ({ d() {}, i() {} }),
   });
   const state = { cache: [] };
@@ -72,22 +85,38 @@ test("Android NFC links open one confirmation on launch or resume and explain a 
   const actions = {
     addToCache: data => manager.addToCache(state, data),
     tryInvoice: payload => manager.tryInvoice(null, payload, {
-      dispatch: { send: { setPayment: async ({ paymentRequestStr }) => calls.push(paymentRequestStr) } },
+      dispatch: { send: { preparePayment: async input => input } },
     }),
+    tryLNUrl: input => calls.push(["resolve", input]),
   };
   async function open(url) {
     const navigate = await manager.checkDeeplink(actions, url, helpers);
-    if (navigate) navigate({ navigate: (route, { screen }) => calls.push([route, screen]) });
+    if (typeof navigate === "function") {
+      navigate({ navigate: (route, { screen, params }) =>
+        calls.push([route, screen, params.payment?.paymentRequestStr ?? params.peerUri]) });
+    }
   }
   await open();
-  await open(noahRequest);
+  await open(initialURL);
   await open(noahAddress);
   await open("lightning:lnbc100n1test");
   await open(noahRequest.replace(noahInvoice, "lnbc21u1different"));
+  await open("bitcoin:?lightning=alice@example.org");
+  await open("bitcoin:?lightning=deadbeef@example.org");
+  await open("bitcoin:?lightning=lnurl1example");
+  await open("blixt-nfc:lightning:lnurl1example");
+  await open("blixt-nfc:lnurlp://example.org/pay");
+  initialURL = null;
+  await open();
+  await open("lightning:lnurl1example");
+  await open("deadbeef@example.org");
   assert.deepEqual(calls, [
-    noahInvoice, ["Send", "SendConfirmation"], "nfcNoInvoice",
-    "lnbc100n1test", ["Send", "SendConfirmation"],
-    "lnbc21u1different", ["Send", "SendConfirmation"],
+    ["Send", "SendConfirmation", noahInvoice], "nfcNoInvoice",
+    ["Send", "SendConfirmation", "lnbc100n1test"],
+    ["Send", "SendConfirmation", "lnbc21u1different"],
+    "nfcEmpty", "nfcEmpty", "nfcEmpty", "nfcEmpty", "nfcEmpty", "nfcEmpty",
+    ["resolve", { bech32data: "lnurl1example" }],
+    ["LightningInfo", "OpenChannel", "deadbeef@example.org"],
   ]);
 });
 

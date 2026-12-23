@@ -169,7 +169,7 @@ export const webln: IWebLNModel = {
       { getStoreActions, getStoreState },
     ) => {
       try {
-        const paymentRequest = await getStoreActions().send.setPayment({
+        const payment = await getStoreActions().send.preparePayment({
           paymentRequestStr,
           extraData: {
             payer: null,
@@ -182,13 +182,14 @@ export const webln: IWebLNModel = {
           },
         });
 
+        const { paymentRequest } = payment;
         await new Promise((resolve, reject) => {
           let balance = "";
-          if (paymentRequest!.numSatoshis) {
+          if (paymentRequest.numSatoshis) {
             const rate = getStoreState().fiat.currentRate;
             const fiatUnit = getStoreState().settings.fiatUnit;
             const fiat = convertBitcoinToFiat(paymentRequest.numSatoshis, rate, fiatUnit);
-            balance = ` of ${paymentRequest!.numSatoshis} satoshi (${fiat})`;
+            balance = ` of ${paymentRequest.numSatoshis} satoshi (${fiat})`;
           }
           Alert.alert(
             `Payment request${weblnPayment ? " (WebLN)" : ""}`,
@@ -212,6 +213,7 @@ export const webln: IWebLNModel = {
           navigate("Send", {
             screen: "SendConfirmation",
             params: {
+              payment,
               callback: (paymentPreimage: Uint8Array) => {
                 if (paymentPreimage) {
                   resolve({

@@ -25,7 +25,6 @@ import { setupDescription } from "../../../utils/NameDesc";
 import style from "./style";
 import useBalance from "../../../hooks/useBalance";
 import useLightningReadyToSend from "../../../hooks/useLightingReadyToSend";
-import { decodePayReq } from "react-native-turbo-lnd";
 
 export interface IPaymentCardProps {
   onPaid: (preimage: Uint8Array) => void;
@@ -144,7 +143,7 @@ export default function PaymentCard({ onPaid, lnUrlObject, callback }: IPaymentC
 
         Keyboard.dismiss();
         setDoRequestLoading(true);
-        const paymentRequestResponse = await doPayRequest({
+        const payment = await doPayRequest({
           msat: amountMsat,
           comment: c,
           lightningAddress: lightningAddress?.[1] ?? null,
@@ -152,7 +151,6 @@ export default function PaymentCard({ onPaid, lnUrlObject, callback }: IPaymentC
           metadataTextPlain: text ?? "Invoice description missing",
           payerData: sendPayerData ? payerData : undefined,
         });
-        console.log(paymentRequestResponse);
 
         // If the Lightning Address Identifier is a pubkey,
         // then check if it matches with the invoice destination pubkey.
@@ -164,8 +162,7 @@ export default function PaymentCard({ onPaid, lnUrlObject, callback }: IPaymentC
             console.log(
               `Valid pubkey "${lightningAddressPubkey}", doing strict invoice pubkey check`,
             );
-            const payreq = await decodePayReq({ payReq: paymentRequestResponse.pr });
-            if (payreq.destination !== lightningAddressPubkey) {
+            if (payment.paymentRequest.destination !== lightningAddressPubkey) {
               throw new Error(
                 "Unable to proceed. The pubkey in the invoice does not match the pubkey in the Lightning Address",
               );
@@ -175,15 +172,14 @@ export default function PaymentCard({ onPaid, lnUrlObject, callback }: IPaymentC
         // Also do it for the well-known service URL:
         else if (isValidNodePubkey(lud16WellKnownPubkey)) {
           console.log(`Valid pubkey "${lud16WellKnownPubkey}", doing strict invoice pubkey check`);
-          const payreq = await decodePayReq({ payReq: paymentRequestResponse.pr });
-          if (payreq.destination !== lud16WellKnownPubkey) {
+          if (payment.paymentRequest.destination !== lud16WellKnownPubkey) {
             throw new Error(
               "Unable to proceed. The pubkey in the invoice does not match the pubkey in the Lightning Address",
             );
           }
         }
 
-        const response = await sendPayment();
+        const response = await sendPayment({ payment });
         const preimage = hexToUint8Array(response.paymentPreimage);
 
         await getBalance();

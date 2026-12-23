@@ -24,6 +24,8 @@ function callback(name, bindings) {
   ])), undefined, { babelrc: false, configFile: false, plugins: ['@babel/plugin-transform-typescript'] });
   return new Function(...Object.keys(bindings), `return (${code.trim().replace(/;$/, '')});`)(...Object.values(bindings));
 }
+const payment = { paymentRequestStr: 'invoice', paymentRequest: { paymentHash: 'hash' } };
+const confirmation = { screen: 'SendConfirmation', params: { payment } };
 function harness(evaluate) {
   const events = [];
   const bindings = {
@@ -46,21 +48,21 @@ test('Send scanner synchronously rejects duplicate frames while evaluating', asy
   await h.scan(() => assert.fail('must not read second frame'), 'QR scan error');
   await Promise.resolve();
   assert.equal(calls, 1);
-  finish('BOLT11');
+  finish({ type: 'BOLT11', payment });
   await first;
-  assert.deepEqual(h.events.filter(event => event[0] === 'replace'), [['replace', 'Send', { screen: 'SendConfirmation' }]]);
+  assert.deepEqual(h.events.filter(event => event[0] === 'replace'), [['replace', 'Send', confirmation]]);
 });
 
 test('a pending NFC read excludes QR frames and opens the usual payment confirmation once', async () => {
   const values = [];
-  const h = harness(async value => { values.push(value); return 'BOLT11'; });
+  const h = harness(async value => { values.push(value); return { type: 'BOLT11', payment }; });
   let tap;
   const pending = h.scan(() => new Promise(resolve => { tap = resolve; }), 'NFC scan error');
   await h.scan(() => assert.fail('QR must not replace an NFC read'), 'QR scan error');
   tap('invoice');
   await pending;
   assert.deepEqual(values, ['invoice']);
-  assert.deepEqual(h.events.filter(event => event[0] === 'replace'), [['replace', 'Send', { screen: 'SendConfirmation' }]]);
+  assert.deepEqual(h.events.filter(event => event[0] === 'replace'), [['replace', 'Send', confirmation]]);
 });
 
 test('cancelling the NFC sheet resumes QR scanning without evaluating a payment', async () => {
@@ -74,7 +76,7 @@ for (const [result, screen] of [
   ['LNURLPayRequest', 'PayRequest'], ['LNURLWithdrawRequest', 'WithdrawRequest'],
 ]) {
   test(`Send scanner routes ${result} through the existing LNURL flow`, async () => {
-    const h = harness(async () => result);
+    const h = harness(async () => ({ type: result }));
     await h.scan(() => 'code', 'QR scan error');
     assert.ok(h.events.some(event => event[0] === 'lnurl' && event[1] === screen));
   });
@@ -97,7 +99,7 @@ test('leaving Send during evaluation prevents navigation and restores busy state
   const pending = h.scan(() => 'invoice', 'QR scan error');
   await Promise.resolve();
   h.bindings.focusedRef.current = false;
-  finish('BOLT11');
+  finish({ type: 'BOLT11', payment });
   await pending;
   assert.ok(!h.events.some(e => e[0] === 'replace'));
   assert.deepEqual(h.events.at(-1), ['busy', false]);

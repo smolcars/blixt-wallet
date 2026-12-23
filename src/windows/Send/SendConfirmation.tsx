@@ -33,14 +33,13 @@ const choiceLabel = (n: Channel) =>
 
 export default function SendConfirmation({ navigation, route }: ISendConfirmationProps) {
   const t = useTranslation(namespaces.send.sendConfirmation).t;
-  const [amountEditable, setAmountEditable] = useState(false);
   const [outChannel, setOutChannel] = useState<string>("any");
   const sendPayment = useStoreActions((actions) => actions.send.sendPayment);
   const getBalance = useStoreActions((actions) => actions.channel.getBalance);
   const getChannels = useStoreState((store) => store.channel.channels).filter((n) => !!n.active);
-  const nodeInfo = useStoreState((store) => store.send.remoteNodeInfo);
-  const paymentRequest = useStoreState((store) => store.send.paymentRequest);
-  const bolt11Invoice = useStoreState((store) => store.send.paymentRequestStr);
+  const { payment } = route.params;
+  const { paymentRequest, paymentRequestStr: bolt11Invoice, nodeAlias } = payment;
+  const amountEditable = !paymentRequest.numSatoshis;
   const [isPaying, setIsPaying] = useState(false);
   const bitcoinUnit = useStoreState((store) => store.settings.bitcoinUnit);
   const fiatUnit = useStoreState((store) => store.settings.fiatUnit);
@@ -48,10 +47,9 @@ export default function SendConfirmation({ navigation, route }: ISendConfirmatio
   const [feeEstimate, setFeeEstimate] = useState<number | undefined>(undefined);
 
   const { dollarValue, bitcoinValue, onChangeFiatInput, onChangeBitcoinInput } = useBalance(
-    paymentRequest?.numSatoshis,
+    paymentRequest.numSatoshis,
     true,
   );
-  const clear = useStoreActions((store) => store.send.clear);
   const callback = route.params?.callback ?? (() => {});
   const lightningReadyToSend = useLightningReadyToSend();
   const [bitcoinValueDebounce] = useDebounce(bitcoinValue, 1000);
@@ -62,44 +60,26 @@ export default function SendConfirmation({ navigation, route }: ISendConfirmatio
       return null;
     });
 
-    if (paymentRequest) {
-      if (!paymentRequest.numSatoshis) {
-        setAmountEditable(true);
-      }
-
-      if (!!paymentRequest.numSatoshis) {
-        const getFeeEstimate = async () => {
-          if (paymentRequest && paymentRequest.numSatoshis) {
-            try {
-              const { routes } = await queryRoutes({
-                amount: paymentRequest.numSatoshis,
-                pubKey: paymentRequest.destination,
-                routeHints: paymentRequest.routeHints,
-              });
-
-              if (!!routes.length && !!routes[0].totalFees) {
-                setFeeEstimate(routes[0].totalFees ? Number(routes[0].totalFees) : 0);
-              }
-            } catch (error) {
-              console.log(error);
-            }
-          }
-        };
-
-        getFeeEstimate();
-        setIsPaying(false);
-      }
+    if (!amountEditable) {
+      void queryRoutes({
+        amount: paymentRequest.numSatoshis,
+        pubKey: paymentRequest.destination,
+        routeHints: paymentRequest.routeHints,
+      })
+        .then(({ routes }) => {
+          if (routes[0]?.totalFees) setFeeEstimate(Number(routes[0].totalFees));
+        })
+        .catch(console.log);
     }
 
     return () => {
       backHandler.remove();
-      clear();
     };
   }, []);
 
   // This use effect executes for zero amount invoices, fetch fee estimate on amount change.
   useEffect(() => {
-    if (paymentRequest && !paymentRequest.numSatoshis) {
+    if (amountEditable) {
       const getFeeEstimate = async () => {
         if (!!bitcoinValue) {
           try {
@@ -145,10 +125,6 @@ export default function SendConfirmation({ navigation, route }: ISendConfirmatio
     };
   }, [navigation]);
 
-  if (!paymentRequest) {
-    return <Text>{t("msg.error", { ns: namespaces.common })}</Text>;
-  }
-
   const { name, description } = extractDescription(paymentRequest.description);
 
   const send = async () => {
@@ -157,6 +133,7 @@ export default function SendConfirmation({ navigation, route }: ISendConfirmatio
       Keyboard.dismiss();
 
       const payload: IModelSendPaymentPayload = {
+        payment,
         amount: !!amountEditable
           ? BigInt(unitToSatoshi(Number.parseFloat(bitcoinValue || "0"), bitcoinUnit))
           : undefined,
@@ -193,7 +170,7 @@ export default function SendConfirmation({ navigation, route }: ISendConfirmatio
         <Input
           disabled={true}
           style={{ fontSize: 13, marginTop: 4 }}
-          value={`${bolt11Invoice!.substring(0, 29).toLowerCase()}...`}
+          value={`${bolt11Invoice.substring(0, 29).toLowerCase()}...`}
         />
         <Icon name="checkmark-circle" />
       </>
@@ -236,18 +213,25 @@ export default function SendConfirmation({ navigation, route }: ISendConfirmatio
       title: t("form.recipient.title"),
       component: <Input disabled={true} value={name} />,
     });
-  } else if (nodeInfo && nodeInfo.node && nodeInfo.node.alias) {
+  } else if (nodeAlias) {
     formItems.push({
       key: "NODE_ALIAS",
       title: t("form.nodeAlias.title"),
-      component: <Input disabled={true} value={nodeInfo.node.alias} />,
+      component: <Input disabled={true} value={nodeAlias} />,
     });
   }
 
   formItems.push({
     key: "MESSAGE",
     title: t("form.description.title"),
-    component: <Input multiline={PLATFORM === "android"} numberOfLines={3} disabled={true} value={description} />,
+    component: (
+      <Input
+        multiline={PLATFORM === "android"}
+        numberOfLines={3}
+        disabled={true}
+        value={description}
+      />
+    ),
   });
 
   if (feeEstimate !== undefined) {

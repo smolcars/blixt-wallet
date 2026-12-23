@@ -1,5 +1,6 @@
 // Other records on a tag (a website, for example) may precede the payment request.
-// Leave decoding, network checks and confirmation to the regular scanner.
+// Only pass invoice candidates to the scanner. LNURLs and addresses trigger
+// network requests during evaluation, before the user sees a confirmation.
 export function nfcPaymentRequest(records: string[]): string | undefined {
   for (const record of records) {
     let value = record.trim().replace(/^blixtwallet:/i, "");
@@ -16,11 +17,7 @@ export function nfcPaymentRequest(records: string[]): string | undefined {
       }
     }
     const request = value.replace(/^lightning:/i, "");
-    if (
-      /^ln(?:bc|bcrt|tb|tbs|sb)(?:\d+[munp]?)?1[a-z0-9]+$/i.test(request) ||
-      /^(?:lnurl1[a-z0-9]+|(?:lnurl[pwc]|keyauth):\/\/\S+)$/i.test(request) ||
-      /^[^@\s/:]+@[^@\s/:]+$/.test(request)
-    ) {
+    if (/^ln(?:bc|bcrt|tb|tbs|sb)(?:\d+[munp]?)?1[a-z0-9]+$/i.test(request)) {
       return request;
     }
   }

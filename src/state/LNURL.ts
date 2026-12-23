@@ -21,7 +21,7 @@ import { dunderPrompt } from "../utils/dunder";
 import secp256k1 from "secp256k1";
 
 import { connectPeer, signMessage, subscribeInvoices } from "react-native-turbo-lnd";
-import { PayReq } from "react-native-turbo-lnd/protos/lightning_pb";
+import type { PreparedPayment } from "./Send";
 
 import logger from "./../utils/log";
 const log = logger("LNURL");
@@ -179,8 +179,6 @@ interface IDoPayRequestPayload {
   payerData?: ILNUrlPayResponsePayerData;
 }
 
-export type IDoPayRequestResponse = ILNUrlPayResponse;
-
 type LNUrlRequest =
   | ILNUrlChannelRequest
   | ILNUrlAuthRequest
@@ -217,7 +215,7 @@ export interface ILNUrlModel {
     IDoPayRequestPayload,
     any,
     IStoreModel,
-    Promise<IDoPayRequestResponse>
+    Promise<PreparedPayment>
   >;
 
   setLNUrlStr: Action<ILNUrlModel, string>;
@@ -570,7 +568,7 @@ export const lnUrl: ILNUrlModel = {
 
       try {
         log.d("pr", [response.pr]);
-        const paymentRequest: PayReq = await getStoreActions().send.setPayment({
+        const payment = await getStoreActions().send.preparePayment({
           paymentRequestStr: response.pr,
           extraData: {
             lnurlPayResponse: response,
@@ -584,7 +582,7 @@ export const lnUrl: ILNUrlModel = {
         });
 
         // 7. LN WALLET Verifies that amount in provided invoice equals an amount previously specified by user.
-        if (paymentRequest.numMsat.toString() !== payload.msat.toString()) {
+        if (payment.paymentRequest.numMsat.toString() !== payload.msat.toString()) {
           throw new Error("Received invoice does not match decided cost");
         }
 
@@ -596,7 +594,7 @@ export const lnUrl: ILNUrlModel = {
         // 10. LN WALLET pays the invoice, no additional user confirmation is required at this point.
         // Jumping back to component:
         actions.setPayRequestResponse(response);
-        return response;
+        return payment;
       } catch (e) {
         log.i("Error setting invoice to send subsystem", [e]);
         throw e;

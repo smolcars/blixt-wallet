@@ -67,7 +67,8 @@ export const deeplinkManager: IDeeplinkManager = {
           data = await NativeBlixtTools.getIntentStringData();
         }
         if (data === null) {
-          data = await NativeBlixtTools.getIntentNfcData();
+          const record = await NativeBlixtTools.getIntentNfcData();
+          if (record) data = "blixt-nfc:" + record;
         }
       }
       log.d("Deeplink", [data]);
@@ -80,15 +81,16 @@ export const deeplinkManager: IDeeplinkManager = {
         }
         actions.addToCache(data);
 
-        // Android passes NDEF URI records to Linking on both launch and resume.
-        if (/^bitcoin:/i.test(data.trim())) {
-          const records = [data];
+        // Keep NFC and combined Bitcoin requests out of the generic link
+        // resolver, even when their Lightning field resembles a peer URI.
+        if (data.startsWith("blixt-nfc:") || /^bitcoin:/i.test(data.trim())) {
+          const records = [data.replace(/^blixt-nfc:/, "")];
           const request = nfcPaymentRequest(records);
           if (!request) {
             const message = i18n.t(nfcPaymentErrorKey(records), { ns: namespaces.send.sendCamera });
             return () => toast(message, 8000, "warning");
           }
-          data = request;
+          return await actions.tryInvoice({ paymentRequest: request.toLowerCase() });
         }
 
         for (let subject of data.split(/\s/)) {
@@ -152,12 +154,11 @@ export const deeplinkManager: IDeeplinkManager = {
 
   tryInvoice: thunk(async (_, payload, { dispatch }) => {
     try {
-      await dispatch.send.setPayment({ paymentRequestStr: payload.paymentRequest });
+      const payment = await dispatch.send.preparePayment({ paymentRequestStr: payload.paymentRequest });
       return (nav: NavigationContainerRef) => {
-        nav?.navigate("Send", { screen: "SendConfirmation" });
+        nav?.navigate("Send", { screen: "SendConfirmation", params: { payment } });
       }
     } catch (e) {
-      dispatch.send.clear();
       log.i(`Error checking deeplink invoice: ${e.message}`);
     }
     return false;
