@@ -227,8 +227,20 @@
     "title": "Receive",
     "qr": {
       "title": "Scan this QR code",
+      "scanOrTap": "Scan or tap to pay",
       "msg": "Expires in {{time}}"
     }
+  },
+  "send.sendCamera": {
+    "nfcHint": "Hold near a phone or NFC tag",
+    "nfcButton": "Read NFC tag",
+    "scanQr": "Scan QR code",
+    "scanAgain": "Scan again",
+    "nfcUnavailable": "NFC is unavailable.",
+    "nfcPrompt": "Hold the top of your iPhone near the phone or NFC tag.",
+    "nfcError": "NFC scan error",
+    "nfcEmpty": "No Lightning payment request found on this tag.",
+    "nfcNoInvoice": "This Bitcoin request has no Lightning invoice. Ask the recipient to set an amount and try again."
   },
   "send.sendConfirmation": {
     "layout": {

@@ -36,6 +36,7 @@
 | `@react-native-google-signin/google-signin` | ✅ | Unused by Blixt | Unused | Unused | Unused | Google Drive sign-in used only on Android. |
 | `@react-native-clipboard/clipboard` | ✅ | ✅ | ✅ | ✅ (browser) | ✅ (browser) | Browser permission required. |
 | `react-native-vision-camera` + barcode scanner | ✅ | ✅ | 🚫 | Custom via ZXing | Partial via ZXing | Web: ZXing/getUserMedia. macOS QR scanning uses Blixt’s custom native camera module. |
+| Lightning over NFC | Custom | Custom, read only | 🚫 | 🚫 | 🚫 | Android listens on Send. Tap the wave icon in the top-right corner to close the camera on phones that block NFC while it is open. Android phones with host card emulation offer open invoices in Receive and Transaction Details. On iPhone, the wave icon opens the system reader. Signing requires NFC Tag Reading. |
 | `@react-native-community/geolocation` | ✅ | ✅ | 🚫 | Unverified | Unverified | No browser replacement configured. |
 | `react-native-maps` | ✅ | ✅ | 🚫 | 🚫 | 🚫 | Desktop/browser placeholder. |
 | `react-native-haptic-feedback` | ✅ | ✅ | Unused | Unused | Unused |  |

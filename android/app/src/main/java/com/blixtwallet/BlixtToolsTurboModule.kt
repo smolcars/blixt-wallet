@@ -1,14 +1,13 @@
 package com.blixtwallet
 
 import android.content.Intent
-import android.nfc.NdefMessage
-import android.nfc.NdefRecord
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.Ndef
 import android.os.FileObserver
 import android.util.Base64
 import android.util.Log
+import com.blixtwallet.nfc.value
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -25,7 +24,6 @@ import java.io.PrintWriter
 import java.io.RandomAccessFile
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
-import java.util.Arrays
 import java.util.Date
 import java.util.HashMap
 import kotlinx.coroutines.CoroutineScope
@@ -403,47 +401,9 @@ class BlixtToolsTurboModule(reactContext: ReactApplicationContext) :
       return
     }
 
-    val ndef = Ndef.get(tag)
-    if (ndef == null) {
-      HyperLog.d(TAG, "NFC tag is not NDEF")
-      promise.resolve(null)
-      return
-    }
-
-    val ndefMessage: NdefMessage = ndef.cachedNdefMessage ?: run {
-      promise.resolve(null)
-      return
-    }
-
-    val records: Array<NdefRecord> = ndefMessage.records
-    if (records.isNotEmpty()) {
-      val record = records[0]
-      if (
-        record.tnf == NdefRecord.TNF_WELL_KNOWN &&
-        Arrays.equals(record.type, NdefRecord.RTD_TEXT)
-      ) {
-        val payload = record.payload
-        val charset = if ((payload[0].toInt() and 128) == 0) Charsets.UTF_8 else Charsets.UTF_16
-        val languageCodeLength = payload[0].toInt() and 0x3F
-
-        try {
-          val text = String(
-            payload,
-            languageCodeLength + 1,
-            payload.size - languageCodeLength - 1,
-            charset
-          )
-          promise.resolve(text)
-          return
-        } catch (e: Exception) {
-          HyperLog.e(TAG, "Error returning ndef data", e)
-        }
-      } else {
-        HyperLog.d(TAG, "Cannot read NFC Tag Record")
-      }
-    }
-
-    promise.resolve(null)
+    promise.resolve(runCatching {
+      Ndef.get(tag)?.cachedNdefMessage?.records?.firstOrNull()?.value()
+    }.getOrNull())
   }
 
   override fun DEBUG_deleteWallet(promise: Promise) {

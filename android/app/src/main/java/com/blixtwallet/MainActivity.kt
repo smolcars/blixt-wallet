@@ -1,6 +1,7 @@
 package com.blixtwallet
 
 import android.content.Intent
+import android.nfc.NfcAdapter
 import android.os.Bundle
 import android.widget.Toast
 import com.facebook.react.ReactActivity
@@ -41,6 +42,12 @@ class MainActivity : ReactActivity() {
         super.onCreate(null)
         currentActivity = WeakReference(this@MainActivity)
         started = true
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        // Keep the latest tag for getIntentNfcData when a text record has no Linking URL.
+        if (intent.action == NfcAdapter.ACTION_NDEF_DISCOVERED) setIntent(intent)
+        super.onNewIntent(intent)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

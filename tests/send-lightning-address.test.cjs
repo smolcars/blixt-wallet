@@ -26,7 +26,7 @@ function load(relativePath, imports) {
   return module.exports.default;
 }
 
-async function mountSend(t) {
+async function mountSend(t, { platform = 'macos', useNfcReader = () => null } = {}) {
   const core = await import('@react-navigation/core');
   const { StackRouter } = await import('@react-navigation/routers');
   const EmptyScreen = () => null;
@@ -38,18 +38,27 @@ async function mountSend(t) {
     },
     '@react-navigation/core': core,
   });
+  const Button = load('src/components/Button.tsx', {
+    react: React,
+    'native-base': { Button: 'NativeBaseButton' },
+  });
   const SendCamera = load('src/windows/Send/SendCamera.tsx', {
     react: React,
     'react-native': {
-      Button: 'Button', Pressable: 'Pressable', Text: 'Text', View: 'View',
+      Pressable: 'Pressable', View: 'View',
       StyleSheet: { create: styles => styles, absoluteFill: {} },
     },
     '@react-navigation/native': core,
     '@react-native-clipboard/clipboard': { getString: async () => '' },
-    'native-base': { Icon: EmptyScreen },
+    'native-base': { Icon: 'Icon', Text: 'Text' },
+    '../../components/Button': { Button },
+    'react-i18next': { useTranslation: () => ({ t: key => key }) },
+    '../../i18n/i18n.constants': { namespaces: { send: {} } },
+    '../../hooks/useNfc': { useNfcReader },
+    '../../utils/nfc': {},
     '../../components/Camera': React.forwardRef(({ children, active }, _ref) =>
       React.createElement('Camera', { active }, children)),
-    '../../utils/constants': { PLATFORM: 'macos' },
+    '../../utils/constants': { PLATFORM: platform },
     '../../utils/build': { Chain: 'mainnet' },
     'react-native-status-bar-height': { getStatusBarHeight: () => 0 },
     '../../components/BarCodeMask': EmptyScreen,
@@ -114,6 +123,66 @@ async function mountSend(t) {
     },
   };
 }
+
+function nfcShortcut(tree) {
+  const button = tree.root.findByProps({ accessibilityLabel: 'nfcButton' });
+  assert.equal(button.type, 'Pressable');
+  assert.equal(button.props.accessibilityRole, 'button');
+  assert.equal(button.props.accessibilityLabel, 'nfcButton');
+  assert.equal(button.findAllByType('Text').length, 0);
+  const address = tree.root.findByProps({ accessibilityLabel: 'Enter Lightning address' });
+  assert.equal(address.props.style.backgroundColor, undefined);
+  assert.equal(button.props.style.backgroundColor, undefined);
+  assert.deepEqual(address.parent.findAllByType('Icon').map(icon => icon.props.name), ['at', 'contactless-payment']);
+  const wave = button.findByType('Icon');
+  assert.equal(wave.props.type, 'MaterialCommunityIcons');
+  assert.ok(wave.props.style.width > wave.props.style.fontSize);
+  assert.ok(wave.props.style.lineHeight > wave.props.style.fontSize);
+  return button;
+}
+
+test('Android NFC mode unmounts the QR camera, keeps listening and can switch back', async t => {
+  let listening;
+  const { tree } = await mountSend(t, {
+    platform: 'android',
+    useNfcReader(active) {
+      listening = active;
+      return active ? { readTag: () => assert.fail('Android already listens') } : null;
+    },
+  });
+  assert.equal(tree.root.findByType('Camera').props.active, true);
+  assert.equal(listening, true);
+  await act(() => nfcShortcut(tree).props.onPress());
+  assert.equal(tree.root.findAllByType('Camera').length, 0);
+  assert.equal(listening, true);
+  assert.ok(tree.root.findAllByType('Text').some(node => node.props.children === 'nfcHint'));
+  const scanQr = tree.root.findByType('NativeBaseButton');
+  assert.equal(scanQr.findByType('Text').props.children, 'scanQr');
+  await act(() => scanQr.props.onPress());
+  assert.equal(tree.root.findByType('Camera').props.active, true);
+  assert.equal(listening, true);
+});
+
+test('the NFC wave opens the iPhone sheet on demand and cancellation restores QR scanning', async t => {
+  const prompts = [];
+  const { tree } = await mountSend(t, {
+    platform: 'ios',
+    useNfcReader: active => active ? {
+      readTag: async prompt => { prompts.push(prompt); return null; },
+    } : null,
+  });
+  assert.deepEqual(prompts, []);
+  await act(async () => nfcShortcut(tree).props.onPress());
+  assert.deepEqual(prompts, ['nfcPrompt']);
+  assert.equal(tree.root.findByType('Camera').props.active, true);
+});
+
+test('the address shortcut stays available when NFC is unavailable', async t => {
+  const { tree } = await mountSend(t, { platform: 'android' });
+  const actions = tree.root.findByProps({ accessibilityLabel: 'Enter Lightning address' }).parent;
+  assert.deepEqual(actions.findAllByType('Icon').map(icon => icon.props.name), ['at']);
+  assert.equal(tree.root.findAllByProps({ accessibilityLabel: 'nfcButton' }).length, 0);
+});
 
 test('successful Lightning-address lookup opens PayRequest after closing LoadingModal', async t => {
   const h = await mountSend(t);

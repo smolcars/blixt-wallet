@@ -25,6 +25,7 @@ import {
 } from "../utils";
 import { formatBitcoin } from "../utils/bitcoin-units";
 import { useStoreState, useStoreActions } from "../state/store";
+import { useNfcInvoice } from "../hooks/useNfc";
 import { extractDescription } from "../utils/NameDesc";
 import { smallScreen } from "../utils/device";
 import CopyAddress from "../components/CopyAddress";
@@ -152,6 +153,12 @@ export default function TransactionDetails({ route, navigation }: ITransactionDe
   const syncTransaction = useStoreActions((store) => store.transaction.syncTransaction);
 
   const [currentScreen, setCurrentScreen] = useState<"Overview" | "Map">("Overview");
+  const showInvoiceQr = transaction?.status === "OPEN" && transaction.type !== "LNURL";
+  const offeringNfc = useNfcInvoice(
+    currentScreen === "Overview" && showInvoiceQr && transaction.valueMsat >= 0
+      ? transaction
+      : undefined,
+  );
 
   if (!transaction) {
     console.log("No transaction");
@@ -345,9 +352,12 @@ export default function TransactionDetails({ route, navigation }: ITransactionDe
                 <MetaData title={t("preimage")} data={bytesToHexString(transaction.preimage)} />
               )}
               <MetaData title={t("status")} data={capitalize(transaction.status)} />
-              {transaction.status === "OPEN" && transaction.type !== "LNURL" && (
+              {showInvoiceQr && (
                 <>
                   <View style={{ width: "100%", alignItems: "center", justifyContent: "center" }}>
+                    {offeringNfc && (
+                      <Text>{t("qr.scanOrTap", { ns: namespaces.receive.receiveQr })}</Text>
+                    )}
                     <QrCode
                       size={smallScreen ? 220 : 280}
                       data={transaction.paymentRequest.toUpperCase()}

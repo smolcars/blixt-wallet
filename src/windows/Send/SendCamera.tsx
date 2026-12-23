@@ -1,10 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import Clipboard from "@react-native-clipboard/clipboard";
-import { Icon } from "native-base";
+import { Icon, Text } from "native-base";
+import { useTranslation } from "react-i18next";
 
+import { Button } from "../../components/Button";
 import Camera from "../../components/Camera";
 import type { CameraHandle } from "../../components/Camera.types";
 import { PLATFORM } from "../../utils/constants";
@@ -15,7 +17,10 @@ import GoBackIcon from "../../components/GoBackIcon";
 import { blixtTheme } from "../../native-base-theme/variables/commonColor";
 import { useStoreState } from "../../state/store";
 import useEvaluateLightningCode from "../../hooks/useEvaluateLightningCode";
+import { useNfcReader } from "../../hooks/useNfc";
 import usePromptLightningAddress from "../../hooks/usePromptLightningAddress";
+import { namespaces } from "../../i18n/i18n.constants";
+import { nfcPaymentErrorKey, nfcPaymentRequest } from "../../utils/nfc";
 import { toast } from "../../utils";
 import { SendStackParamList } from "./index";
 
@@ -24,6 +29,7 @@ interface Props {
 }
 
 export default function SendCamera({ navigation }: Props) {
+  const { t } = useTranslation(namespaces.send.sendCamera);
   const focused = useIsFocused();
   const rpcReady = useStoreState((store) => store.lightning.rpcReady);
   const evaluateLightningCode = useEvaluateLightningCode();
@@ -31,6 +37,7 @@ export default function SendCamera({ navigation }: Props) {
   const cameraRef = useRef<CameraHandle>(null);
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [nfcOnly, setNfcOnly] = useState(false);
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
   const focusedRef = useRef(focused);
@@ -61,13 +68,17 @@ export default function SendCamera({ navigation }: Props) {
   };
 
   // Gate synchronously: consecutive frames can arrive before React commits busy.
-  const tryInvoice = async (read: () => Promise<string> | string, errorPrefix: string) => {
+  const tryInvoice = async (read: () => Promise<string | null> | string, errorPrefix: string) => {
     if (!focusedRef.current || busyRef.current || !rpcReady) return;
     busyRef.current = true;
     setBusy(true);
     setPaused(true);
     try {
       const value = await read();
+      if (value === null) {
+        if (mountedRef.current) setPaused(false);
+        return;
+      }
       if (!focusedRef.current) return;
       const result = await evaluateLightningCode(value, errorPrefix);
       if (!focusedRef.current) return;
@@ -140,6 +151,58 @@ export default function SendCamera({ navigation }: Props) {
   };
 
   const active = focused && rpcReady && !busy && !paused;
+  const tagValue = (records: string[]) => {
+    const request = nfcPaymentRequest(records);
+    if (!request) throw new Error(t(nfcPaymentErrorKey(records)));
+    return request;
+  };
+  const nfc = useNfcReader(active, (records) => {
+    void tryInvoice(() => tagValue(records), t("nfcError"));
+  });
+  const onReadTag = () => {
+    if (!nfc) return;
+    if (PLATFORM === "android") {
+      setNfcOnly(true);
+      return;
+    }
+    void tryInvoice(async () => {
+      const records = await nfc.readTag(t("nfcPrompt"));
+      return records && tagValue(records);
+    }, t("nfcError"));
+  };
+  const scanAgain = (
+    <Button onPress={() => setPaused(false)}>
+      <Text>{t("scanAgain")}</Text>
+    </Button>
+  );
+
+  // Unmount the camera completely. Pausing the preview can leave NFC polling blocked.
+  if (nfcOnly) {
+    return (
+      <View style={styles.nfcOnly}>
+        <Icon type="MaterialCommunityIcons" name="contactless-payment" style={styles.nfcIcon} />
+        {busy ? (
+          <Text style={styles.text}>Please wait…</Text>
+        ) : (
+          <>
+            {paused ? (
+              scanAgain
+            ) : (
+              <Text style={styles.text}>{t(nfc ? "nfcHint" : "nfcUnavailable")}</Text>
+            )}
+            <Button
+              onPress={() => {
+                setNfcOnly(false);
+                setPaused(false);
+              }}
+            >
+              <Text>{t("scanQr")}</Text>
+            </Button>
+          </>
+        )}
+      </View>
+    );
+  }
   return (
     <Camera
       ref={cameraRef}
@@ -156,14 +219,30 @@ export default function SendCamera({ navigation }: Props) {
           height={265}
         />
         {PLATFORM !== "android" && <GoBackIcon style={styles.goBack} />}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Enter Lightning address"
-          style={styles.lightningAddress}
-          onPress={onLightningAddress}
-        >
-          <Icon type="Ionicons" name="at" style={styles.icon} />
-        </Pressable>
+        <View pointerEvents="box-none" style={styles.topActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Enter Lightning address"
+            style={styles.topAction}
+            onPress={onLightningAddress}
+          >
+            <Icon type="Ionicons" name="at" style={styles.icon} />
+          </Pressable>
+          {active && nfc && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("nfcButton")}
+              style={styles.topAction}
+              onPress={onReadTag}
+            >
+              <Icon
+                type="MaterialCommunityIcons"
+                name="contactless-payment"
+                style={styles.nfcIcon}
+              />
+            </Pressable>
+          )}
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Choose camera"
@@ -194,9 +273,7 @@ export default function SendCamera({ navigation }: Props) {
         <View pointerEvents="box-none" style={styles.status}>
           {!rpcReady && <Text style={styles.text}>Waiting for the wallet to be ready…</Text>}
           {rpcReady && busy && <Text style={styles.text}>Please wait…</Text>}
-          {rpcReady && paused && !busy && (
-            <Button title="Scan again" onPress={() => setPaused(false)} />
-          )}
+          {rpcReady && paused && !busy && scanAgain}
         </View>
       </View>
     </Camera>
@@ -205,11 +282,25 @@ export default function SendCamera({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   goBack: { position: "absolute", top: getStatusBarHeight(false) + 8, left: 8, padding: 9 },
-  lightningAddress: {
+  topActions: {
     position: "absolute",
-    padding: 9,
     top: getStatusBarHeight(false) + 8,
     right: 14,
+    flexDirection: "row",
+    gap: 8,
+  },
+  topAction: {
+    width: 46,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  nfcIcon: {
+    fontSize: 26,
+    lineHeight: 34,
+    width: 36,
+    textAlign: "center",
+    color: blixtTheme.light,
   },
   swapCamera: { position: "absolute", padding: 9, bottom: 10, left: 13 },
   paste: { position: "absolute", padding: 9, bottom: 12, right: 16 },
@@ -217,4 +308,12 @@ const styles = StyleSheet.create({
   icon: { fontSize: 28, color: blixtTheme.light },
   status: { position: "absolute", bottom: 64, left: 64, right: 64, alignItems: "center" },
   text: { color: "white", textAlign: "center", marginBottom: 12 },
+  nfcOnly: {
+    flex: 1,
+    backgroundColor: "black",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+    gap: 16,
+  },
 });

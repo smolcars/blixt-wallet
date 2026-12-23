@@ -4,7 +4,10 @@ import { NavigationContainerRef } from "@react-navigation/native";
 
 import { getNavigator } from "../utils/navigation";
 import { IStoreModel } from "./index";
-import { waitUntilTrue } from "../utils";
+import { toast, waitUntilTrue } from "../utils";
+import { nfcPaymentErrorKey, nfcPaymentRequest } from "../utils/nfc";
+import { i18n } from "../i18n/i18n";
+import { namespaces } from "../i18n/i18n.constants";
 import { LnBech32Prefix } from "../utils/build";
 import { PLATFORM } from "../utils/constants";
 import NativeBlixtTools from "../turbomodules/NativeBlixtTools";
@@ -76,6 +79,17 @@ export const deeplinkManager: IDeeplinkManager = {
           return;
         }
         actions.addToCache(data);
+
+        // Android passes NDEF URI records to Linking on both launch and resume.
+        if (/^bitcoin:/i.test(data.trim())) {
+          const records = [data];
+          const request = nfcPaymentRequest(records);
+          if (!request) {
+            const message = i18n.t(nfcPaymentErrorKey(records), { ns: namespaces.send.sendCamera });
+            return () => toast(message, 8000, "warning");
+          }
+          data = request;
+        }
 
         for (let subject of data.split(/\s/)) {
           try {

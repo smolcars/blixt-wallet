@@ -51,6 +51,24 @@ test('Send scanner synchronously rejects duplicate frames while evaluating', asy
   assert.deepEqual(h.events.filter(event => event[0] === 'replace'), [['replace', 'Send', { screen: 'SendConfirmation' }]]);
 });
 
+test('a pending NFC read excludes QR frames and opens the usual payment confirmation once', async () => {
+  const values = [];
+  const h = harness(async value => { values.push(value); return 'BOLT11'; });
+  let tap;
+  const pending = h.scan(() => new Promise(resolve => { tap = resolve; }), 'NFC scan error');
+  await h.scan(() => assert.fail('QR must not replace an NFC read'), 'QR scan error');
+  tap('invoice');
+  await pending;
+  assert.deepEqual(values, ['invoice']);
+  assert.deepEqual(h.events.filter(event => event[0] === 'replace'), [['replace', 'Send', { screen: 'SendConfirmation' }]]);
+});
+
+test('cancelling the NFC sheet resumes QR scanning without evaluating a payment', async () => {
+  const h = harness(() => assert.fail('no payment to evaluate'));
+  await h.scan(async () => null, 'NFC scan error');
+  assert.deepEqual(h.events, [['busy', true], ['paused', true], ['paused', false], ['busy', false]]);
+});
+
 for (const [result, screen] of [
   ['LNURLAuthRequest', 'AuthRequest'], ['LNURLChannelRequest', 'ChannelRequest'],
   ['LNURLPayRequest', 'PayRequest'], ['LNURLWithdrawRequest', 'WithdrawRequest'],

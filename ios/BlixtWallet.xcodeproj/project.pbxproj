@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C058286392217FE3931565BA /* BlixtNfc.mm in Sources */ = {isa = PBXBuildFile; fileRef = C058286392217FE3931565BB /* BlixtNfc.mm */; };
+		C058286392217FE3931565BC /* CoreNFC.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C058286392217FE3931565BD /* CoreNFC.framework */; };
 		00E356F31AD99517003FC87E /* BlixtWalletTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 00E356F21AD99517003FC87E /* BlixtWalletTests.m */; };
 		0C80B921A6F3F58F76C31292 /* libPods-BlixtWallet.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-BlixtWallet.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
@@ -39,6 +41,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		C058286392217FE3931565BB /* BlixtNfc.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = BlixtNfc.mm; path = BlixtWallet/BlixtNfc.mm; sourceTree = "<group>"; };
+		C058286392217FE3931565BD /* CoreNFC.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreNFC.framework; path = System/Library/Frameworks/CoreNFC.framework; sourceTree = SDKROOT; };
 		00E356EE1AD99517003FC87E /* BlixtWalletTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BlixtWalletTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		00E356F11AD99517003FC87E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		00E356F21AD99517003FC87E /* BlixtWalletTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BlixtWalletTests.m; sourceTree = "<group>"; };
@@ -100,6 +104,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0C80B921A6F3F58F76C31292 /* libPods-BlixtWallet.a in Frameworks */,
+				C058286392217FE3931565BC /* CoreNFC.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -128,6 +133,7 @@
 			children = (
 				CC9861042A5F513300047BB1 /* BlixtWallet.entitlements */,
 				CCCC227A2DF8F3D800AA97B7 /* AppDelegate.swift */,
+				C058286392217FE3931565BB /* BlixtNfc.mm */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
@@ -142,6 +148,7 @@
 			isa = PBXGroup;
 			children = (
 				CC9861092A5F5AE500047BB1 /* libresolv.tbd */,
+				C058286392217FE3931565BD /* CoreNFC.framework */,
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
 				5DCACB8F33CDC322A6C60F78 /* libPods-BlixtWallet.a */,
 			);
@@ -485,6 +492,7 @@
 				CC9860E22A5F344900047BB1 /* lightning.pb.swift in Sources */,
 				CC9860E82A5F344900047BB1 /* LndMobileScheduledSync.m in Sources */,
 				CCCC227B2DF8F3D800AA97B7 /* AppDelegate.swift in Sources */,
+				C058286392217FE3931565BA /* BlixtNfc.mm in Sources */,
 				CC9860E12A5F344900047BB1 /* BlixtTools.swift in Sources */,
 				CCB700012E11111100A1B2C3 /* BlixtToolsTurbo.mm in Sources */,
 				CCB700052E11111100A1B2C3 /* BlixtToolsBridge.m in Sources */,
