@@ -96,6 +96,7 @@ export enum StorageItem {
   lightningBoxServer = "lightningBoxServer",
   lightningBoxAddress = "lightningBoxAddress",
   lightningBoxLnurlPayDesc = "lightningBoxLnurlPayDesc",
+  lightningBoxProfilePicture = "lightningBoxProfilePicture",
   hideAmountsEnabled = "hideAmountsEnabled",
   randomizeSettingsOnStartup = "randomizeSettingsOnStartup",
 }
@@ -114,6 +115,18 @@ export const getItem = async (key: StorageItem) => await AsyncStorage.getItem(ke
 export const getItemObject = async <T = any>(key: StorageItem): Promise<T> =>
   JSON.parse((await AsyncStorage.getItem(key)) || "null");
 export const removeItem = async (key: StorageItem) => await AsyncStorage.removeItem(key);
+
+export interface LightningBoxProfile {
+  message: string;
+  picture: { type: "image/png;base64" | "image/jpeg;base64"; data: string } | null;
+}
+
+export const saveLightningBoxProfile = ({ message, picture }: LightningBoxProfile) =>
+  AsyncStorage.setMany({
+    [StorageItem.lightningBoxLnurlPayDesc]: message,
+    [StorageItem.lightningBoxProfilePicture]: JSON.stringify(picture),
+  });
+
 export const getAppVersion = async (): Promise<number> => {
   return (await getItemObject(StorageItem.appVersion)) || 0;
 };
@@ -244,6 +257,7 @@ export const clearApp = async () => {
     removeItem(StorageItem.lightningBoxServer),
     removeItem(StorageItem.lightningBoxAddress),
     removeItem(StorageItem.lightningBoxLnurlPayDesc),
+    removeItem(StorageItem.lightningBoxProfilePicture),
     removeItem(StorageItem.hideAmountsEnabled),
     removeItem(StorageItem.randomizeSettingsOnStartup),
   ]);
@@ -346,6 +360,7 @@ export const setupApp = async () => {
     setItem(StorageItem.lightningBoxServer, DEFAULT_LIGHTNINGBOX_SERVER),
     // setItem(StorageItem.lightningBoxAddress, ""),
     setItem(StorageItem.lightningBoxLnurlPayDesc, DEFAULT_LIGHTNINGBOX_LNURLPDESC),
+    setItemObject(StorageItem.lightningBoxProfilePicture, null),
     setItemObject<boolean>(StorageItem.hideAmountsEnabled, false),
     setItemObject<boolean>(StorageItem.randomizeSettingsOnStartup, false),
   ]);

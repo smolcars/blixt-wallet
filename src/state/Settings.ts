@@ -11,6 +11,7 @@ import {
   PLATFORM,
 } from "../utils/constants";
 import {
+  LightningBoxProfile,
   StorageItem,
   getItem,
   getItemObject,
@@ -18,6 +19,7 @@ import {
   getPersistentServicesEnabled,
   getRescanWallet,
   removeItem,
+  saveLightningBoxProfile,
   setItem,
   setItemObject,
   setLndCompactDb,
@@ -100,7 +102,7 @@ export interface ISettingsModel {
   changeSpeedloaderServer: Thunk<ISettingsModel, string>;
   changeLightningBoxServer: Thunk<ISettingsModel, string>;
   changeLightningBoxAddress: Thunk<ISettingsModel, string>;
-  changeLightningBoxLnurlPayDesc: Thunk<ISettingsModel, string>;
+  changeLightningBoxProfile: Thunk<ISettingsModel, LightningBoxProfile>;
   changeHideAmountsEnabled: Thunk<ISettingsModel, boolean>;
   changeRandomizeSettingsOnStartup: Thunk<ISettingsModel, boolean>;
 
@@ -153,7 +155,7 @@ export interface ISettingsModel {
   setSpeedloaderServer: Action<ISettingsModel, string>;
   setLightningBoxServer: Action<ISettingsModel, string>;
   setLightningBoxAddress: Action<ISettingsModel, string>;
-  SetLightningBoxLnurlPayDesc: Action<ISettingsModel, string>;
+  setLightningBoxProfile: Action<ISettingsModel, LightningBoxProfile>;
   setHideAmountsEnabled: Action<ISettingsModel, boolean>;
   setRandomizeSettingsOnStartup: Action<ISettingsModel, boolean>;
 
@@ -206,7 +208,7 @@ export interface ISettingsModel {
   speedloaderServer: string;
   lightningBoxServer: string;
   lightningBoxAddress: string;
-  lightningBoxLnurlPayDesc: string;
+  lightningBoxProfile: LightningBoxProfile;
   hideAmountsEnabled: boolean;
   randomizeSettingsOnStartup: boolean;
 
@@ -320,9 +322,14 @@ export const settings: ISettingsModel = {
       (await getItem(StorageItem.lightningBoxServer)) ?? DEFAULT_LIGHTNINGBOX_SERVER,
     );
     actions.setLightningBoxAddress((await getItem(StorageItem.lightningBoxAddress)) ?? "");
-    actions.SetLightningBoxLnurlPayDesc(
-      (await getItem(StorageItem.lightningBoxLnurlPayDesc)) ?? DEFAULT_LIGHTNINGBOX_LNURLPDESC,
-    );
+    actions.setLightningBoxProfile({
+      message:
+        (await getItem(StorageItem.lightningBoxLnurlPayDesc))?.trim() ||
+        DEFAULT_LIGHTNINGBOX_LNURLPDESC,
+      picture: await getItemObject<LightningBoxProfile["picture"]>(
+        StorageItem.lightningBoxProfilePicture,
+      ),
+    });
     actions.setHideAmountsEnabled((await getItemObject(StorageItem.hideAmountsEnabled)) ?? false);
 
     log.d("Done");
@@ -575,14 +582,19 @@ export const settings: ISettingsModel = {
     actions.setLightningBoxServer(payload);
   }),
 
-  changeLightningBoxAddress: thunk(async (actions, payload) => {
+  changeLightningBoxAddress: thunk(async (actions, payload, { getState }) => {
+    const { lightningBoxAddress, lightningBoxProfile } = getState();
+    if (payload !== lightningBoxAddress && lightningBoxProfile.picture) {
+      await actions.changeLightningBoxProfile({ ...lightningBoxProfile, picture: null });
+    }
     await setItem(StorageItem.lightningBoxAddress, payload);
     actions.setLightningBoxAddress(payload);
   }),
 
-  changeLightningBoxLnurlPayDesc: thunk(async (actions, payload) => {
-    await setItem(StorageItem.lightningBoxLnurlPayDesc, payload);
-    actions.SetLightningBoxLnurlPayDesc(payload);
+  changeLightningBoxProfile: thunk(async (actions, { message, picture }) => {
+    const profile = { message: message.trim() || DEFAULT_LIGHTNINGBOX_LNURLPDESC, picture };
+    await saveLightningBoxProfile(profile);
+    actions.setLightningBoxProfile(profile);
   }),
 
   changeHideAmountsEnabled: thunk(async (actions, payload) => {
@@ -742,8 +754,8 @@ export const settings: ISettingsModel = {
   setLightningBoxAddress: action((state, payload) => {
     state.lightningBoxAddress = payload;
   }),
-  SetLightningBoxLnurlPayDesc: action((state, payload) => {
-    state.lightningBoxLnurlPayDesc = payload;
+  setLightningBoxProfile: action((state, payload) => {
+    state.lightningBoxProfile = payload;
   }),
   setHideAmountsEnabled: action((state, payload) => {
     state.hideAmountsEnabled = payload;
@@ -802,7 +814,7 @@ export const settings: ISettingsModel = {
   speedloaderServer: DEFAULT_SPEEDLOADER_SERVER,
   lightningBoxServer: DEFAULT_LIGHTNINGBOX_SERVER,
   lightningBoxAddress: "",
-  lightningBoxLnurlPayDesc: DEFAULT_LIGHTNINGBOX_LNURLPDESC,
+  lightningBoxProfile: { message: DEFAULT_LIGHTNINGBOX_LNURLPDESC, picture: null },
   hideAmountsEnabled: false,
   randomizeSettingsOnStartup: false,
 
@@ -866,7 +878,7 @@ export const settings: ISettingsModel = {
     // state.speedloaderServer;
     // state.lightningBoxServer;
     // state.lightningBoxAddress;
-    state.SetLightningBoxLnurlPayDesc(generateGarbageText());
+    state.setLightningBoxProfile({ message: generateGarbageText(), picture: null });
     state.setHideAmountsEnabled(rand(0, 1) === 1);
   }),
 };

@@ -14,6 +14,7 @@ export interface Spec extends TurboModule {
   getChain(): BuildChain;
   writeConfig(config: string): Promise<string>;
   generateSecureRandomAsBase64(length: number): Promise<string>;
+  createImageThumbnail?(uri: string): Promise<{ mimeType: string; base64: string }>;
   log(level: "v" | "d" | "i" | "w" | "e", tag: string, message: string): void;
   saveLogs(): Promise<string>;
   copyLndLog(): Promise<boolean>;
