@@ -2,6 +2,7 @@ package com.blixtwallet.nfc
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +46,16 @@ class InvoiceTagTest {
       received += reply.copyOf(count)
     }
     assertArrayEquals(message, received)
+  }
+
+  @Test fun onlyAFreshCheckOfTheSameInvoiceCanExtendAnOngoingRead() {
+    send(select)
+    send(selectNdef)
+    assertFalse(tag.renew(byteArrayOf(42), 200, 99))
+    assertTrue(tag.renew(message.copyOf(), 150, 99))
+    assertArrayEquals(hex("02019000"), send("00B0000002", now = 101))
+    assertFalse(tag.renew(message, 200, 150))
+    assertArrayEquals(hex("6A82"), send("00B0000002", now = 150))
   }
 
   @Test fun doesNotServeExpiredOrInterruptedReads() {

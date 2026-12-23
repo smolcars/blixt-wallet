@@ -122,11 +122,20 @@ test("Android NFC links open one confirmation on launch or resume and explain a 
 
 function mount(t, platform, native, useHook) {
   const events = {};
-  const state = { focused: true, loggedIn: true };
+  const state = {
+    focused: true, loggedIn: true,
+    lookup: async () => ({ state: "OPEN", paymentRequest: "lnbc1example" }),
+  };
   const hooks = load("src/hooks/useNfc.ts", {
     react: React,
     "react-native": {
       Platform: { OS: platform },
+      DeviceEventEmitter: {
+        addListener(name, callback) {
+          events[name] = callback;
+          return { remove: () => delete events[name] };
+        },
+      },
       AppState: {
         currentState: "active",
         addEventListener(name, callback) {
@@ -136,6 +145,9 @@ function mount(t, platform, native, useHook) {
       },
     },
     "@react-navigation/native": { useIsFocused: () => state.focused },
+    "react-native-turbo-lnd": { lookupInvoice: input => state.lookup(input) },
+    "react-native-turbo-lnd/protos/lightning_pb": { Invoice_InvoiceState: { OPEN: "OPEN" } },
+    "../utils": { hexToUint8Array: hex => Buffer.from(hex, "hex") },
     "../state/store": { useStoreState: select => select({ security: state }) },
     "../turbomodules/NativeBlixtNfc": { default: native },
   });
@@ -160,19 +172,21 @@ function mount(t, platform, native, useHook) {
 }
 
 test("only an open, visible, unexpired invoice can be offered", async t => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 5000 });
   const calls = [];
   const h = mount(t, "android", {
+    isAvailable: async () => true,
     offerInvoice: async (...args) => { calls.push(args); return true; },
     stop: () => calls.push("stop"),
   }, (hooks, tx) => hooks.useNfcInvoice(tx));
-  const tx = { status: "OPEN", paymentRequest: "lnbc1example", expire: BigInt(Math.floor(Date.now() / 1000) + 300) };
+  const tx = { status: "OPEN", rHash: "aabb", paymentRequest: "lnbc1example", expire: 305n };
   await h.show(undefined);
   await h.show({ ...tx, expire: 1n });
   await h.show({ ...tx, status: "CANCELED" });
   assert.deepEqual(calls, []);
   await h.show(tx);
   assert.equal(h.result, true);
-  assert.deepEqual(calls, [[tx.paymentRequest, Number(tx.expire) * 1000]]);
+  assert.deepEqual(calls, [[tx.paymentRequest, 9000]]);
   await h.event("blur");
   await h.event("change", "background");
   await h.event("change", "active");
@@ -187,6 +201,81 @@ test("only an open, visible, unexpired invoice can be offered", async t => {
   await h.show({ ...tx, status: "SETTLED" });
   assert.equal(h.result, false);
   assert.deepEqual(calls.map(x => x === "stop" ? x : "offer"), ["offer", "stop", "offer", "stop", "offer", "stop"]);
+});
+
+const openInvoice = { status: "OPEN", rHash: "aabb", paymentRequest: "lnbc1example", expire: 100n };
+
+for (const outcome of ["SETTLED", "CANCELED", "mismatch", "error", "stalled"]) {
+  test("an OPEN transaction cannot keep sharing after LND reports " + outcome, async t => {
+    t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1000 });
+    const calls = [];
+    const h = mount(t, "android", {
+      isAvailable: async () => true,
+      offerInvoice: async (_, until) => { calls.push(until); return true; },
+      stop: () => calls.push("stop"),
+    }, (hooks, tx) => hooks.useNfcInvoice(tx));
+    await h.show(openInvoice);
+    await act(async () => t.mock.timers.tick(2000));
+    assert.deepEqual(calls, [5000, 7000]);
+    let complete;
+    h.state.lookup = async () => {
+      if (outcome === "error") throw Error("LND unavailable");
+      if (outcome === "stalled") return new Promise(resolve => { complete = resolve; });
+      if (outcome === "mismatch") return { state: "OPEN", paymentRequest: "lnbc1another" };
+      return { state: outcome, paymentRequest: openInvoice.paymentRequest };
+    };
+    await act(async () => t.mock.timers.tick(2000));
+    if (outcome === "stalled") {
+      await act(async () => t.mock.timers.tick(2000));
+      await act(async () => complete({ state: "OPEN", paymentRequest: openInvoice.paymentRequest }));
+    }
+    assert.deepEqual(calls, [5000, 7000, "stop"]);
+    assert.equal(h.result, false);
+  });
+}
+
+test("a late first LND lookup cannot publish a dismissed invoice", async t => {
+  const offers = [];
+  let finish, hash;
+  const h = mount(t, "android", {
+    isAvailable: async () => true,
+    offerInvoice: async invoice => { offers.push(invoice); return true; },
+    stop() {},
+  }, (hooks, tx) => hooks.useNfcInvoice(tx));
+  h.state.lookup = ({ rHash }) => new Promise(resolve => { finish = resolve; hash = rHash; });
+  await h.show({ ...openInvoice, expire: 4000000000n });
+  assert.deepEqual(hash, Buffer.from("aabb", "hex"));
+  await h.show(undefined);
+  await act(async () => finish({ state: "OPEN", paymentRequest: openInvoice.paymentRequest }));
+  assert.deepEqual(offers, []);
+});
+
+test("Android resumes scanning and offering when NFC finishes enabling after focus", async t => {
+  let enabled = false;
+  const calls = [];
+  const native = {
+    isAvailable: async () => enabled,
+    readTag: () => { calls.push("read"); return new Promise(() => {}); },
+    offerInvoice: async () => { calls.push("offer"); return true; },
+    stop: () => calls.push("stop"),
+  };
+  for (const hook of [
+    hooks => hooks.useNfcReader(true, () => {}),
+    hooks => hooks.useNfcInvoice({ ...openInvoice, expire: 4000000000n }),
+  ]) {
+    const h = mount(t, "android", native, hook);
+    await h.show();
+    await h.event("blur");
+    await h.event("focus");
+    assert.ok(!h.result);
+    enabled = true;
+    await h.event("blixtNfcAdapterChanged");
+    assert.ok(h.result);
+    enabled = false;
+    await h.event("blixtNfcAdapterChanged");
+    assert.ok(!h.result);
+  }
+  assert.deepEqual(calls, ["read", "stop", "offer", "stop"]);
 });
 
 test("Send ignores a late tag after another input takes over, then listens again", async t => {
@@ -208,10 +297,11 @@ test("the NFC hint disappears and the service stops at invoice expiry", async t 
   t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 1000 });
   let stopped = false;
   const h = mount(t, "android", {
-    offerInvoice: async () => true,
+    isAvailable: async () => true,
+    offerInvoice: async (_, until) => until === 2000,
     stop: () => { stopped = true; },
   }, (hooks, tx) => hooks.useNfcInvoice(tx));
-  await h.show({ status: "OPEN", paymentRequest: "lnbc1example", expire: 2n });
+  await h.show({ status: "OPEN", rHash: "aabb", paymentRequest: "lnbc1example", expire: 2n });
   assert.equal(h.result, true);
   await act(async () => t.mock.timers.tick(1000));
   assert.equal(stopped, true);
@@ -243,6 +333,6 @@ test("missing NFC hardware leaves Send and Receive unchanged", async t => {
   await send.show();
   assert.equal(send.result, null);
   const receive = mount(t, "android", native, (hooks, tx) => hooks.useNfcInvoice(tx));
-  await receive.show({ status: "OPEN", paymentRequest: "lnbc1example", expire: 4000000000n });
+  await receive.show({ status: "OPEN", rHash: "aabb", paymentRequest: "lnbc1example", expire: 4000000000n });
   assert.equal(receive.result, false);
 });

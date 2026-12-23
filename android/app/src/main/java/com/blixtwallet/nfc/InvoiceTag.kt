@@ -1,13 +1,20 @@
 package com.blixtwallet.nfc
 
 /** Read-only NFC Forum Type 4 tag. A new invoice always requires a fresh application selection. */
-internal class InvoiceTag(message: ByteArray, private val expiresAt: Long) {
+internal class InvoiceTag(private val message: ByteArray, private var expiresAt: Long) {
   private val ndef = length(message.size) + message
   // Advertise 240-byte reads. With the two status bytes, a 255-byte read
   // would split across controller packets on the Pixel 9.
   private val capabilities = hex("000F2000F000FF0406E104") + length(ndef.size) + hex("00FF")
   private var selected: ByteArray? = null
   private var active = false
+
+  // A fresh LND lookup may extend the same offer during a multi-command read.
+  fun renew(message: ByteArray, expiresAt: Long, now: Long): Boolean {
+    if (now >= this.expiresAt || now >= expiresAt || !this.message.contentEquals(message)) return false
+    this.expiresAt = expiresAt
+    return true
+  }
 
   fun reset() {
     active = false

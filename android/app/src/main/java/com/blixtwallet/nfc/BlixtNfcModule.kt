@@ -1,8 +1,11 @@
 package com.blixtwallet.nfc
 
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraManager
 import android.nfc.NdefMessage
@@ -13,6 +16,7 @@ import android.nfc.tech.Ndef
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import com.blixtwallet.NativeBlixtNfcSpec
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.LifecycleEventListener
@@ -27,15 +31,28 @@ class BlixtNfcModule(context: ReactApplicationContext) :
   private var pendingRelease: Runnable? = null
   private var cleanup: (() -> Unit)? = null
   private val expire = Runnable { endSession() }
+  private val adapterChanges = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      if (intent.action == NfcAdapter.ACTION_ADAPTER_STATE_CHANGED) {
+        // Recheck the adapter itself. Focus can return before NFC finishes starting.
+        reactApplicationContext.emitDeviceEvent("blixtNfcAdapterChanged")
+      }
+    }
+  }
 
   override fun getName() = NAME
 
   override fun initialize() {
     super.initialize()
     reactApplicationContext.addLifecycleEventListener(this)
+    ContextCompat.registerReceiver(
+      reactApplicationContext, adapterChanges, IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED),
+      ContextCompat.RECEIVER_EXPORTED
+    )
   }
 
   override fun invalidate() {
+    reactApplicationContext.unregisterReceiver(adapterChanges)
     reactApplicationContext.removeLifecycleEventListener(this)
     main.post { endSession() }
     super.invalidate()
@@ -133,12 +150,16 @@ class BlixtNfcModule(context: ReactApplicationContext) :
 
   override fun offerInvoice(invoice: String, expiresAtMs: Double, promise: Promise) {
     main.post {
-      endSession()
       val activity = foregroundActivity()
       val offered = activity != null && runCatching {
         offer(activity, invoice, expiresAtMs.toLong())
       }.getOrDefault(false)
-      if (!offered) endSession()
+      if (offered) {
+        main.removeCallbacks(expire)
+        main.postDelayed(expire, expiresAtMs.toLong() - System.currentTimeMillis())
+      } else {
+        endSession()
+      }
       promise.resolve(offered)
     }
   }
@@ -148,10 +169,13 @@ class BlixtNfcModule(context: ReactApplicationContext) :
       !activity.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)
     ) return false
     val adapter = NfcAdapter.getDefaultAdapter(activity)?.takeIf { it.isEnabled } ?: return false
-    val cards = CardEmulation.getInstance(adapter)
-    val service = ComponentName(activity, InvoiceTagService::class.java)
     val message = NdefMessage(NdefRecord.createUri("lightning:$invoice")).toByteArray()
     if (message.size > 0xfffc) return false
+    if (InvoiceTagService.tag?.renew(message, expiresAt, System.currentTimeMillis()) == true) return true
+
+    endSession()
+    val cards = CardEmulation.getInstance(adapter)
+    val service = ComponentName(activity, InvoiceTagService::class.java)
 
     // Unwind partial registration too, even if Android's NFC service restarts mid-operation.
     cleanup = {
@@ -167,7 +191,6 @@ class BlixtNfcModule(context: ReactApplicationContext) :
       adapter.setDiscoveryTechnology(activity, NfcAdapter.FLAG_READER_DISABLE, NfcAdapter.FLAG_LISTEN_KEEP)
     }
     InvoiceTagService.tag = InvoiceTag(message, expiresAt)
-    main.postDelayed(expire, expiresAt - System.currentTimeMillis())
     return true
   }
 
