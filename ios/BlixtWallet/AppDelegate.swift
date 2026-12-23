@@ -9,6 +9,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   weak var window: UIWindow?
 
   private let reactNativeDelegate = ReactNativeDelegate()
+  var hasStartedReactNative = false
   lazy var reactNativeFactory: RCTReactNativeFactory = {
     reactNativeDelegate.dependencyProvider = RCTAppDependencyProvider()
     return RCTReactNativeFactory(delegate: reactNativeDelegate)
@@ -30,15 +31,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     self.window = window
     appDelegate.window = window
 
-    // React Native reads Linking.getInitialURL() from the launch options.
+    // Only a newly created React host reads launch options for Linking.getInitialURL().
+    let reusingHost = appDelegate.hasStartedReactNative
     let launchOptions = connectionOptions.urlContexts.first.map {
       [UIApplication.LaunchOptionsKey.url: $0.url]
     }
     appDelegate.reactNativeFactory.startReactNative(
       withModuleName: "BlixtWallet",
       in: window,
-      launchOptions: launchOptions
+      launchOptions: reusingHost ? nil : launchOptions
     )
+    appDelegate.hasStartedReactNative = true
+    if reusingHost {
+      self.scene(scene, openURLContexts: connectionOptions.urlContexts)
+    }
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
