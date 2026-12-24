@@ -37,6 +37,8 @@ python3 scripts/android-repro.py build dist/second
 python3 scripts/android-repro.py compare-unsigned dist/first dist/second
 ```
 
+On Linux and macOS, `./build.sh dist/first` is a shortcut for the first command. With no argument it writes to `dist/unsigned-mainnet`. On Apple Silicon, enable Linux amd64 emulation in Docker.
+
 The [Dockerfile](Dockerfile) pins the Linux image and tool downloads. Only the Dockerfile and tool version files enter the image build. The [build script](scripts/build-android.sh) receives a Git archive, with no host directories, user caches or signing settings mounted. Each run uses the same in-container paths and a fresh Gradle home. The Gradle property `-PblixtUnsignedRelease=true` disables both release signing and the usual debug key fallback. Local development builds keep their existing behavior.
 
 For independent verification, compare the locally built manifest digest with the published one. To check the signed GitHub APK, install [apksigcopier](https://pypi.org/project/apksigcopier/) and put Android's `apksigner` on PATH. Use the same tag and variant.
