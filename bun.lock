@@ -61,7 +61,7 @@
         "react-native-maps": "1.29.0",
         "react-native-nitro-image": "0.15.2",
         "react-native-nitro-modules": "0.37.0",
-        "react-native-nitro-tor": "1.1.1",
+        "react-native-nitro-tor": "1.1.2",
         "react-native-paper": "5.15.3",
         "react-native-permissions": "5.6.1",
         "react-native-popup-menu": "0.19.0",
@@ -1810,7 +1810,7 @@
 
     "react-native-nitro-modules": ["react-native-nitro-modules@0.37.0", "", { "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-ULS2CBZcdwGw5d4Y35EV/tbCOsNsQOnQ9LC9CehMhDNm5c90lwF/LxRamzKuFpjI547G7teTQgD0peqYSGnP9g=="],
 
-    "react-native-nitro-tor": ["react-native-nitro-tor@1.1.1", "", { "dependencies": { "craby-modules": "^0.1.0-rc.8" }, "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-dfEFoBeaIN9zsdGHBXIjxwWAgsixZFKpxZ7WbqaBZcZrDx7POPKbEuXP2+yBg329PWIea2i6tsdrnnnyXCoC/Q=="],
+    "react-native-nitro-tor": ["react-native-nitro-tor@1.1.2", "", { "dependencies": { "craby-modules": "^0.1.0-rc.8" }, "peerDependencies": { "react": "*", "react-native": "*" } }, "sha512-d1etFficUf7HvhH3+2RwNGLG/BFOfXGyhD1WgHu/Nm8mMW5Aejowzd8v6NBiBo1+GIciSRwEEWjaNTuycNbblw=="],
 
     "react-native-paper": ["react-native-paper@5.15.3", "", { "dependencies": { "@callstack/react-theme-provider": "^3.0.9", "color": "^3.1.2", "use-latest-callback": "^0.2.3" }, "peerDependencies": { "react": "*", "react-native": "*", "react-native-safe-area-context": "*" } }, "sha512-GEyNTmWElIZgnYw09AjjCNupRYzCmP79uAAyGSyCEUZz7KBz1wtJcC0wVUkozR1Rn3PK/td/9LlR6+F1hzmYvA=="],
 
