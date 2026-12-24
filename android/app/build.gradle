@@ -5,6 +5,8 @@ apply plugin: "com.facebook.react"
 // Blixt:
 apply plugin: "com.google.protobuf"
 
+def unsignedRelease = providers.gradleProperty("blixtUnsignedRelease").map { it.toBoolean() }.getOrElse(false)
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
@@ -61,7 +63,9 @@ react {
     //
     //   A list of extra flags to pass to the 'bundle' commands.
     //   See https://github.com/react-native-community/cli/blob/main/docs/commands.md#bundle
-    // extraPackagerArgs = []
+    if (unsignedRelease) {
+        extraPackagerArgs = ["--max-workers", "3"]
+    }
 
     /* Hermes Commands */
     //   The hermes compiler command to run. By default it is 'hermesc'
@@ -94,7 +98,7 @@ def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 // Blixt
 def localProperties = new Properties()
 def localPropertiesFile = rootProject.file('local.properties')
-if (localPropertiesFile.exists()) {
+if (!unsignedRelease && localPropertiesFile.exists()) {
     localProperties.load(new FileInputStream(localPropertiesFile))
 }
 def reactNativeArchs = (
@@ -153,13 +157,13 @@ android {
             manifestPlaceholders = [buildType: ""]
             // Keep React Native from embedding the build machine's IP in releases.
             resValue "string", "react_native_dev_server_ip", "127.0.0.1"
-            signingConfig signingConfigs.debug
+            // CI hands off the exact APK and AAB for signing outside Gradle.
+            if (!unsignedRelease) {
+                signingConfig = localProperties.containsKey('MYAPP_RELEASE_STORE_FILE') ?
+                    signingConfigs.release : signingConfigs.debug
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
-
-            if (localProperties.containsKey('MYAPP_RELEASE_STORE_FILE')) {
-                signingConfig signingConfigs.release
-            }
         }
     }
 

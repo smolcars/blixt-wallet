@@ -12,3 +12,4 @@ src/**/*.json text eol=lf
 *.cmd text eol=crlf
 /android/gradlew text eol=lf
 *.sh text eol=lf
+/scripts/android-verification-metadata.xml text eol=lf

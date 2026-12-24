@@ -80,7 +80,7 @@ To build/package:
 
 ### Android
 
-See [Reproducing Android releases](REPRODUCIBLE_BUILDS.md) for the pinned tools, APK checks and the Blixt 0.9.0 recovery procedure.
+See [Reproducing and signing Android releases](REPRODUCIBLE_BUILDS.md) to build identical unsigned APKs and app bundles in Docker, sign locally, or verify the Blixt 0.9.0 release.
 
 - Install [Node](https://nodejs.org), [Bun](https://bun.com) and [Android Studio + Android SDK (including NDK)](https://developer.android.com/studio/)
 - If needed, install an emulated android device inside Android Studio

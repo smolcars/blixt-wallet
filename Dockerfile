@@ -1,90 +1,57 @@
-FROM ubuntu:18.04
+# Linux amd64 toolchain only. The build receives the tagged source via git archive.
+FROM docker.io/library/buildpack-deps:bookworm@sha256:7b33840603e93b1a5ce7bcca1ea536e8bfcc2c2916f176a361641678fb125e4a
 
-LABEL Description="Blixt Wallet image, forked from gengjiawen/docker-android"
-LABEL maintainer="Hampus Sjöberg  <hampus.sjoberg@protonmail.com>"
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 TZ=UTC \
+    JAVA_HOME=/opt/jdk ANDROID_HOME=/opt/android \
+    HOME=/tmp/blixt-android/home GRADLE_USER_HOME=/tmp/blixt-android/gradle
+ENV PATH="/opt/jdk/bin:/opt/android/build-tools/36.0.0:/opt/android/platform-tools:${PATH}"
 
-ENV LANG C.UTF-8
+COPY .node-version .bun-version /opt/
+RUN set -eu; \
+    fetch() { curl -qfsSL --retry 4 --connect-timeout 30 -o /tmp/download "$1"; \
+              echo "$2  /tmp/download" | sha256sum -c -; }; \
+    mkdir -p "$JAVA_HOME" "$ANDROID_HOME"/platforms "$ANDROID_HOME"/build-tools "$ANDROID_HOME"/ndk "$ANDROID_HOME"/cmake; \
+    fetch https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz \
+      0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4; \
+    tar xzf /tmp/download --strip-components=1 -C "$JAVA_HOME"; \
+    node=$(tr -d '\r\n' < /opt/.node-version); \
+    fetch "https://nodejs.org/dist/v$node/node-v$node-linux-x64.tar.xz" \
+      d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2; \
+    tar xJf /tmp/download --strip-components=1 -C /usr/local; \
+    bun=$(tr -d '\r\n' < /opt/.bun-version); \
+    fetch "https://github.com/oven-sh/bun/releases/download/bun-v$bun/bun-linux-x64-baseline.zip" \
+      abe346f63414547cdf6b35b7a649a490c728b93d006226156923918a84c0e59b; \
+    unzip -qj /tmp/download '*/bun' -d /usr/local/bin; \
+    ln -s bun /usr/local/bin/bunx; \
+    cd "$ANDROID_HOME"; \
+    sdk=https://dl.google.com/android/repository; \
+    fetch "$sdk/platform-36_r02.zip" \
+      37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e; \
+    unzip -q /tmp/download -d platforms; \
+    fetch "$sdk/platform-tools_r37.0.4-linux.zip" \
+      dc3b78d8707b2163a510bc6a4715315e7735df71282d5112544fceeb96ad9ec8; \
+    unzip -q /tmp/download; \
+    fetch "$sdk/build-tools_r36_linux.zip" \
+      5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b; \
+    unzip -q /tmp/download -d build-tools; \
+    mv build-tools/android-16 build-tools/36.0.0; \
+    fetch "$sdk/build-tools_r35_linux.zip" \
+      bd3a4966912eb8b30ed0d00b0cda6b6543b949d5ffe00bea54c04c81e1561d88; \
+    unzip -q /tmp/download -d build-tools; \
+    mv build-tools/android-15 build-tools/35.0.0; \
+    fetch "$sdk/cmake-3.22.1-linux.zip" \
+      9196644852a978012caf7a4067ba1898debf6cc204c3341562771e31080d6869; \
+    unzip -q /tmp/download -d cmake/3.22.1; \
+    fetch "$sdk/android-ndk-r28c-linux.zip" \
+      dfb20d396df28ca02a8c708314b814a4d961dc9074f9a161932746f815aa552f; \
+    unzip -q /tmp/download -d ndk; \
+    mv ndk/android-ndk-r28c ndk/28.2.13676358; \
+    rm /tmp/download; \
+    java -version; node -v; bun -v; python3 -V; apksigner version
 
-# Golang
-RUN apt-get update && apt-get install -qq -y curl unzip
-RUN curl -o go.tgz https://dl.google.com/go/go1.15.8.linux-amd64.tar.gz
-RUN tar -C /usr/local -xzf go.tgz
-ENV GOPATH /go
-ENV PATH $GOPATH/bin:/usr/local/go/bin:$PATH
-RUN mkdir -p "$GOPATH/src" "$GOPATH/bin" && chmod -R 777 "$GOPATH"
-# WORKDIR $GOPATH
-
-# protoc
-RUN curl -L -o protoc.zip https://github.com/protocolbuffers/protobuf/releases/download/v3.4.0/protoc-3.4.0-linux-x86_64.zip && unzip protoc.zip
-RUN mv bin/protoc /usr/bin/ && mv include/* /usr/include/
-
-# Java and Node
-# set default build arguments
-ARG SDK_VERSION=sdk-tools-linux-4333796.zip
-ARG ANDROID_BUILD_VERSION=28
-ARG ANDROID_TOOLS_VERSION=28.0.3
-ARG BUCK_VERSION=2019.05.22.01
-ARG NDK_VERSION=19c
-ARG NODE_VERSION=10.x
-ARG WATCHMAN_VERSION=4.9.0
-
-# set default environment variables
-ENV ADB_INSTALL_TIMEOUT=10
-ENV ANDROID_HOME=/opt/android
-ENV ANDROID_SDK_HOME=${ANDROID_HOME}
-ENV ANDROID_NDK=/opt/ndk/android-ndk-r$NDK_VERSION
-# TODO fix upstream:
-ENV ANDROID_NDK_HOME=/opt/ndk/android-ndk-r$NDK_VERSION
-ENV JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
-
-ENV PATH=${ANDROID_NDK}:${ANDROID_HOME}/emulator:${ANDROID_HOME}/tools:${ANDROID_HOME}/tools/bin:${ANDROID_HOME}/platform-tools:/opt/buck/bin/:${PATH}
-
-# Install system dependencies
-# See https://github.com/debuerreotype/docker-debian-artifacts/issues/24
-RUN mkdir -p /usr/share/man/man1 \
-    && apt-get update -qq && apt-get install -qq -y --no-install-recommends \
-        apt-transport-https \
-        curl \
-        build-essential \
-        file \
-        git \
-        gnupg2 \
-        openjdk-8-jdk \
-        python \
-        openssh-client \
-    && rm -rf /var/lib/apt/lists/*;
-
-# install nodejs and yarn packages from nodesource and yarn apt sources
-RUN echo "deb https://deb.nodesource.com/node_${NODE_VERSION} stretch main" > /etc/apt/sources.list.d/nodesource.list \
-    && echo "deb https://dl.yarnpkg.com/debian/ stable main" > /etc/apt/sources.list.d/yarn.list \
-    && curl -sS https://deb.nodesource.com/gpgkey/nodesource.gpg.key | apt-key add - \
-    && curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
-    && apt-get update -qq \
-    && apt-get install -qq -y --no-install-recommends nodejs yarn \
-    && rm -rf /var/lib/apt/lists/*
-
-# download and unpack NDK
-RUN curl -sS https://dl.google.com/android/repository/android-ndk-r$NDK_VERSION-linux-x86_64.zip -o /tmp/ndk.zip \
-    && mkdir /opt/ndk \
-    && unzip -q -d /opt/ndk /tmp/ndk.zip \
-    && rm /tmp/ndk.zip
-
-# download and install buck using debian package
-RUN curl -sS -L https://github.com/facebook/buck/releases/download/v${BUCK_VERSION}/buck.${BUCK_VERSION}_all.deb -o /tmp/buck.deb \
-    && dpkg -i /tmp/buck.deb \
-    && rm /tmp/buck.deb
-
-# Full reference at https://dl.google.com/android/repository/repository2-1.xml
-# download and unpack android
-RUN curl -sS https://dl.google.com/android/repository/${SDK_VERSION} -o /tmp/sdk.zip \
-    && mkdir ${ANDROID_HOME} \
-    && unzip -q -d ${ANDROID_HOME} /tmp/sdk.zip \
-    && rm /tmp/sdk.zip \
-    && yes | sdkmanager --licenses \
-    && yes | sdkmanager "platform-tools" \
-        "emulator" \
-        "platforms;android-$ANDROID_BUILD_VERSION" \
-        "build-tools;$ANDROID_TOOLS_VERSION" \
-        "add-ons;addon-google_apis-google-23" \
-        "system-images;android-19;google_apis;armeabi-v7a" \
-        "extras;android;m2repository"
+# Android writes package.xml next to the extracted SDK archives on first use.
+RUN useradd --uid 1000 --no-log-init --no-create-home --home-dir "$HOME" --shell /usr/sbin/nologin blixt && \
+    cd "$ANDROID_HOME" && chown blixt platforms/android-36 platform-tools build-tools/* cmake/* ndk/*
+USER blixt
+WORKDIR /tmp
+CMD ["bash", "-ec", "mkdir -p /tmp/blixt-android/wallet && cd /tmp/blixt-android/wallet && tar -xf - && exec bash scripts/build-android.sh"]

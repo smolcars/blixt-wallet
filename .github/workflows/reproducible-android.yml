@@ -10,62 +10,67 @@ permissions:
 
 jobs:
   build:
-    env:
-      GRADLE_USER_HOME: /tmp/blixt-android/gradle
     strategy:
       matrix:
         copy: [first, second]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: .node-version
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: .bun-version
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: android-actions/setup-android@v4
-      - name: Build from the lockfile without signing credentials
+          persist-credentials: false
+      - name: Make room for the pinned SDK on the disposable runner
+        if: runner.environment == 'github-hosted'
         run: |
-          set -euo pipefail
-          # Android C++ debug paths can affect the build IDs in stripped libraries.
-          mkdir /tmp/blixt-android
-          git clone --quiet --no-checkout "$GITHUB_WORKSPACE" /tmp/blixt-android/wallet
-          cd /tmp/blixt-android/wallet
-          git checkout --quiet --detach "$GITHUB_SHA"
-          bun install --frozen-lockfile
-          node scripts/verify-lnd.js
-          cd android
-          bash gradlew :app:assembleChainmainnetNormalRelease --no-build-cache
-      - name: Check packaged LND and record payload hashes
-        working-directory: /tmp/blixt-android/wallet
-        run: |
-          python3 scripts/android-repro.py record \
-            android/app/build/outputs/apk/chainmainnetNormal/release/*.apk \
-            "$RUNNER_TEMP/${{ matrix.copy }}.json"
-      - uses: actions/upload-artifact@v4
+          # Only the container SDK is used. Leave self-hosted machines alone.
+          if [[ "$ANDROID_HOME" == /usr/local/lib/android/sdk ]]; then
+            sudo rm -rf -- /usr/local/lib/android/sdk
+          fi
+      - name: Build unsigned mainnet APK and bundle from this commit
+        run: python3 scripts/android-repro.py build "$RUNNER_TEMP/unsigned"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android-manifest-${{ matrix.copy }}
-          path: ${{ runner.temp }}/${{ matrix.copy }}.json
+          name: candidate-${{ matrix.copy }}
+          path: ${{ runner.temp }}/unsigned/
           if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
 
   compare:
     needs: build
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - run: node --test scripts/verify-lnd.test.js
       - run: python3 -B -m unittest discover -s scripts -p "test_android_repro.py"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: android-manifest-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/manifests
-      - run: python3 scripts/android-repro.py compare "$RUNNER_TEMP/manifests/first.json" "$RUNNER_TEMP/manifests/second.json"
+          pattern: candidate-*
+          path: ${{ runner.temp }}/builds
+      - name: Require identical APKs, AABs and manifests
+        run: |
+          python3 scripts/android-repro.py compare-unsigned \
+            "$RUNNER_TEMP/builds/candidate-first" "$RUNNER_TEMP/builds/candidate-second"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-unsigned-mainnet
+          path: ${{ runner.temp }}/builds/candidate-first/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+      - name: Record the independent digest for local signing
+        working-directory: ${{ runner.temp }}/builds/candidate-first
+        run: |
+          {
+            echo '### Verified unsigned mainnet release'
+            printf 'Commit `%s`\n' "$GITHUB_SHA"
+            echo 'Download **verified-unsigned-mainnet** and use the manifest SHA-256 below when signing locally.'
+            echo '```'
+            sha256sum manifest.json blixt-mainnet-unsigned.apk blixt-mainnet-unsigned.aab
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
