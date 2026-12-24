@@ -2,6 +2,7 @@ package com.blixtwallet
 
 import android.app.Application
 import android.util.Log
+import com.blixtwallet.nfc.BlixtNfcModule
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -32,6 +33,7 @@ override val reactHost: ReactHost by lazy {
 
     override fun onCreate() {
         super.onCreate()
+        BlixtNfcModule.unregisterInvoice(this)
         loadReactNative(this)
 
         /**

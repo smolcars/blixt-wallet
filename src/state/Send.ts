@@ -1,12 +1,7 @@
 import * as Bech32 from "bech32";
 
-import { Action, Thunk, action, thunk } from "easy-peasy";
-import {
-  bytesToString,
-  getGeolocation,
-  hexToUint8Array,
-  unicodeStringToUint8Array,
-} from "../utils";
+import { Thunk, thunk } from "easy-peasy";
+import { getGeolocation, hexToUint8Array, unicodeStringToUint8Array } from "../utils";
 
 import { ILNUrlPayResponse } from "./LNURL";
 import { IStoreModel } from "./index";
@@ -19,7 +14,6 @@ import ReactNativePermissions from "react-native-permissions";
 
 import {
   FeatureBit,
-  NodeInfo,
   Payment,
   Payment_PaymentStatus,
   PaymentFailureReason,
@@ -40,14 +34,20 @@ import logger from "./../utils/log";
 import sha from "sha.js";
 const log = logger("Send");
 
-type PaymentRequest = string;
-
-export interface ISendModelSetPaymentPayload {
-  paymentRequestStr: PaymentRequest;
+interface PaymentInput {
+  paymentRequestStr: string;
   extraData?: IExtraData;
 }
 
+// Keep the decoded details and the exact invoice together from input to approval.
+// A later scan or deep link prepares its own payment, even during an outstanding lookup.
+export interface PreparedPayment extends PaymentInput {
+  paymentRequest: PayReq;
+  nodeAlias?: string;
+}
+
 export interface IModelSendPaymentPayload {
+  payment: PreparedPayment;
   amount?: bigint;
   outgoingChannelId?: bigint;
 }
@@ -69,21 +69,8 @@ interface IExtraData {
 }
 
 export interface ISendModel {
-  clear: Action<ISendModel>;
-  setPayment: Thunk<
-    ISendModel,
-    ISendModelSetPaymentPayload,
-    any,
-    IStoreModel,
-    Promise<PayReq>
-  >;
-  sendPayment: Thunk<
-    ISendModel,
-    IModelSendPaymentPayload | void,
-    any,
-    IStoreModel,
-    Promise<Payment>
-  >;
+  preparePayment: Thunk<ISendModel, PaymentInput, any, IStoreModel, Promise<PreparedPayment>>;
+  sendPayment: Thunk<ISendModel, IModelSendPaymentPayload, any, IStoreModel, Promise<Payment>>;
   queryRoutesForFeeEstimate: Thunk<
     ISendModel,
     IModelQueryRoutesPayload,
@@ -91,26 +78,9 @@ export interface ISendModel {
     IStoreModel,
     Promise<QueryRoutesResponse>
   >;
-
-  setPaymentRequestStr: Action<ISendModel, PaymentRequest>;
-  setPaymentRequest: Action<ISendModel, PayReq>;
-  setRemoteNodeInfo: Action<ISendModel, NodeInfo>;
-  setExtraData: Action<ISendModel, IExtraData>;
-
-  paymentRequestStr?: PaymentRequest;
-  remoteNodeInfo?: NodeInfo;
-  paymentRequest?: PayReq;
-  extraData?: IExtraData;
 }
 
 export const send: ISendModel = {
-  clear: action((state) => {
-    state.paymentRequestStr = undefined;
-    state.remoteNodeInfo = undefined;
-    state.paymentRequest = undefined;
-    state.extraData = undefined;
-  }),
-
   queryRoutesForFeeEstimate: thunk(async (_, payload, {}) => {
     return await queryRoutes({
       pubKey: payload.pubKey,
@@ -122,8 +92,7 @@ export const send: ISendModel = {
   /**
    * @throws
    */
-  setPayment: thunk(async (actions, payload, { getStoreState }) => {
-    actions.clear();
+  preparePayment: thunk(async (_, payload, { getStoreState }) => {
     const paymentRequestStr = payload.paymentRequestStr.replace(/^lightning:/i, "");
 
     try {
@@ -133,12 +102,10 @@ export const send: ISendModel = {
     } catch (e) {
       throw new Error("Code is not a valid Bitcoin Lightning invoice");
     }
-    actions.setPaymentRequestStr(paymentRequestStr);
 
     let paymentRequest;
     try {
       paymentRequest = await decodePayReq({ payReq: paymentRequestStr });
-      actions.setPaymentRequest(paymentRequest);
     } catch (e) {
       throw new Error("Code is not a valid Lightning invoice");
     }
@@ -148,45 +115,24 @@ export const send: ISendModel = {
       throw new Error("Cannot pay your own invoice");
     }
 
-    if (payload.extraData) {
-      actions.setExtraData(payload.extraData);
-    }
-
+    let nodeAlias: string | undefined;
     try {
       const nodeInfo = await getNodeInfo({ pubKey: paymentRequest.destination });
-      actions.setRemoteNodeInfo(nodeInfo);
+      nodeAlias = nodeInfo.node?.alias;
     } catch (e) {}
 
-    return paymentRequest;
+    return { paymentRequestStr, paymentRequest, nodeAlias, extraData: payload.extraData };
   }),
 
   /**
    * @throws
    */
-  sendPayment: thunk(async (_, payload, { getState, dispatch, getStoreState }) => {
+  sendPayment: thunk(async (_, payload, { dispatch, getStoreState }) => {
+    const { payment, amount, outgoingChannelId } = payload;
     const start = new Date().getTime();
-
-    const paymentRequestStr = getState().paymentRequestStr;
-    const paymentRequest = getState().paymentRequest;
-    const remoteNodeInfo = getState().remoteNodeInfo;
-    let outgoingChannelId = undefined;
-
-    if (paymentRequestStr === undefined || paymentRequest === undefined) {
-      throw new Error("Payment information missing");
-    }
-
-    // If this is a zero sum
-    // invoice, hack the value in
-    if (!paymentRequest.numSatoshis && payload && payload.amount) {
-      paymentRequest.numSatoshis = payload.amount;
-      paymentRequest.numMsat = payload.amount * 1000n;
-    }
-
-    if (!!payload && !!payload.outgoingChannelId) {
-      outgoingChannelId = payload.outgoingChannelId;
-    }
-
-    const extraData: IExtraData = getState().extraData ?? {
+    const { paymentRequestStr, paymentRequest, nodeAlias } = payment;
+    const sats = paymentRequest.numSatoshis || amount || 0n;
+    const extraData: IExtraData = payment.extraData ?? {
       payer: null,
       type: "NORMAL",
       website: null,
@@ -213,16 +159,16 @@ export const send: ISendModel = {
       remotePubkey: paymentRequest.destination,
       rHash: paymentRequest.paymentHash,
       status: "OPEN",
-      value: 0n - paymentRequest.numSatoshis,
-      valueMsat: 0n - paymentRequest.numSatoshis * 1000n,
-      amtPaidSat: 0n - paymentRequest.numSatoshis,
-      amtPaidMsat: 0n - paymentRequest.numSatoshis * 1000n,
+      value: -sats,
+      valueMsat: -sats * 1000n,
+      amtPaidSat: -sats,
+      amtPaidMsat: -sats * 1000n,
       fee: 0n,
       feeMsat: 0n,
-      nodeAliasCached: (remoteNodeInfo && remoteNodeInfo.node && remoteNodeInfo.node.alias) || null,
+      nodeAliasCached: nodeAlias || null,
       payer: extraData.payer,
-      valueUSD: valueFiat(paymentRequest.numSatoshis, getStoreState().fiat.fiatRates.USD.last),
-      valueFiat: valueFiat(paymentRequest.numSatoshis, getStoreState().fiat.currentRate),
+      valueUSD: valueFiat(sats, getStoreState().fiat.fiatRates.USD.last),
+      valueFiat: valueFiat(sats, getStoreState().fiat.currentRate),
       valueFiatCurrency: getStoreState().settings.fiatUnit,
       locationLong: null,
       locationLat: null,
@@ -252,8 +198,8 @@ export const send: ISendModel = {
     try {
       sendPaymentResult = await sendPaymentV2TurboLnd(
         paymentRequestStr,
-        payload?.amount,
-        paymentRequest.numSatoshis,
+        amount,
+        sats,
         name,
         multiPathPaymentsEnabled,
         maxLNFeePercentage,
@@ -332,19 +278,6 @@ export const send: ISendModel = {
     }
 
     return sendPaymentResult;
-  }),
-
-  setPaymentRequestStr: action((state, payload) => {
-    state.paymentRequestStr = payload;
-  }),
-  setPaymentRequest: action((state, payload) => {
-    state.paymentRequest = payload;
-  }),
-  setRemoteNodeInfo: action((state, payload) => {
-    state.remoteNodeInfo = payload;
-  }),
-  setExtraData: action((state, payload) => {
-    state.extraData = payload;
   }),
 };
 

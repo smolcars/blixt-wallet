@@ -6,6 +6,7 @@ Dependency fixes found during Blixt's platform work. Status reflects the last re
 
 | Dependency | Fix | Status | Blixt workaround / next step |
 | --- | --- | --- | --- |
+| React Native iOS | [Status bar style on iOS 27](#ios-status-bar) | Fixed in [0.88.1](https://github.com/react/react-native/blob/v0.88.1/packages/react-native/React/CoreModules/RCTStatusBarManager.mm#L169-L198) | Remove the JavaScript and Swift workarounds together when upgrading from 0.85.2. |
 | React Native macOS | Await runtime teardown before app exit | Local workaround; upstream work deferred | Keep the host/instance completion patch; document its thread-exit limitation below. |
 | React Native macOS | Select Turbo Animated on bridgeless macOS | Merged into main in [PR #3145](https://github.com/microsoft/react-native-macos/pull/3145) | Keep local patch for pinned 0.83.2; prepared branch now contains regression tests only. |
 | react-native-svg | Missing RCTAssert import | [PR #3069](https://github.com/software-mansion/react-native-svg/pull/3069) submitted | Keep patch until included in an adopted release. |
@@ -18,6 +19,18 @@ Dependency fixes found during Blixt's platform work. Status reflects the last re
 | React Native macOS | FlatList rendering/scrolling failure | Investigation deferred; no upstream fix yet | Settings screens use ScrollView. |
 
 ## Prepared and submitted fixes
+
+### iOS status bar
+
+On iOS 27, apps built with the iOS 27 SDK ignore the app-wide status bar calls used by React Native 0.85.2 ([issue #58758](https://github.com/react/react-native/issues/58758)). Blixt's root view controller forces white text. [index.js](index.js) disables the private `StatusBar._updatePropsStack` method on iOS to prevent React Native and NativeBase from sending those legacy updates.
+
+React Native 0.88.1 includes the [view-controller approach described in PR #58926](https://github.com/react/react-native/pull/58926). When upgrading to a release with this fix, update both sides together.
+
+1. Remove the iOS override and unused `StatusBar` import from [index.js](index.js). Keep the existing `<StatusBar>` components.
+2. Remove `BlixtRootViewController` and `ReactNativeDelegate.createRootViewController()` from [AppDelegate.swift](ios/BlixtWallet/AppDelegate.swift). The [upstream root controller](https://github.com/react/react-native/blob/v0.88.1/packages/react-native/Libraries/AppDelegate/RCTDefaultReactNativeFactoryDelegate.mm#L21-L42) reads `RCTStatusBarAppearance`. If a custom controller is still necessary, forward its style, visibility and animation to those same values.
+3. Keep `UIViewControllerBasedStatusBarAppearance` enabled in [Info.plist](ios/BlixtWallet/Info.plist). Preserve the scene lifecycle and the light launch style.
+
+Build with the iOS 27 SDK and test on iOS 27. Check for white text at launch, on Overview and after opening and dismissing Send. Temporarily toggle `barStyle` between `dark-content` and `light-content` on a light background to confirm React Native controls the color. Check the log for status bar warnings.
 
 ### React Native macOS: Animated
 
