@@ -56,8 +56,8 @@ export default function SendConfirmation({ navigation, route }: ISendConfirmatio
 
   useEffect(() => {
     const backHandler = BackHandler.addEventListener("hardwareBackPress", () => {
-      callback(null);
-      return null;
+      if (navigation.isFocused()) callback(null);
+      return false;
     });
 
     if (!amountEditable) {
