@@ -1711,7 +1711,7 @@ ${t("experimental.tor.disabled.msg2")}`;
             },
           ]
         : []),
-      ...(PLATFORM === "android"
+      ...(PLATFORM === "android" || PLATFORM === "ios"
         ? [
             {
               type: "item",

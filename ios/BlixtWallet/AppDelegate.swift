@@ -14,6 +14,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     reactNativeDelegate.dependencyProvider = RCTAppDependencyProvider()
     return RCTReactNativeFactory(delegate: reactNativeDelegate)
   }()
+
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    LndMobileScheduledSync.shared.registerBackgroundTasks()
+    return true
+  }
 }
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -33,6 +41,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     // Only a newly created React host reads launch options for Linking.getInitialURL().
     let reusingHost = appDelegate.hasStartedReactNative
+    appDelegate.hasStartedReactNative = true
     let launchOptions = connectionOptions.urlContexts.first.map {
       [UIApplication.LaunchOptionsKey.url: $0.url]
     }
@@ -41,7 +50,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       in: window,
       launchOptions: reusingHost ? nil : launchOptions
     )
-    appDelegate.hasStartedReactNative = true
     if reusingHost {
       self.scene(scene, openURLContexts: connectionOptions.urlContexts)
     }
@@ -51,6 +59,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     for context in URLContexts {
       RCTLinkingManager.application(UIApplication.shared, open: context.url, options: [:])
     }
+  }
+
+  func sceneDidEnterBackground(_ scene: UIScene) {
+    LndMobileScheduledSync.shared.reconcileScheduleIfNeeded()
   }
 }
 
