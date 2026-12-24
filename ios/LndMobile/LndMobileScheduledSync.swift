@@ -31,17 +31,26 @@ private struct SyncWorkRecord: Codable {
   let duration: Int64
   let result: SyncResult
   let errorMessage: String?
+  let launchMode: String?
 
   enum CodingKeys: String, CodingKey {
-    case id, timestamp, duration, result, errorMessage
+    case id, timestamp, duration, result, errorMessage, launchMode
   }
 
-  init(id: String, timestamp: Int64, duration: Int64, result: SyncResult, errorMessage: String? = nil) {
+  init(
+    id: String,
+    timestamp: Int64,
+    duration: Int64,
+    result: SyncResult,
+    errorMessage: String? = nil,
+    launchMode: String? = nil
+  ) {
     self.id = id
     self.timestamp = timestamp
     self.duration = duration
     self.result = result
     self.errorMessage = errorMessage
+    self.launchMode = launchMode
   }
 
   init(from decoder: Decoder) throws {
@@ -52,6 +61,8 @@ private struct SyncWorkRecord: Codable {
     result = try container.decode(SyncResult.self, forKey: .result)
     let rawError = try container.decodeIfPresent(String.self, forKey: .errorMessage)
     errorMessage = (rawError?.isEmpty == false) ? rawError : nil
+    let rawLaunchMode = try container.decodeIfPresent(String.self, forKey: .launchMode)
+    launchMode = (rawLaunchMode?.isEmpty == false) ? rawLaunchMode : nil
   }
 }
 
@@ -303,13 +314,14 @@ final class LndMobileScheduledSync: NSObject {
 
     let workId = UUID().uuidString
     let startTimeMs = Self.nowMs()
+    let launchMode = await currentLaunchMode()
     var startedLndByWorker = false
     var recordedFinalStatus = false
 
     NSLog("%@ ------------------------------------", syncLogTag)
-    NSLog("%@ Starting sync worker (%@)", syncLogTag, workId)
+    NSLog("%@ Starting sync worker (%@, mode=%@)", syncLogTag, workId, launchMode)
 
-    await createSyncWorkRecord(workId: workId, startTimeMs: startTimeMs)
+    await createSyncWorkRecord(workId: workId, startTimeMs: startTimeMs, launchMode: launchMode)
     await setAsyncStorageItem(lastScheduledSyncAttemptKey, value: String(startTimeMs / 1000))
 
     let recordFinal: (SyncResult, String?) async -> Void = { result, errorMessage in
@@ -318,7 +330,8 @@ final class LndMobileScheduledSync: NSObject {
         workId: workId,
         startTimeMs: startTimeMs,
         result: result,
-        errorMessage: errorMessage
+        errorMessage: errorMessage,
+        launchMode: launchMode
       )
     }
 
@@ -703,6 +716,13 @@ final class LndMobileScheduledSync: NSObject {
     }
   }
 
+  private func currentLaunchMode() async -> String {
+    await MainActor.run {
+      let started = (UIApplication.shared.delegate as? AppDelegate)?.hasStartedReactNative ?? false
+      return started ? "minimized" : "headless"
+    }
+  }
+
   private func isAppUsingLnd() async -> Bool {
     await MainActor.run {
       let started = (UIApplication.shared.delegate as? AppDelegate)?.hasStartedReactNative ?? false
@@ -773,9 +793,15 @@ final class LndMobileScheduledSync: NSObject {
     }
   }
 
-  private func createSyncWorkRecord(workId: String, startTimeMs: Int64) async {
+  private func createSyncWorkRecord(workId: String, startTimeMs: Int64, launchMode: String) async {
     let existing = await loadRecords()
-    let newRecord = SyncWorkRecord(id: workId, timestamp: startTimeMs, duration: 0, result: .inProgress)
+    let newRecord = SyncWorkRecord(
+      id: workId,
+      timestamp: startTimeMs,
+      duration: 0,
+      result: .inProgress,
+      launchMode: launchMode
+    )
     let updated = Array((existing + [newRecord]).suffix(200))
     await saveRecords(updated)
   }
@@ -784,7 +810,8 @@ final class LndMobileScheduledSync: NSObject {
     workId: String,
     startTimeMs: Int64,
     result: SyncResult,
-    errorMessage: String?
+    errorMessage: String?,
+    launchMode: String
   ) async {
     let duration = max(0, Self.nowMs() - startTimeMs)
     let existing = await loadRecords()
@@ -795,7 +822,8 @@ final class LndMobileScheduledSync: NSObject {
           timestamp: startTimeMs,
           duration: duration,
           result: result,
-          errorMessage: errorMessage
+          errorMessage: errorMessage,
+          launchMode: launchMode
         )
       }
       return record

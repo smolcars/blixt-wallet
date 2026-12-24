@@ -14,6 +14,7 @@ interface SyncWorkRecord {
   duration: number;
   result: SyncResult;
   errorMessage?: string;
+  launchMode?: "headless" | "minimized" | string;
 }
 
 enum SyncResult {
@@ -66,6 +67,12 @@ const getStatusText = (result: SyncResult): string => {
     case SyncResult.EARLY_EXIT_TOR_ENABLED:
       return "Skipped (Tor Enabled)";
   }
+};
+
+const getLaunchModeText = (launchMode?: string): string | null => {
+  if (launchMode === "headless") return "Headless (cold)";
+  if (launchMode === "minimized") return "Minimized (warm)";
+  return launchMode ?? null;
 };
 
 export interface ISyncWorkerReportProps {}
@@ -121,6 +128,9 @@ export default function SyncWorkerReport({}: ISyncWorkerReportProps) {
               Date: {format(record.timestamp, "yyyy-MM-dd HH:mm:ss")}
             </Text>
             <Text style={styles.recordText}>Status: {getStatusText(record.result)}</Text>
+            {record.launchMode && (
+              <Text style={styles.recordText}>Mode: {getLaunchModeText(record.launchMode)}</Text>
+            )}
             <Text style={styles.recordText}>Duration: {formatDuration(record.duration)}</Text>
             {record.errorMessage && (
               <Text style={styles.errorText}>Error: {record.errorMessage}</Text>
