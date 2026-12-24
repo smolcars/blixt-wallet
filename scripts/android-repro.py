@@ -293,7 +293,10 @@ def sign(args):
         bundle = signed / "blixt-wallet-mainnet.aab"
 
         print(f"Signing APK for {revision} with alias {args.alias}", flush=True)
+        # API 24+ supports v2. Preserve the verified 16 KiB alignment and keep
+        # JAR signature entries out of the APK so the unsigned ZIP reproduces.
         subprocess.run([*apksigner, "sign", "--ks", signer, "--ks-key-alias", args.alias,
+                        "--alignment-preserved", "true", "--v1-signing-enabled", "false",
                         "--v4-signing-enabled", "false", "--out", apk, root / APK], check=True)
         subprocess.run([*apksigner, "verify", "--verbose", "--print-certs", apk], check=True)
         compare(data["payload"], payload(apk))
@@ -366,6 +369,10 @@ def main():
             raise SystemExit("Dirty wallet checkout\n" + changes)
         data = record(args.apk, revision)
         if args.bundle:
+            with zipfile.ZipFile(args.bundle) as archive:
+                r8 = json.loads(archive.read("BUNDLE-METADATA/com.android.tools/r8.json"))
+                if r8["compilation"]["buildTimeNs"] != 0:
+                    raise ValueError("R8 compilation time was not normalized in the AAB")
             data["unsigned"] = unsigned_files(args.apk, args.bundle)
             bundle = data["bundlePayload"] = payload(args.bundle)
             for name in ["assets/index.android.bundle", *("lib/" + f for f in data["libraries"])]:

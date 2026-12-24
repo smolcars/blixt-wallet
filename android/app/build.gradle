@@ -7,6 +7,22 @@ apply plugin: "com.google.protobuf"
 
 def unsignedRelease = providers.gradleProperty("blixtUnsignedRelease").map { it.toBoolean() }.getOrElse(false)
 
+if (unsignedRelease) {
+    // AGP packages R8's elapsed wall time in the AAB. Keep the other metadata,
+    // including the DEX checksums, byte-for-byte as emitted by R8.
+    tasks.matching { it.name == "minifyChainmainnetNormalReleaseWithR8" }.configureEach {
+        doLast { task ->
+            def metadata = task.getR8Metadata().get().asFile
+            def original = metadata.getText("UTF-8")
+            def timing = ~/"buildTimeNs":\s*\d+/
+            if ((original =~ timing).count != 1) {
+                throw new GradleException("Expected one R8 buildTimeNs field")
+            }
+            metadata.setText(original.replaceFirst(timing, '"buildTimeNs":0'), "UTF-8")
+        }
+    }
+}
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
