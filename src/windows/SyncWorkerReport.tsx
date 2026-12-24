@@ -162,6 +162,7 @@ const styles = StyleSheet.create({
   emptyText: {
     textAlign: "center",
     marginTop: 20,
+    color: blixtTheme.light,
   },
   recordCard: {
     padding: 15,
