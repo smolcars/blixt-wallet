@@ -1,5 +1,6 @@
 #import "ScheduledSyncTurbo.h"
 #import "LndNativeBridge.h"
+#import <RNCAsyncStorage.h>
 #import <react-native-turbo-lnd/liblnd.h>
 
 #include <atomic>
@@ -223,6 +224,28 @@ CCallback registerOneShot(OneShotBlock block) {
     [requestData getBytes:buf.data() length:requestData.length];
   }
   ::stopDaemon(buf.empty() ? nullptr : buf.data(), static_cast<int>(buf.size()), cb);
+}
+
++ (nullable NSString *)asyncStorageGetItem:(NSString *)key {
+  // RNCAsyncStorage.multiGet:error: inserts [NSNull null] cast to (NSString *) for missing keys,
+  // which crashes Swift's NSDictionary<NSString *, NSString *> bridging. Filter in Objective-C.
+  NSError *error = nil;
+  NSDictionary *values = [[RNCAsyncStorage sharedInstance] multiGet:@[key] error:&error];
+  if (error != nil) {
+    NSLog(@"[LndMobileScheduledSync] Failed to read AsyncStorage key %@: %@", key, error.localizedDescription);
+    return nil;
+  }
+  if (values == nil) {
+    return nil;
+  }
+  id value = values[key];
+  return [value isKindOfClass:[NSString class]] ? (NSString *)value : nil;
+}
+
++ (BOOL)asyncStorageSetItem:(NSString *)key
+                      value:(NSString *)value
+                      error:(NSError * _Nullable * _Nullable)error {
+  return [[RNCAsyncStorage sharedInstance] multiSet:@[@[key, value]] error:error];
 }
 
 @end

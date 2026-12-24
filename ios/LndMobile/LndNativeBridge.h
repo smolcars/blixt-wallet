@@ -24,6 +24,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)stopDaemon:(NSData *)requestData
         completion:(void (^)(NSString * _Nullable error))completion;
 
++ (nullable NSString *)asyncStorageGetItem:(NSString *)key;
+
++ (BOOL)asyncStorageSetItem:(NSString *)key
+                      value:(NSString *)value
+                      error:(NSError * _Nullable * _Nullable)error;
+
 @end
 
 NS_ASSUME_NONNULL_END

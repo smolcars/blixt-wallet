@@ -768,13 +768,8 @@ final class LndMobileScheduledSync: NSObject {
     await withCheckedContinuation { continuation in
       let queue = RNCAsyncStorage.sharedInstance().methodQueue()
       queue.async {
-        do {
-          let values = try RNCAsyncStorage.sharedInstance().multiGet([key])
-          continuation.resume(returning: values[key])
-        } catch {
-          NSLog("%@ Failed to read AsyncStorage key %@: %@", syncLogTag, key, error.localizedDescription)
-          continuation.resume(returning: nil)
-        }
+        let value = LndNativeBridge.asyncStorageGetItem(key)
+        continuation.resume(returning: value)
       }
     }
   }
@@ -784,7 +779,7 @@ final class LndMobileScheduledSync: NSObject {
       let queue = RNCAsyncStorage.sharedInstance().methodQueue()
       queue.async {
         do {
-          try RNCAsyncStorage.sharedInstance().multiSet([[key, value]])
+          try LndNativeBridge.asyncStorageSetItem(key, value: value)
         } catch {
           NSLog("%@ Failed to write AsyncStorage key %@: %@", syncLogTag, key, error.localizedDescription)
         }
