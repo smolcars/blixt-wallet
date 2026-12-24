@@ -15,6 +15,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     return RCTReactNativeFactory(delegate: reactNativeDelegate)
   }()
 
+  @MainActor static func currentLaunchMode() -> String {
+    if UIApplication.shared.applicationState != .background {
+      return "foreground"
+    }
+    let started = (UIApplication.shared.delegate as? AppDelegate)?.hasStartedReactNative ?? false
+    return started ? "minimized" : "headless"
+  }
+
   func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil

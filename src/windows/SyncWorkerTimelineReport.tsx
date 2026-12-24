@@ -14,7 +14,7 @@ interface SyncWorkRecord {
   duration: number;
   result: SyncResult;
   errorMessage?: string;
-  launchMode?: "headless" | "minimized" | string;
+  launchMode?: "foreground" | "minimized" | "headless" | string;
 }
 
 enum SyncResult {
@@ -192,11 +192,13 @@ export default function SyncWorkerTimelineReport() {
                         >
                           <Text style={styles.syncText} numberOfLines={1}>
                             {getStatusText(sync.result)} ({formatDuration(sync.duration)})
-                            {sync.launchMode === "headless"
-                              ? " · Headless"
+                            {sync.launchMode === "foreground"
+                              ? " · Foreground"
                               : sync.launchMode === "minimized"
                                 ? " · Minimized"
-                                : ""}
+                                : sync.launchMode === "headless"
+                                  ? " · Headless"
+                                  : ""}
                           </Text>
                         </View>
                       ))}

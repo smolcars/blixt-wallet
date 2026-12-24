@@ -718,8 +718,7 @@ final class LndMobileScheduledSync: NSObject {
 
   private func currentLaunchMode() async -> String {
     await MainActor.run {
-      let started = (UIApplication.shared.delegate as? AppDelegate)?.hasStartedReactNative ?? false
-      return started ? "minimized" : "headless"
+      AppDelegate.currentLaunchMode()
     }
   }
 

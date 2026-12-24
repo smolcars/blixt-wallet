@@ -14,7 +14,7 @@ interface SyncWorkRecord {
   duration: number;
   result: SyncResult;
   errorMessage?: string;
-  launchMode?: "headless" | "minimized" | string;
+  launchMode?: "foreground" | "minimized" | "headless" | string;
 }
 
 enum SyncResult {
@@ -70,8 +70,9 @@ const getStatusText = (result: SyncResult): string => {
 };
 
 const getLaunchModeText = (launchMode?: string): string | null => {
-  if (launchMode === "headless") return "Headless (cold)";
-  if (launchMode === "minimized") return "Minimized (warm)";
+  if (launchMode === "foreground") return "Foreground";
+  if (launchMode === "minimized") return "Minimized";
+  if (launchMode === "headless") return "Headless";
   return launchMode ?? null;
 };
 
