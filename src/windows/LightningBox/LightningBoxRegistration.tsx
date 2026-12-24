@@ -14,12 +14,11 @@ import {
   Right,
   Spinner,
   CheckBox,
-  Item,
-  Label,
 } from "native-base";
 
 import Content from "../../components/Content";
 import Container from "../../components/Container";
+import { FormField } from "../../components/Form";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { bytesToHexString, stringToUint8Array, toast } from "../../utils";
 import { useTranslation } from "react-i18next";
@@ -254,10 +253,9 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
           </List>
         </View>
 
-        <View style={style.prerequisites}>
+        <View style={style.registration}>
           <H2>{t("registration.registration")}</H2>
-          <Item>
-            <Label style={{ width: 95 }}>{t("registration.fields.address")}</Label>
+          <FormField title={t("registration.fields.address")}>
             <Input
               autoCapitalize="none"
               secureTextEntry={true}
@@ -268,12 +266,10 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
               maxLength={16}
             />
             <Text>@blixtwallet.com</Text>
-          </Item>
-          <Item>
-            <Label style={{ width: 95 }}>{t("registration.fields.messageToPayer")}</Label>
+          </FormField>
+          <FormField title={t("registration.fields.messageToPayer")}>
             <Input value={lnurlpDesc} onChangeText={setLnurlpDesc} maxLength={64} />
-          </Item>
-          <Text></Text>
+          </FormField>
         </View>
 
         <Button
@@ -302,6 +298,11 @@ const style = StyleSheet.create({
   prerequisites: {
     marginTop: 10,
     marginBottom: 16,
+  },
+  registration: {
+    marginTop: 10,
+    marginBottom: 32,
+    gap: 16,
   },
   list: {
     paddingTop: 16,

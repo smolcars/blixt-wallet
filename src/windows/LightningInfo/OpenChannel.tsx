@@ -1,5 +1,4 @@
 import React, { useState, useLayoutEffect, useRef } from "react";
-import { View, useWindowDimensions } from "react-native";
 import { Text, Container, Icon, Spinner, CheckBox } from "native-base";
 import { Button } from "../../components/Button";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -28,7 +27,6 @@ export interface IOpenChannelProps {
   route: RouteProp<LightningInfoStackParamList, "OpenChannel">;
 }
 export default function OpenChannel({ navigation, route }: IOpenChannelProps) {
-  const { width, fontScale } = useWindowDimensions();
   const t = useTranslation(namespaces.lightningInfo.openChannel).t;
   const peerUri = route.params?.peerUri;
   const connectAndOpenChannel = useStoreActions((actions) => actions.channel.connectAndOpenChannel);
@@ -201,23 +199,20 @@ export default function OpenChannel({ navigation, route }: IOpenChannelProps) {
           },
           {
             key: "SAT",
-            stacked: width / fontScale < 480,
             title: t("form.fee_rate.title"),
             component: <OnchainFeePicker fee={fee} disabled={opening} />,
           },
           {
             key: "ENABLE_TAPROOT_CHANS",
             active: !withdrawAll,
-            title: `Taproot channel`,
+            title: "Taproot channel",
+            stacked: false,
             component: (
-              <View style={{ alignItems: "flex-end", flex: 1, marginRight: 15 }}>
-                <CheckBox
-                  checked={taprootChan}
-                  onPress={() => setTaprootChan(!taprootChan)}
-                  style={{ marginBottom: 10 }}
-                />
-              </View>
-              // <Input placeholder={`${t("form.amount.placeholder")} ${fiatUnit}`} keyboardType="numeric" returnKeyType="done" onChangeText={onChangeFiatInput} value={dollarValue} disabled={withdrawAll} />
+              <CheckBox
+                checked={taprootChan}
+                onPress={() => setTaprootChan(!taprootChan)}
+                style={{ marginLeft: "auto", marginRight: 15 }}
+              />
             ),
           },
         ]}
