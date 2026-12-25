@@ -1,16 +1,16 @@
 import { Alert } from "../utils/alert";
 import { useStoreActions } from "../state/store";
+import type { PreparedPayment } from "../state/Send";
 
 type EvaluateLightningCodeResponse =
-  | "BOLT11"
-  | "LNURLChannelRequest"
-  | "LNURLAuthRequest"
-  | "LNURLWithdrawRequest"
-  | "LNURLPayRequest"
+  | { type: "BOLT11"; payment: PreparedPayment }
+  | {
+      type: "LNURLChannelRequest" | "LNURLAuthRequest" | "LNURLWithdrawRequest" | "LNURLPayRequest";
+    }
   | null;
 
 export default function useEvaluateLightningCode() {
-  const setPayment = useStoreActions((store) => store.send.setPayment);
+  const preparePayment = useStoreActions((store) => store.send.preparePayment);
   const setLNUrl = useStoreActions((store) => store.lnUrl.setLNUrl);
   const resolveLightningAddress = useStoreActions((store) => store.lnUrl.resolveLightningAddress);
   const lnUrlClear = useStoreActions((store) => store.lnUrl.clear);
@@ -51,13 +51,13 @@ export default function useEvaluateLightningCode() {
         }
 
         if (type === "channelRequest") {
-          return "LNURLChannelRequest";
+          return { type: "LNURLChannelRequest" };
         } else if (type === "login") {
-          return "LNURLAuthRequest";
+          return { type: "LNURLAuthRequest" };
         } else if (type === "withdrawRequest") {
-          return "LNURLWithdrawRequest";
+          return { type: "LNURLWithdrawRequest" };
         } else if (type === "payRequest") {
-          return "LNURLPayRequest";
+          return { type: "LNURLPayRequest" };
         } else {
           console.log("Unknown lnurl request: " + type);
           Alert.alert(`Unsupported LNURL request: ${type}`, undefined, [
@@ -70,12 +70,12 @@ export default function useEvaluateLightningCode() {
       }
     } else if (code.includes("@")) {
       if (await resolveLightningAddress(code)) {
-        return "LNURLPayRequest";
+        return { type: "LNURLPayRequest" };
       }
     } else {
       try {
-        await setPayment({ paymentRequestStr: code });
-        return "BOLT11";
+        const payment = await preparePayment({ paymentRequestStr: code });
+        return { type: "BOLT11", payment };
       } catch (error: any) {
         await Alert.promiseAlert(`${errorPrefix}: ${error.message}`, undefined, [{ text: "OK" }]);
       }

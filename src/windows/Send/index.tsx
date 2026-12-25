@@ -8,10 +8,12 @@ import SendCamera from "./SendCamera";
 import SendConfirmation from "./SendConfirmation";
 import SendDone from "./SendDone";
 import useStackNavigationOptions from "../../hooks/useStackNavigationOptions";
+import type { PreparedPayment } from "../../state/Send";
 
 export type SendStackParamList = {
   SendCamera: undefined;
   SendConfirmation: {
+    payment: PreparedPayment;
     callback?: (r: Uint8Array | null) => void;
   };
   SendDone: {
@@ -36,7 +38,11 @@ export default function SendIndex() {
           cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
         }}
       />
-      <Stack.Screen name="SendConfirmation" component={SendConfirmation} />
+      <Stack.Screen
+        name="SendConfirmation"
+        component={SendConfirmation}
+        getId={({ params }) => params.payment.paymentRequestStr}
+      />
       <Stack.Screen name="SendDone" component={SendDone} />
     </Stack.Navigator>
   );

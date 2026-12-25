@@ -66,9 +66,10 @@ export default function Drawer({ navigation }: DrawerContentComponentProps) {
       return;
     }
 
-    switch (await evaluateLightningCode(clipboardText, "Clipboard paste error")) {
+    const result = await evaluateLightningCode(clipboardText, "Clipboard paste error");
+    switch (result?.type) {
       case "BOLT11":
-        goToScreen("Send", { screen: "SendConfirmation" });
+        goToScreen("Send", { screen: "SendConfirmation", params: { payment: result.payment } });
         break;
       case "LNURLAuthRequest":
         goToScreen("LNURL", { screen: "AuthRequest" }, false);
@@ -81,8 +82,6 @@ export default function Drawer({ navigation }: DrawerContentComponentProps) {
         break;
       case "LNURLWithdrawRequest":
         goToScreen("LNURL", { screen: "WithdrawRequest" }, false);
-        break;
-      case null:
         break;
     }
   };

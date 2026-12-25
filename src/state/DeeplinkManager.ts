@@ -4,7 +4,10 @@ import { NavigationContainerRef } from "@react-navigation/native";
 
 import { getNavigator } from "../utils/navigation";
 import { IStoreModel } from "./index";
-import { waitUntilTrue } from "../utils";
+import { toast, waitUntilTrue } from "../utils";
+import { nfcPaymentErrorKey, nfcPaymentRequest } from "../utils/nfc";
+import { i18n } from "../i18n/i18n";
+import { namespaces } from "../i18n/i18n.constants";
 import { LnBech32Prefix } from "../utils/build";
 import { PLATFORM } from "../utils/constants";
 import NativeBlixtTools from "../turbomodules/NativeBlixtTools";
@@ -64,7 +67,8 @@ export const deeplinkManager: IDeeplinkManager = {
           data = await NativeBlixtTools.getIntentStringData();
         }
         if (data === null) {
-          data = await NativeBlixtTools.getIntentNfcData();
+          const record = await NativeBlixtTools.getIntentNfcData();
+          if (record) data = "blixt-nfc:" + record;
         }
       }
       log.d("Deeplink", [data]);
@@ -76,6 +80,18 @@ export const deeplinkManager: IDeeplinkManager = {
           return;
         }
         actions.addToCache(data);
+
+        // Keep NFC and combined Bitcoin requests out of the generic link
+        // resolver, even when their Lightning field resembles a peer URI.
+        if (data.startsWith("blixt-nfc:") || /^bitcoin:/i.test(data.trim())) {
+          const records = [data.replace(/^blixt-nfc:/, "")];
+          const request = nfcPaymentRequest(records);
+          if (!request) {
+            const message = i18n.t(nfcPaymentErrorKey(records), { ns: namespaces.send.sendCamera });
+            return () => toast(message, 8000, "warning");
+          }
+          return await actions.tryInvoice({ paymentRequest: request.toLowerCase() });
+        }
 
         for (let subject of data.split(/\s/)) {
           try {
@@ -138,12 +154,11 @@ export const deeplinkManager: IDeeplinkManager = {
 
   tryInvoice: thunk(async (_, payload, { dispatch }) => {
     try {
-      await dispatch.send.setPayment({ paymentRequestStr: payload.paymentRequest });
+      const payment = await dispatch.send.preparePayment({ paymentRequestStr: payload.paymentRequest });
       return (nav: NavigationContainerRef) => {
-        nav?.navigate("Send", { screen: "SendConfirmation" });
+        nav?.navigate("Send", { screen: "SendConfirmation", params: { payment } });
       }
     } catch (e) {
-      dispatch.send.clear();
       log.i(`Error checking deeplink invoice: ${e.message}`);
     }
     return false;
