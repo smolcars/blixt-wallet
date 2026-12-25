@@ -14,6 +14,10 @@ RUN git clone --depth 1 --branch "${LIGHTNING_BOX_REF}" "${LIGHTNING_BOX_REPO}" 
 # change without rebuilding the image.
 COPY lightning-box-config.ts /app/config/config.ts
 
+# Allow persisting the SQLite database in a Docker named volume while keeping
+# WORKDIR /app so ./migrations and ./proto resolve unchanged.
+RUN node -e 'const fs = require("fs"); const p = "/app/src/db/db.ts"; const src = fs.readFileSync(p, "utf8"); const next = src.replace("\"./database.db\"", "process.env.LIGHTNING_BOX_DB_PATH ?? \"./database.db\""); if (src === next) throw new Error("Expected ./database.db in src/db/db.ts"); fs.writeFileSync(p, next);'
+
 ENV PATH="/app/node_modules/.bin:${PATH}"
 RUN npm ci
 RUN npm run proto
@@ -30,7 +34,7 @@ COPY --from=builder /app/proto /app/proto
 COPY --from=builder /app/migrations /app/migrations
 COPY --from=builder /app/scripts /app/scripts
 
-RUN chown -R node:node /app
+RUN mkdir -p /data && chown -R node:node /app /data
 USER node
 
 EXPOSE 8081

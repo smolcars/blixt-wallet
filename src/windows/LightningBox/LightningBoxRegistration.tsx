@@ -35,6 +35,7 @@ import { blixtTheme } from "../../native-base-theme/variables/commonColor";
 import { signMessage } from "react-native-turbo-lnd";
 import { SignMessageResponse } from "react-native-turbo-lnd/protos/lightning_pb";
 import { showRestartNeededAlert } from "../../utils/restart-app";
+import { getLightningBoxDomain } from "../../utils/lnurl";
 
 const log = logger("LightningBoxRegistration");
 
@@ -64,6 +65,7 @@ interface ILightningBoxProps {
 }
 export default function LightningBoxRegistration({ navigation }: ILightningBoxProps) {
   const lightningBoxServer = useStoreState((store) => store.settings.lightningBoxServer);
+  const lightningBoxDomain = getLightningBoxDomain(lightningBoxServer);
   const t = useTranslation(namespaces.lightningBox.registration).t;
   const tSettings = useTranslation(namespaces.settings.settings).t;
 
@@ -267,7 +269,7 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
               onChangeText={(text) => setName(text.toLowerCase())}
               maxLength={16}
             />
-            <Text>@blixtwallet.com</Text>
+            {lightningBoxDomain ? <Text>@{lightningBoxDomain}</Text> : null}
           </Item>
           <Item>
             <Label style={{ width: 95 }}>{t("registration.fields.messageToPayer")}</Label>

@@ -165,9 +165,11 @@ services:
       - lsp
     environment:
       LIGHTNING_BOX_CONFIG_PATH: /config/config.json
+      LIGHTNING_BOX_DB_PATH: /data/database.db
     volumes:
       - ./.data/lightning-box-config:/config:ro
       - ./.data/lsp:/lnd:ro
+      - lightning-box-data:/data
     ports:
       - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_LIGHTNINGBOX_PORT:-18081}:8081"
     healthcheck:
@@ -187,3 +189,4 @@ volumes:
   lsp:
   payer:
   dunder-data:
+  lightning-box-data:

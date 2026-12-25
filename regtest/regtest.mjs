@@ -72,6 +72,16 @@ function resolveNetworkConfig(hostOverride) {
   return { host, bindAddr };
 }
 
+function probeHostFor(bindAddr) {
+  if (!bindAddr || bindAddr === "0.0.0.0") {
+    return "127.0.0.1";
+  }
+  if (bindAddr === "::" || bindAddr === "[::]") {
+    return "[::1]";
+  }
+  return bindAddr.includes(":") && !bindAddr.startsWith("[") ? `[${bindAddr}]` : bindAddr;
+}
+
 function composeEnv(networkConfig = resolveNetworkConfig()) {
   return {
     ...process.env,
@@ -415,6 +425,14 @@ async function up(args) {
   if (height < 101) {
     console.log(`Mining ${101 - height} initial blocks (coinbase maturity + Neutrino filters)...`);
     mine(101 - height);
+  } else {
+    // LND marks synced_to_chain=false when the best block header is >2h old, so
+    // refresh a stale regtest tip before waiting for LND to sync on resume.
+    const chainInfo = JSON.parse(bitcoinCli(["getblockchaininfo"], { wallet: null }));
+    if (Date.now() / 1000 - Number(chainInfo.time) > 2 * 60 * 60 - 60) {
+      console.log("Mining 1 block to refresh a stale regtest tip...");
+      mine(1);
+    }
   }
 
   console.log("Waiting for LND nodes...");
@@ -425,16 +443,18 @@ async function up(args) {
   await waitSynced();
 
   console.log("Funding LND nodes...");
-  let funded = false;
+  let needsConfirmation = false;
   for (const node of NODES) {
     const balance = lncli(node, ["walletbalance"]);
     if (Number(balance.total_balance) === 0) {
       const { address } = lncli(node, ["newaddress", "p2wkh"]);
       bitcoinCli(["sendtoaddress", address, String(FUNDING_BTC[node])]);
-      funded = true;
+      needsConfirmation = true;
+    } else if (Number(balance.confirmed_balance) === 0) {
+      needsConfirmation = true;
     }
   }
-  if (funded) {
+  if (needsConfirmation) {
     mine(6);
     const targetHeight = Number(bitcoinCli(["getblockcount"], { wallet: null }));
     await waitSynced(NODES, targetHeight);
@@ -453,8 +473,10 @@ async function up(args) {
   }
 
   const payerChannels = lncli("payer", ["listchannels"]).channels ?? [];
-  const pendingOpen = lncli("payer", ["pendingchannels"]).pending_open_channels ?? [];
-  if (!payerChannels.some((c) => c.remote_pubkey === lspPubkey) && pendingOpen.length === 0) {
+  const pendingOpenToLsp = (lncli("payer", ["pendingchannels"]).pending_open_channels ?? []).filter(
+    (entry) => entry.channel?.remote_node_pub === lspPubkey,
+  );
+  if (!payerChannels.some((c) => c.remote_pubkey === lspPubkey) && pendingOpenToLsp.length === 0) {
     console.log(
       `Opening balanced public channel payer <-> lsp (${PAYER_CHANNEL_SAT} sat, ${PAYER_CHANNEL_PUSH_SAT} sat pushed)...`,
     );
@@ -468,7 +490,7 @@ async function up(args) {
       String(PAYER_CHANNEL_PUSH_SAT),
     ]);
     mine(6);
-  } else if (pendingOpen.length > 0) {
+  } else if (pendingOpenToLsp.length > 0) {
     mine(6);
   }
 
@@ -485,20 +507,24 @@ async function up(args) {
   const { dunderChanged, lightningBoxChanged } = writeServiceConfigs(networkConfig);
 
   console.log("Starting dunder-lsp and lightning-box containers...");
-  const upArgs = ["up", "-d"];
   if (rebuild) {
-    upArgs.push("--build");
+    compose(["build", "--no-cache", "dunder-lsp", "lightning-box"], { capture: false, env });
   }
+  const upArgs = ["up", "-d"];
   if (dunderChanged || lightningBoxChanged) {
     upArgs.push("--force-recreate");
   }
   upArgs.push("dunder-lsp", "lightning-box");
   compose(upArgs, { capture: false, env });
 
+  const probeHost = probeHostFor(networkConfig.bindAddr);
+
   await waitFor(
     "dunder-lsp service-status",
     async () => {
-      const res = await fetchJson(`http://127.0.0.1:${PORTS.dunder}/ondemand-channel/service-status`);
+      const res = await fetchJson(
+        `http://${probeHost}:${PORTS.dunder}/ondemand-channel/service-status`,
+      );
       return res?.status === true ? res : false;
     },
     { timeoutMs: 120_000 },
@@ -507,7 +533,7 @@ async function up(args) {
   await waitFor(
     "lightning-box getInfo",
     async () => {
-      const res = await fetchJson(`http://127.0.0.1:${PORTS.lightningBox}/getInfo`);
+      const res = await fetchJson(`http://${probeHost}:${PORTS.lightningBox}/getInfo`);
       return res?.identityPubkey === lspPubkey ? res : false;
     },
     { timeoutMs: 120_000 },
@@ -520,6 +546,7 @@ async function up(args) {
 async function status() {
   const networkConfig = resolveNetworkConfig();
   const host = networkConfig.host;
+  const probeHost = probeHostFor(networkConfig.bindAddr);
 
   const chainRaw = bitcoinCli(["getblockchaininfo"], { wallet: null, allowFailure: true });
   if (chainRaw) {
@@ -545,12 +572,14 @@ async function status() {
     console.log(
       `${node.padEnd(14)} ${info.identity_pubkey}  height=${info.block_height}  ` +
         `wallet=${balance.confirmed_balance} sat  channels=${channels.length}  ` +
-        `p2p=${host}:${p2pPort}  grpc=127.0.0.1:${grpcPort}`,
+        `p2p=${host}:${p2pPort}  grpc=${probeHost}:${grpcPort}`,
     );
   }
 
   try {
-    const dunder = await fetchJson(`http://127.0.0.1:${PORTS.dunder}/ondemand-channel/service-status`);
+    const dunder = await fetchJson(
+      `http://${probeHost}:${PORTS.dunder}/ondemand-channel/service-status`,
+    );
     console.log(
       `dunder-lsp     http://${host}:${PORTS.dunder}  status=${dunder.status}  ` +
         `min=${dunder.minimumPaymentSat} sat  approxFee=${dunder.approxFeeSat} sat  peer=${dunder.peer}`,
@@ -560,7 +589,7 @@ async function status() {
   }
 
   try {
-    const lnbox = await fetchJson(`http://127.0.0.1:${PORTS.lightningBox}/getInfo`);
+    const lnbox = await fetchJson(`http://${probeHost}:${PORTS.lightningBox}/getInfo`);
     console.log(
       `lightning-box  http://${host}:${PORTS.lightningBox}  pubkey=${lnbox.identityPubkey}`,
     );
@@ -584,13 +613,13 @@ async function status() {
 
 function stop() {
   ensureDockerAvailable();
-  compose(["stop"], { capture: false, allowFailure: true });
+  compose(["stop"], { capture: false });
   console.log("Regtest containers stopped (data and volumes preserved).");
 }
 
 function down() {
   ensureDockerAvailable();
-  compose(["down", "-v", "--remove-orphans"], { capture: false, allowFailure: true });
+  compose(["down", "-v", "--remove-orphans"], { capture: false });
   rmSync(DATA_DIR, { recursive: true, force: true });
   console.log("Regtest network stopped and all volumes/data removed.");
 }
@@ -604,6 +633,9 @@ async function fund(args) {
   const blocks = Number(blocksArg);
   if (!Number.isFinite(amount) || amount <= 0) {
     throw new Error(`Invalid BTC amount: ${amountArg}`);
+  }
+  if (!Number.isInteger(blocks) || blocks < 0) {
+    throw new Error(`Invalid block count: ${blocksArg}`);
   }
   const txid = bitcoinCli(["sendtoaddress", address, String(amount)]);
   console.log(`Sent ${amount} BTC to ${address} (txid: ${txid})`);
@@ -625,7 +657,7 @@ async function pay(args) {
 
   let invoice = targetRaw.replace(/^lightning:/i, "").trim();
 
-  if (invoice.includes("@") && !/^ln/i.test(invoice)) {
+  if (invoice.includes("@")) {
     const [username, domain] = invoice.split("@");
     const amountSat = Number(amountSatArg);
     if (!username || !domain || !Number.isSafeInteger(amountSat) || amountSat <= 0) {

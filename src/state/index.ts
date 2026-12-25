@@ -249,23 +249,6 @@ export const model: IStoreModel = {
         await excludeLndICloudBackup();
       }
       await setupApp();
-      if (Chain === "regtest") {
-        // await setupRegtest(
-        //   await getItemAsyncStorage(StorageItem.bitcoindRpcHost) ?? "",
-        //   await getItemAsyncStorage(StorageItem.bitcoindPubRawBlock) ?? "",
-        //   await getItemAsyncStorage(StorageItem.bitcoindPubRawTx) ?? "",
-        //   dispatch.settings.changeBitcoindRpcHost,
-        //   dispatch.settings.changeBitcoindPubRawBlock,
-        //   dispatch.settings.changeBitcoindPubRawTx,
-        // );
-        if (PLATFORM === "macos") {
-          // Keep first launch non-interactive; configure the local Regtest node
-          // in Settings once the initial desktop UI is available.
-          await dispatch.settings.changeNeutrinoPeers(["127.0.0.1:18444"]);
-        } else {
-          await setupRegtest2(dispatch.settings.changeNeutrinoPeers);
-        }
-      }
       log.i("Initializing db for the first time");
       try {
         await setupInitialSchema(db);
@@ -881,67 +864,3 @@ routerrpc.estimator=${lndPathfindingAlgorithm}
 };
 
 export default model;
-
-function setupRegtest(
-  bitcoindRpcHost: string,
-  bitcoindPubRawBlock: string,
-  bitcoindPubRawTx: string,
-  changeBitcoindRpcHost: any,
-  changeBitcoindPubRawBlock: any,
-  changeBitcoindPubRawTx: any,
-) {
-  return new Promise((resolve, reject) => {
-    Alert.prompt(
-      "Set bitcoind RPC host",
-      "",
-      async (text) => {
-        if (text) {
-          await changeBitcoindRpcHost(text);
-        }
-
-        Alert.prompt(
-          "Set bitcoind ZMQ Raw block host",
-          "",
-          async (text) => {
-            if (text) {
-              await changeBitcoindPubRawBlock(text);
-            }
-
-            Alert.prompt(
-              "Set bitcoind ZMQ Raw Tx host",
-              "",
-              async (text) => {
-                if (text) {
-                  await changeBitcoindPubRawTx(text);
-                }
-                resolve(void 0);
-              },
-              "plain-text",
-              bitcoindPubRawTx ?? "",
-            );
-          },
-          "plain-text",
-          bitcoindPubRawBlock ?? "",
-        );
-      },
-      "plain-text",
-      bitcoindRpcHost ?? "",
-    );
-  });
-}
-
-function setupRegtest2(changeNeutrinoPeers: any) {
-  return new Promise((resolve, reject) => {
-    Alert.prompt(
-      "Set neutrino peer",
-      "",
-      async (text) => {
-        if (text) {
-          await changeNeutrinoPeers([text]);
-          resolve(void 0);
-        }
-      },
-      "plain-text",
-    );
-  });
-}

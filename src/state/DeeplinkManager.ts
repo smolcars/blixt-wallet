@@ -8,10 +8,11 @@ import { toast, waitUntilTrue } from "../utils";
 import { nfcPaymentErrorKey, nfcPaymentRequest } from "../utils/nfc";
 import { i18n } from "../i18n/i18n";
 import { namespaces } from "../i18n/i18n.constants";
-import { LnBech32Prefix } from "../utils/build";
+import { Chain, LnBech32Prefix } from "../utils/build";
 import { PLATFORM } from "../utils/constants";
 import NativeBlixtTools from "../turbomodules/NativeBlixtTools";
 
+import { getLnurlProtocol } from "../utils/lnurl";
 import logger from "./../utils/log";
 const log = logger("DeeplinkManager");
 
@@ -105,11 +106,13 @@ export const deeplinkManager: IDeeplinkManager = {
             }
             // If this is a non-bech32 LNURL (LUD-17)
             else if (subject.startsWith("lnurlp://") || subject.startsWith("lnurlw://") || subject.startsWith("lnurlc://")) {
-              subject = "https://" + subject.substring(9);
+              const target = subject.substring(9);
+              subject = `${getLnurlProtocol(target, Chain)}://${target}`;
               return await actions.tryLNUrl({ url: subject.split("?")[0] });
             }
             else if (subject.startsWith("keyauth://")) {
-              subject = "https://" + subject.substring(10);
+              const target = subject.substring(10);
+              subject = `${getLnurlProtocol(target, Chain)}://${target}`;
               return await actions.tryLNUrl({ url: subject.split("?")[0] });
             }
             // If this is an LNURL
