@@ -12,6 +12,7 @@ export const namespaces = {
   lightningBox: {
     registration: "lightningBox.registration",
     info: "lightningBox.info",
+    edit: "lightningBox.edit",
   },
   lightningInfo: {
     lightningInfo: "lightningInfo.lightningInfo",

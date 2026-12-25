@@ -83,6 +83,8 @@ export default (variables /* : * */ = variable) => {
       color: variables.buttonDangerBg
     }
   };
+  // NativeBase merges variants in prop order, so handle both orders.
+  const transparentDanger = { ...dangerCommon, backgroundColor: 'transparent' };
   const buttonTheme = {
     '.disabled': {
       '.transparent': {
@@ -213,6 +215,7 @@ export default (variables /* : * */ = variable) => {
     },
 
     '.danger': {
+      '.transparent': transparentDanger,
       '.bordered': {
         ...dangerCommon
       },
@@ -245,9 +248,7 @@ export default (variables /* : * */ = variable) => {
       '.dark': {
         ...darkCommon,
       },
-      '.danger': {
-        ...dangerCommon,
-      },
+      '.danger': transparentDanger,
       '.warning': {
         ...warningCommon,
       },

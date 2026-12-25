@@ -1,6 +1,7 @@
 package com.blixtwallet
 
 import android.content.Intent
+import android.net.Uri
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.Ndef
@@ -39,7 +40,7 @@ class BlixtToolsTurboModule(reactContext: ReactApplicationContext) :
   private val asyncStorage by lazy {
     LegacyStorageModule.getStorageInstance(reactApplicationContext)
   }
-  private val asyncStorageScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
   override fun getName() = NAME
 
@@ -98,6 +99,20 @@ class BlixtToolsTurboModule(reactContext: ReactApplicationContext) :
     val buffer = ByteArray(length.toInt())
     secureRandom.nextBytes(buffer)
     promise.resolve(Base64.encodeToString(buffer, Base64.NO_WRAP))
+  }
+
+  override fun createImageThumbnail(uri: String, promise: Promise) {
+    ioScope.launch {
+      try {
+        val thumbnail = createThumbnail(reactApplicationContext.contentResolver, Uri.parse(uri))
+        promise.resolve(Arguments.createMap().apply {
+          putString("mimeType", thumbnail.mimeType)
+          putString("base64", Base64.encodeToString(thumbnail.bytes, Base64.NO_WRAP))
+        })
+      } catch (e: Exception) {
+        promise.reject("IMAGE_ERROR", "Could not create image thumbnail", e)
+      }
+    }
   }
 
   override fun log(level: String, tag: String, message: String) {
@@ -257,7 +272,7 @@ class BlixtToolsTurboModule(reactContext: ReactApplicationContext) :
   }
 
   override fun getTorEnabled(promise: Promise) {
-    asyncStorageScope.launch {
+    ioScope.launch {
       try {
         val torEnabled = asyncStorage
           .getValues(listOf("torEnabled"))
@@ -542,7 +557,7 @@ class BlixtToolsTurboModule(reactContext: ReactApplicationContext) :
   }
 
   override fun invalidate() {
-    asyncStorageScope.cancel()
+    ioScope.cancel()
     super.invalidate()
   }
 

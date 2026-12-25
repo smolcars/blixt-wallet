@@ -1229,7 +1229,18 @@
   },
   "lightningBox.info": {
     "yourLightningAddress": "Your Lightning Address by Lightning Box is:",
-    "showQrCode": "Show QR code"
+    "showQrCode": "Show QR code",
+    "editProfile": "Edit profile"
+  },
+  "lightningBox.edit": {
+    "title": "Edit Lightning Address",
+    "picture": "Profile picture",
+    "addPicture": "Add picture",
+    "changePicture": "Change picture",
+    "removePicture": "Remove",
+    "visibility": "Anyone who looks up this Lightning Address can see your picture and message.",
+    "pictureError": "Couldn’t load this picture. Choose a different PNG or JPEG.",
+    "saveError": "Couldn’t save your profile. Please try again."
   },
   "welcome.almostDone": {
     "autopilot": {

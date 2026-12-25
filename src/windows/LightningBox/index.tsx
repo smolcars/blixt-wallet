@@ -9,12 +9,14 @@ import {
 import useStackNavigationOptions from "../../hooks/useStackNavigationOptions";
 import { useStoreState } from "../../state/store";
 import LightningBoxInfo from "./LightningBoxInfo";
+import LightningBoxEdit from "./LightningBoxEdit";
 
-const Stack = createStackNavigator();
+const Stack = createStackNavigator<LightningBoxStackParamList>();
 
 export type LightningBoxStackParamList = {
   LightningBoxRegistration: undefined;
   LightningBoxInfo: undefined;
+  LightningBoxEdit: undefined;
 };
 
 export default function LightningBox() {
@@ -24,6 +26,7 @@ export default function LightningBox() {
 
   const screenOptions: StackNavigationOptions = {
     ...useStackNavigationOptions(),
+    cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
   };
 
   return (
@@ -31,16 +34,9 @@ export default function LightningBox() {
       initialRouteName={!lightningBoxAddress ? "LightningBoxRegistration" : "LightningBoxInfo"}
       screenOptions={screenOptions}
     >
-      <Stack.Screen
-        name="LightningBoxRegistration"
-        component={LightningBoxRegistration}
-        options={{ cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS }}
-      />
-      <Stack.Screen
-        name="LightningBoxInfo"
-        component={LightningBoxInfo}
-        options={{ cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS }}
-      />
+      <Stack.Screen name="LightningBoxRegistration" component={LightningBoxRegistration} />
+      <Stack.Screen name="LightningBoxInfo" component={LightningBoxInfo} />
+      <Stack.Screen name="LightningBoxEdit" component={LightningBoxEdit} />
     </Stack.Navigator>
   );
 }

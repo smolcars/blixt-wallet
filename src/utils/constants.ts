@@ -69,6 +69,7 @@ export const DEFAULT_LIGHTNINGBOX_SERVER = chainSelect({
   signet: "",
 });
 export const DEFAULT_LIGHTNINGBOX_LNURLPDESC = "Thanks for the sats! ⚡️";
+export const LIGHTNINGBOX_MESSAGE_MAX_LENGTH = 64;
 
 export const HEADER_MIN_HEIGHT =
   Platform.select({

@@ -4,6 +4,7 @@ import { CONSTANTS, JSHash } from "react-native-hash";
 import { IStoreModel } from "./index";
 import {
   ILNUrlPayRequest,
+  ILNUrlPayRequestMetadata,
   ILNUrlPayRequestPayerData,
   ILNUrlPayResponse,
   ILNUrlPayResponseError,
@@ -27,7 +28,7 @@ interface ILnurlPayForwardP2PMessage {
     | "LNURLPAY_REQUEST2"
     | "LNURLPAY_REQUEST2_RESPONSE";
   data: any;
-  metadata?: any;
+  metadata?: { lightningAddress?: string };
 }
 
 const lnboxPayerDataRequest: ILNUrlPayRequestPayerData = {
@@ -72,23 +73,30 @@ export const lightningBox: ILightningBoxModel = {
           ) as ILnurlPayForwardP2PMessage;
           log.d("payload", [payload]);
 
+          // The invoice description hash must cover exactly the metadata shown to the payer.
+          const { lightningBoxProfile, lightningBoxAddress } = getStoreState().settings;
+          const { message, picture } = lightningBoxProfile;
+          const identifier = payload.metadata?.lightningAddress;
+          const metadata: ILNUrlPayRequestMetadata = [["text/plain", message]];
+          if (typeof identifier === "string" && identifier) {
+            metadata.push(["text/identifier", identifier]);
+            if (picture && identifier.toLowerCase() === lightningBoxAddress.toLowerCase()) {
+              metadata.push([picture.type, picture.data]);
+            }
+          }
+          const metadataStr = JSON.stringify(metadata);
+
           if (payload.request === "LNURLPAY_REQUEST1") {
             log.d("request === LNURLPAY_REQUEST1");
 
             const maxSendable = getStoreState().channel.remoteBalance;
-            const lnurlpDesc = getStoreState().settings.lightningBoxLnurlPayDesc; // TODO move to store initialization
-
-            const metadata = [["text/plain", lnurlpDesc]];
-            if (payload?.metadata?.lightningAddress) {
-              metadata.push(["text/identifier", payload?.metadata.lightningAddress]);
-            }
 
             // Omit callback as the server will handle that
             const lnurlPayResponse: Omit<ILNUrlPayRequest, "callback"> = {
               tag: "payRequest",
               minSendable: 1 * 1000,
               maxSendable: Number(maxSendable) * 1000,
-              metadata: JSON.stringify(metadata),
+              metadata: metadataStr,
               commentAllowed: 500,
               payerData: lnboxPayerDataRequest,
             };
@@ -106,13 +114,6 @@ export const lightningBox: ILightningBoxModel = {
             });
           } else if (payload.request === "LNURLPAY_REQUEST2") {
             log.d("request === LNURLPAY_REQUEST2");
-            const lnurlpDesc = getStoreState().settings.lightningBoxLnurlPayDesc;
-            const metadata = [["text/plain", lnurlpDesc]];
-            if (payload?.metadata?.lightningAddress) {
-              metadata.push(["text/identifier", payload?.metadata.lightningAddress]);
-            }
-
-            const metadataStr = JSON.stringify(metadata);
             let dataToHash = metadataStr;
 
             let payerData: ILNUrlPayResponsePayerData | undefined = undefined;

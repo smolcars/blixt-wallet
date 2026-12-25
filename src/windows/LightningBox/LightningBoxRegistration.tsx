@@ -27,6 +27,10 @@ import { namespaces } from "../../i18n/i18n.constants";
 import { Platform, StyleSheet } from "react-native";
 import { useStoreActions, useStoreState } from "../../state/store";
 import { Alert } from "../../utils/alert";
+import {
+  DEFAULT_LIGHTNINGBOX_LNURLPDESC,
+  LIGHTNINGBOX_MESSAGE_MAX_LENGTH,
+} from "../../utils/constants";
 import Input from "../../components/Input";
 import { generateSecureRandom } from "../../lndmobile/index";
 import { LightningBoxStackParamList } from "./index";
@@ -71,15 +75,13 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
   const [lnboxIsEligible, setLnboxIsEligible] = useState<boolean | null>(null);
   const [lnboxNotEligibleReason, setLnboxNotEligibleReason] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const lightningBoxLnurlPayDesc = useStoreState(
-    (store) => store.settings.lightningBoxLnurlPayDesc,
-  );
-  const [lnurlpDesc, setLnurlpDesc] = useState(lightningBoxLnurlPayDesc);
+  const message = useStoreState((store) => store.settings.lightningBoxProfile.message);
+  const [lnurlpDesc, setLnurlpDesc] = useState(message);
   const changeLightningBoxAddress = useStoreActions(
     (store) => store.settings.changeLightningBoxAddress,
   );
-  const changeLightningBoxLnurlPayDesc = useStoreActions(
-    (store) => store.settings.changeLightningBoxLnurlPayDesc,
+  const changeLightningBoxProfile = useStoreActions(
+    (store) => store.settings.changeLightningBoxProfile,
   );
 
   useEffect(() => {
@@ -108,7 +110,6 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
           if (json.code === "HAS_USER") {
             log.i("Has user");
             await changeLightningBoxAddress(json?.user?.lightningAddress);
-            await changeLightningBoxLnurlPayDesc(lnurlpDesc);
             navigation.replace("LightningBoxInfo");
           } else {
             log.i("Not elligable");
@@ -160,7 +161,7 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
         setLoading(false);
       } else {
         await changeLightningBoxAddress(json?.user?.lightningAddress);
-        await changeLightningBoxLnurlPayDesc(lnurlpDesc);
+        await changeLightningBoxProfile({ message: lnurlpDesc, picture: null });
         navigation.replace("LightningBoxInfo");
       }
     } catch (error: any) {
@@ -271,7 +272,12 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
           </Item>
           <Item>
             <Label style={{ width: 95 }}>{t("registration.fields.messageToPayer")}</Label>
-            <Input value={lnurlpDesc} onChangeText={setLnurlpDesc} maxLength={64} />
+            <Input
+              value={lnurlpDesc}
+              placeholder={DEFAULT_LIGHTNINGBOX_LNURLPDESC}
+              onChangeText={setLnurlpDesc}
+              maxLength={LIGHTNINGBOX_MESSAGE_MAX_LENGTH}
+            />
           </Item>
           <Text></Text>
         </View>

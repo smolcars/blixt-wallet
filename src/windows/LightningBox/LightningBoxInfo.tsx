@@ -1,33 +1,30 @@
 import React, { useState, useLayoutEffect } from "react";
 
-import { Text, View, H1 } from "native-base";
+import { Text, View, H1, Icon } from "native-base";
 import { Button } from "../../components/Button";
+import { NavigationButton } from "../../components/NavigationButton";
 import Clipboard from "@react-native-clipboard/clipboard";
 
 import Content from "../../components/Content";
 import Container from "../../components/Container";
 import { StackNavigationProp } from "@react-navigation/stack";
-import { RootStackParamList } from "../../Main";
+import type { LightningBoxStackParamList } from "./index";
 import { toast } from "../../utils";
 import { useTranslation } from "react-i18next";
 import { namespaces } from "../../i18n/i18n.constants";
-import { useStoreActions, useStoreState } from "../../state/store";
+import { useStoreState } from "../../state/store";
 import QrCode from "../../components/QrCode";
 import CopyAddress from "../../components/CopyAddress";
+import ProfilePicture from "./ProfilePicture";
 
 interface ILightningBoxProps {
-  navigation: StackNavigationProp<RootStackParamList, "LightningBox">;
+  navigation: StackNavigationProp<LightningBoxStackParamList, "LightningBoxInfo">;
 }
-export default function LightningBoxRegistration({ navigation }: ILightningBoxProps) {
+export default function LightningBoxInfo({ navigation }: ILightningBoxProps) {
   const t = useTranslation(namespaces.lightningBox.info).t;
 
   const lightningBoxAddress = useStoreState((store) => store.settings.lightningBoxAddress);
-  // const lightningBoxLnurlPayDesc = useStoreState(
-  //   (store) => store.settings.lightningBoxLnurlPayDesc,
-  // );
-  const changeLightningBoxAddress = useStoreActions(
-    (store) => store.settings.changeLightningBoxAddress,
-  );
+  const { message, picture } = useStoreState((store) => store.settings.lightningBoxProfile);
 
   const [showQrCode, setShowQrCode] = useState(false);
 
@@ -40,8 +37,16 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
       headerTitle: t("generic.lightningBox", { ns: namespaces.common }),
       headerBackTitle: t("buttons.back", { ns: namespaces.common }),
       headerShown: true,
+      headerRight: () => (
+        <NavigationButton
+          accessibilityLabel={t("editProfile")}
+          onPress={() => navigation.navigate("LightningBoxEdit")}
+        >
+          <Icon type="MaterialIcons" name="edit" style={{ fontSize: 22 }} />
+        </NavigationButton>
+      ),
     });
-  }, [navigation]);
+  }, [navigation, t]);
 
   const identifier = lightningBoxAddress.split("@")[0];
   const domain = lightningBoxAddress.split("@")[1];
@@ -59,16 +64,20 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
 
   return (
     <Container>
-      <Content centered>
+      <Content style={{ flexGrow: 1, alignItems: "center", justifyContent: "center" }}>
         <H1 style={{ marginBottom: 10 }}>
           {t("generic.lightningAddress", { ns: namespaces.common })}
         </H1>
 
-        <Text>{t("yourLightningAddress")}</Text>
+        {picture && <ProfilePicture picture={picture} />}
+        <Text style={{ textAlign: "center" }}>{t("yourLightningAddress")}</Text>
         <View style={{ width: "89%", marginBottom: 16 }} testID="payment-request-string">
           <CopyAddress text={lightningBoxAddress} onPress={onPressLightningAddress} />
         </View>
-        {/* <Text>Message to payer: {lightningBoxLnurlPayDesc}</Text> */}
+        <Text note>
+          {t("registration.fields.messageToPayer", { ns: namespaces.lightningBox.registration })}
+        </Text>
+        <Text style={{ textAlign: "center", marginBottom: 20 }}>{message}</Text>
         {showQrCode && <QrCode size={150} border={15} data={lud17} onPress={onPressQrCode} />}
         {!showQrCode && (
           <Button onPress={onPressShowQrCode}>
