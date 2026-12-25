@@ -2,6 +2,7 @@
 //
 
 #include "pch.h"
+#include "BlixtBuildConfig.g.h"
 #include "BlixtWallet.h"
 #include "WindowShutdown.h"
 
@@ -133,7 +134,7 @@ _Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, PSTR 
 
   // Get the AppWindow so we can configure its initial title and size
   auto appWindow{reactNativeWin32App.AppWindow()};
-  appWindow.Title(L"Blixt Wallet");
+  appWindow.Title(winrt::to_hstring(Blixt::BuildConfig::title));
   StyleTitleBar(appWindow);
   appWindow.Resize({1280, 1000});
   Blixt::ConfigureWindowShutdown(appWindow);

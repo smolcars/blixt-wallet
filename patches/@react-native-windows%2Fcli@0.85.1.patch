@@ -1,0 +1,72 @@
+diff --git a/lib-commonjs/utils/deploy.js b/lib-commonjs/utils/deploy.js
+index e7e23f61..db4fc3cf 100644
+--- a/lib-commonjs/utils/deploy.js
++++ b/lib-commonjs/utils/deploy.js
+@@ -107,12 +107,15 @@ function shouldDeployByPackage(options, config) {
+ function shouldLaunchApp(options) {
+     return options.launch === true;
+ }
++function getWindowsSourceDir(options) {
++    return (build.parseMsBuildProps(options).WindowsDeploymentRoot ?? options.windowsSourceDir ?? path_1.default.join(options.root, 'windows')).replace(/\\/g, '/');
++}
+ function getAppPackage(options, projectName) {
+     const configuration = getBuildConfiguration(options);
+     const packageFolder = options.arch === 'x86'
+         ? `{*_x86_${configuration}_*,*_Win32_${configuration}_*}`
+         : `*_${options.arch}_${configuration}_*`;
+-    const appPackageGlob = `${options.root}/windows/{*/AppPackages,AppPackages/*}/${packageFolder}`;
++    const appPackageGlob = `${getWindowsSourceDir(options)}/{*/AppPackages,AppPackages/*}/${packageFolder}`;
+     const appPackageCandidates = glob_1.default.sync(appPackageGlob);
+     let appPackage;
+     if (appPackageCandidates.length === 1 || !projectName) {
+@@ -127,7 +130,7 @@ function getAppPackage(options, projectName) {
+     if (!appPackage && options.release) {
+         // in the latest vs, Release is removed
+         (0, commandWithProgress_1.newWarn)('No package found in *_Release_* folder, removing the _Release_ prefix and checking again');
+-        const rootGlob = `${options.root}/windows/{*/AppPackages,AppPackages/*}`;
++        const rootGlob = `${getWindowsSourceDir(options)}/{*/AppPackages,AppPackages/*}`;
+         const newGlob = `${rootGlob}/*_${options.arch === 'x86' ? '{Win32,x86}' : options.arch}_Test`;
+         const result = glob_1.default.sync(newGlob);
+         if (result.length > 1 && projectName) {
+@@ -170,8 +173,13 @@ function getAppxManifestPath(options, projectName) {
+     else {
+         archFolder = `${configuration}`;
+     }
+-    const appxManifestGlob = `windows/{*/bin/${options.arch}/${configuration},${archFolder}/*,target/${options.arch}/${configuration}}/AppxManifest.xml`;
+-    const globs = glob_1.default.sync(path_1.default.join(options.root, appxManifestGlob));
++    const appxManifestGlob = `${getWindowsSourceDir(options)}/{*/bin/${options.arch}/${configuration},${archFolder}/*,target/${options.arch}/${configuration}}/AppxManifest.xml`;
++    let globs = glob_1.default.sync(appxManifestGlob);
++    if (globs.length === 0) {
++        // DesktopBridge may append the project name to an explicit OutDir.
++        globs = glob_1.default.sync(getWindowsSourceDir(options) + '/*/bin/' + options.arch + '/' + configuration + '/*/AppxManifest.xml')
++            .filter(file => glob_1.default.sync(path_1.default.join(path_1.default.dirname(file), '*.build.appxrecipe')).length > 0);
++    }
+     let appxPath;
+     if (globs.length === 1 || !projectName) {
+         appxPath = globs[0];
+@@ -227,6 +235,10 @@ function handleResponseError(e) {
+ // Errors: 0x80073d10 - bad architecture
+ async function deployToDevice(options, verbose, config) {
+     const windowsConfig = config.project.windows;
++    // Native projects may live directly in a platform-specific JS package.
++    if (windowsConfig && typeof windowsConfig.sourceDir === 'string') {
++        options = { ...options, windowsSourceDir: path_1.default.resolve(windowsConfig.folder, windowsConfig.sourceDir) };
++    }
+     const projectName = windowsConfig && windowsConfig.project && windowsConfig.project.projectName
+         ? windowsConfig.project.projectName
+         : path_1.default.parse(options.proj).name;
+@@ -267,8 +279,12 @@ exports.deployToDevice = deployToDevice;
+ async function deployToDesktop(options, verbose, config, buildTools) {
+     const useAppxCompatibility = !!process.env.TF_BUILD;
+     const windowsConfig = config.project.windows;
+-    const slnFile = windowsConfig && windowsConfig.solutionFile && windowsConfig.sourceDir
+-        ? path_1.default.join(windowsConfig.sourceDir, windowsConfig.solutionFile)
++    // Native projects may live directly in a platform-specific JS package.
++    if (windowsConfig && typeof windowsConfig.sourceDir === 'string') {
++        options = { ...options, windowsSourceDir: path_1.default.resolve(windowsConfig.folder, windowsConfig.sourceDir) };
++    }
++    const slnFile = windowsConfig && windowsConfig.solutionFile && typeof windowsConfig.sourceDir === 'string'
++        ? path_1.default.resolve(windowsConfig.folder, windowsConfig.sourceDir, windowsConfig.solutionFile)
+         : options.sln;
+     const projectName = windowsConfig && windowsConfig.project && windowsConfig.project.projectName
+         ? windowsConfig.project.projectName

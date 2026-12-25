@@ -6,6 +6,23 @@ const target = path.join(root, "windows/package.json");
 const sorted = (object) =>
   Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b, "en")));
 
+function variantScripts() {
+  const scripts = {};
+  for (const chain of ["mainnet", "testnet", "regtest"]) {
+    for (const flavor of ["normal", "fakelnd"]) {
+      for (const debug of [false, true]) {
+        const name = chain + (flavor === "fakelnd" ? "-fakelnd" : "") + (debug ? "-debug" : "");
+        scripts[name] =
+          "node cli.cjs run-windows --msbuildprops BlixtChain=" +
+          chain +
+          ",BlixtFlavor=" +
+          flavor +
+          (debug ? "" : " --release");
+      }
+    }
+  }
+  return scripts;
+}
 function generate(rootPackage, overrides) {
   const codegen = structuredClone(rootPackage.codegenConfig);
   codegen.jsSrcsDir = `../${codegen.jsSrcsDir}`;
@@ -26,6 +43,7 @@ function generate(rootPackage, overrides) {
       bundle:
         "node cli.cjs bundle --platform windows --config metro.config.js --entry-file index.js --dev false --bundle-output build/index.windows.bundle --assets-dest build",
       build: "node cli.cjs run-windows",
+      ...variantScripts(),
     },
     dependencies: sorted({ ...rootPackage.dependencies, ...overrides.dependencies }),
     devDependencies: sorted({ ...rootPackage.devDependencies, ...overrides.devDependencies }),

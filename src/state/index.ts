@@ -370,7 +370,7 @@ export const model: IStoreModel = {
       log.i("gossipSyncEnabled", [gossipSyncEnabled]);
       log.i("persistentServicesEnabled", [persistentServicesEnabled]);
       if (status === 0) {
-        if (gossipSyncEnabled && Chain === "mainnet") {
+        if (gossipSyncEnabled && Chain === "mainnet" && Flavor !== "fakelnd") {
           actions.setSpeedloaderCancelVisible(false);
 
           // Show the "Syncing Lightning Network" text after 3s

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <NativeModules.h>
+#include "BlixtBuildConfig.g.h"
 #include <filesystem>
 #include <mutex>
 #include <atomic>
@@ -18,7 +19,7 @@ struct BlixtTools {
   void Initialize(React::ReactContext const &context) noexcept;
 
   REACT_SYNC_METHOD(getFlavor)
-  std::string getFlavor() noexcept { return "normal"; }
+  std::string getFlavor() noexcept { return BuildConfig::flavor; }
   REACT_SYNC_METHOD(getDebug)
   bool getDebug() noexcept {
 #ifdef _DEBUG
@@ -32,13 +33,13 @@ struct BlixtTools {
   REACT_SYNC_METHOD(getBuildType)
   std::string getBuildType() noexcept { return getDebug() ? "debug" : "release"; }
   REACT_SYNC_METHOD(getApplicationId)
-  std::string getApplicationId() noexcept { return "com.blixtwallet.windows"; }
+  std::string getApplicationId() noexcept { return BuildConfig::appId; }
   REACT_SYNC_METHOD(getVersionName)
   std::string getVersionName() noexcept { return "0.9.0-windows"; }
   REACT_SYNC_METHOD(getAppleTeamId)
   std::string getAppleTeamId() noexcept { return ""; }
   REACT_SYNC_METHOD(getChain)
-  std::string getChain() noexcept { return "mainnet"; }
+  std::string getChain() noexcept { return BuildConfig::chain; }
 
   REACT_METHOD(generateSecureRandomAsBase64)
   void generateSecureRandomAsBase64(double length, React::ReactPromise<std::string> promise) noexcept;

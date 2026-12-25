@@ -16,6 +16,7 @@
     "@react-native/typescript-config": "0.85.3"
   },
   "patchedDependencies": {
-    "react-native-svg@15.15.4": "patches/react-native-svg@15.15.4.patch"
+    "react-native-svg@15.15.4": "patches/react-native-svg@15.15.4.patch",
+    "@react-native-windows/cli@0.85.1": "patches/@react-native-windows%2Fcli@0.85.1.patch"
   }
 }

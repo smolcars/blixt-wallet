@@ -8,6 +8,7 @@
     <DebuggerType>NativeOnly</DebuggerType>
     <BackgroundTaskDebugEngines>NativeOnly</BackgroundTaskDebugEngines>
   </PropertyGroup>
+  <Import Project="..\BlixtVariant.props" />
   <PropertyGroup Label="ReactNativeWindowsProps">
     <ReactNativeWindowsDir Condition="'$(ReactNativeWindowsDir)' == ''">$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildThisFileDirectory), 'node_modules\react-native-windows\package.json'))\node_modules\react-native-windows\</ReactNativeWindowsDir>
   </PropertyGroup>
@@ -45,8 +46,14 @@
   <ImportGroup Label="ReactNativeWindowsPropertySheets">
     <Import Project="$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.Package.props" Condition="Exists('$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.Package.props')" />
   </ImportGroup>
+  <PropertyGroup>
+    <OutDir>$(WindowsDeploymentRoot)\BlixtWallet.Package\bin\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(WindowsDeploymentRoot)\obj\$(MSBuildProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <AppxPackageDir>$(WindowsDeploymentRoot)\BlixtWallet.Package\AppPackages\</AppxPackageDir>
+  </PropertyGroup>
   <ItemGroup>
-    <AppxManifest Include="Package.appxmanifest">
+    <AppxManifest Include="$(BlixtVariantDir)Package.appxmanifest">
+      <Link>Package.appxmanifest</Link>
       <SubType>Designer</SubType>
     </AppxManifest>
   </ItemGroup>

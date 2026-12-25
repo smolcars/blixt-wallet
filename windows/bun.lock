@@ -133,6 +133,7 @@
     },
   },
   "patchedDependencies": {
+    "@react-native-windows/cli@0.85.1": "../patches/@react-native-windows%2Fcli@0.85.1.patch",
     "@dr.pogodin/react-native-fs@2.39.2": "../patches/@dr.pogodin%2Freact-native-fs@2.39.2.patch",
     "react-native-svg@15.15.4": "../patches/react-native-svg@15.15.4.patch",
   },

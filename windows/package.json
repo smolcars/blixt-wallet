@@ -9,7 +9,19 @@
     "postinstall": "node ../scripts/fetch-lnd-if-needed.js --windows",
     "start": "node cli.cjs start --config metro.config.js",
     "bundle": "node cli.cjs bundle --platform windows --config metro.config.js --entry-file index.js --dev false --bundle-output build/index.windows.bundle --assets-dest build",
-    "build": "node cli.cjs run-windows"
+    "build": "node cli.cjs run-windows",
+    "mainnet": "node cli.cjs run-windows --msbuildprops BlixtChain=mainnet,BlixtFlavor=normal --release",
+    "mainnet-debug": "node cli.cjs run-windows --msbuildprops BlixtChain=mainnet,BlixtFlavor=normal",
+    "mainnet-fakelnd": "node cli.cjs run-windows --msbuildprops BlixtChain=mainnet,BlixtFlavor=fakelnd --release",
+    "mainnet-fakelnd-debug": "node cli.cjs run-windows --msbuildprops BlixtChain=mainnet,BlixtFlavor=fakelnd",
+    "testnet": "node cli.cjs run-windows --msbuildprops BlixtChain=testnet,BlixtFlavor=normal --release",
+    "testnet-debug": "node cli.cjs run-windows --msbuildprops BlixtChain=testnet,BlixtFlavor=normal",
+    "testnet-fakelnd": "node cli.cjs run-windows --msbuildprops BlixtChain=testnet,BlixtFlavor=fakelnd --release",
+    "testnet-fakelnd-debug": "node cli.cjs run-windows --msbuildprops BlixtChain=testnet,BlixtFlavor=fakelnd",
+    "regtest": "node cli.cjs run-windows --msbuildprops BlixtChain=regtest,BlixtFlavor=normal --release",
+    "regtest-debug": "node cli.cjs run-windows --msbuildprops BlixtChain=regtest,BlixtFlavor=normal",
+    "regtest-fakelnd": "node cli.cjs run-windows --msbuildprops BlixtChain=regtest,BlixtFlavor=fakelnd --release",
+    "regtest-fakelnd-debug": "node cli.cjs run-windows --msbuildprops BlixtChain=regtest,BlixtFlavor=fakelnd"
   },
   "dependencies": {
     "@babel/plugin-proposal-nullish-coalescing-operator": "^7.18.6",
@@ -150,6 +162,7 @@
   },
   "patchedDependencies": {
     "@dr.pogodin/react-native-fs@2.39.2": "../patches/@dr.pogodin%2Freact-native-fs@2.39.2.patch",
+    "@react-native-windows/cli@0.85.1": "../patches/@react-native-windows%2Fcli@0.85.1.patch",
     "react-native-svg@15.15.4": "../patches/react-native-svg@15.15.4.patch",
     "react-native-svg@15.15.5": "../patches/react-native-svg@15.15.5.patch"
   }

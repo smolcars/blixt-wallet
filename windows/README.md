@@ -6,6 +6,9 @@ dependencies remain the mobile/web baseline. Edit `dependency-overrides.json`
 for RNW-specific versions; never hand-edit `windows/package.json`.
 Like macOS, the generated package exposes local `start` and `bundle` scripts;
 Windows also exposes `build` to invoke `run-windows` from that directory.
+The Windows-only RNW CLI patch makes deployment discover manifests, packages and
+recipes using the configured native source directory rather than appending a
+hardcoded `windows/` to the package root. Metro keeps using this package's tools.
 
 From the repository root:
 
@@ -24,10 +27,37 @@ standalone x64 Release app without deploying or launching:
 bun run windows --release --arch x64 --no-packager --no-deploy --no-launch
 ```
 
-Packaged outputs are under `windows/BlixtWallet.Package/AppPackages`; the app
-layout is under `windows/BlixtWallet.Package/bin/x64/Release/AppX`. Release builds
+Packaged outputs are under `windows/variants/<chain>/<flavor>/BlixtWallet.Package/AppPackages`;
+app layouts and native binaries are also under that variant root. Release builds
 bundle JavaScript through the Windows CLI/Metro configuration automatically.
 Distribution signing and an installed Release smoke test remain separate work.
+
+## Chains and flavors
+
+The commands follow the macOS/mobile naming convention. Each chain has normal
+and fakeLND builds, in Debug and Release:
+
+| Chain | Normal Debug | FakeLND Debug |
+| --- | --- | --- |
+| Mainnet | `bun run windows:mainnet-debug` | `bun run windows:mainnet-fakelnd-debug` |
+| Testnet | `bun run windows:testnet-debug` | `bun run windows:testnet-fakelnd-debug` |
+| Regtest | `bun run windows:regtest-debug` | `bun run windows:regtest-fakelnd-debug` |
+
+Remove `-debug` for Release. `bun windows` defaults to mainnet/normal/Debug.
+Direct MSBuild builds accept `BlixtChain` and `BlixtFlavor`; invalid values fail.
+Regtest's node/peer configuration must still point to your own regtest setup.
+
+Native `BlixtTools` reads generated build metadata. JavaScript selects the real
+or mock TurboLnd API using that native flavor, so one Windows Metro server can
+serve all variants without changing environment variables. FakeLND uses the
+library's synthetic fixtures and skips Speedloader; it does not start real LND.
+
+Every combination has a distinct package identity, private package storage and
+unpackaged storage path. Native outputs and package layouts are separated so
+building another variant cannot overwrite an installed variant's files. The
+mainnet/normal Release package keeps the original `BlixtWallet` identity. Other
+variants, including mainnet Debug, install separately and start with empty data.
+Existing wallet data is neither moved nor deleted.
 
 ## Shared compatibility code
 

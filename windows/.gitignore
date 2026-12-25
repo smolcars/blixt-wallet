@@ -52,3 +52,6 @@ Ankh.NoLoad
 /tools/
 /build/
 /.react-native-turbo-lnd-version
+
+/generated-variants/
+/variants/

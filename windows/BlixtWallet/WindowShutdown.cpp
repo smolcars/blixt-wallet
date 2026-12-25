@@ -4,7 +4,7 @@
 #include "BlixtTools.h"
 #include "PersistentWindow.h"
 #include "resource.h"
-#include "../../node_modules/react-native-turbo-lnd/cpp/liblnd_windows/liblnd.h"
+#include "../node_modules/react-native-turbo-lnd/cpp/liblnd_windows/liblnd.h"
 
 #include <atomic>
 #include <chrono>

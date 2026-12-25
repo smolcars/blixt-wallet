@@ -1,6 +1,6 @@
 #include "pch.h"
 #include <NativeModules.h>
-#include "../../node_modules/react-native-turbo-lnd/cpp/liblnd_windows/liblnd.h"
+#include "../node_modules/react-native-turbo-lnd/cpp/liblnd_windows/liblnd.h"
 
 namespace Blixt {
 // Match Android's private LndNative/JNI bridge. This reads the same liblnd

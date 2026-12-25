@@ -68,7 +68,19 @@
     "windows:check": "node scripts/sync-windows-package.cjs --check",
     "windows:install": "bun run windows:sync && cd windows && bun install",
     "windows:start": "cd windows && bun run start",
-    "windows:bundle": "cd windows && bun run bundle"
+    "windows:bundle": "cd windows && bun run bundle",
+    "windows:mainnet": "cd windows && bun run mainnet",
+    "windows:mainnet-debug": "cd windows && bun run mainnet-debug",
+    "windows:mainnet-fakelnd": "cd windows && bun run mainnet-fakelnd",
+    "windows:mainnet-fakelnd-debug": "cd windows && bun run mainnet-fakelnd-debug",
+    "windows:testnet": "cd windows && bun run testnet",
+    "windows:testnet-debug": "cd windows && bun run testnet-debug",
+    "windows:testnet-fakelnd": "cd windows && bun run testnet-fakelnd",
+    "windows:testnet-fakelnd-debug": "cd windows && bun run testnet-fakelnd-debug",
+    "windows:regtest": "cd windows && bun run regtest",
+    "windows:regtest-debug": "cd windows && bun run regtest-debug",
+    "windows:regtest-fakelnd": "cd windows && bun run regtest-fakelnd",
+    "windows:regtest-fakelnd-debug": "cd windows && bun run regtest-fakelnd-debug"
   },
   "dependencies": {
     "@babel/plugin-proposal-nullish-coalescing-operator": "^7.18.6",

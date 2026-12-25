@@ -1,6 +1,7 @@
 #pragma once
 
 #include <appmodel.h>
+#include "BlixtBuildConfig.g.h"
 #include <shlobj.h>
 #include <filesystem>
 #include <winrt/Windows.Storage.h>
@@ -19,7 +20,7 @@ inline AppDirectories GetAppDirectories() {
     winrt::check_hresult(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &localAppData));
     std::filesystem::path base;
     try {
-      base = std::filesystem::path(localAppData) / L"BlixtWallet";
+      base = std::filesystem::path(localAppData) / L"BlixtWallet" / BuildConfig::appId;
     } catch (...) {
       CoTaskMemFree(localAppData);
       throw;
