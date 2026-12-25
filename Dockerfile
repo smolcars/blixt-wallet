@@ -8,7 +8,7 @@ ENV PATH="/opt/jdk/bin:/opt/android/build-tools/36.0.0:/opt/android/platform-too
 
 COPY .node-version .bun-version /opt/
 RUN set -eu; \
-    fetch() { curl -qfsSL --retry 4 --connect-timeout 30 -o /tmp/download "$1"; \
+    fetch() { curl -qfsSL --retry 4 --retry-all-errors --connect-timeout 30 -o /tmp/download "$1"; \
               echo "$2  /tmp/download" | sha256sum -c -; }; \
     mkdir -p "$JAVA_HOME" "$ANDROID_HOME"/platforms "$ANDROID_HOME"/build-tools "$ANDROID_HOME"/ndk "$ANDROID_HOME"/cmake; \
     fetch https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz \
