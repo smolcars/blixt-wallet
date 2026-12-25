@@ -1,6 +1,8 @@
 package com.blixtwallet
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import android.util.Log
 import com.blixtwallet.nfc.BlixtNfcModule
 import com.facebook.react.PackageList
@@ -33,6 +35,7 @@ override val reactHost: ReactHost by lazy {
 
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(ProcessStateCallbacks)
         BlixtNfcModule.unregisterInvoice(this)
         loadReactNative(this)
 
@@ -43,5 +46,21 @@ override val reactHost: ReactHost by lazy {
         HyperLog.setLogLevel(
             if (BuildConfig.DEBUG) Log.VERBOSE else Log.DEBUG
         )
+    }
+
+    private object ProcessStateCallbacks : ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) =
+            AppProcessState.onActivityCreated()
+
+        override fun onActivityStarted(activity: Activity) =
+            AppProcessState.onActivityStarted()
+
+        override fun onActivityStopped(activity: Activity) =
+            AppProcessState.onActivityStopped()
+
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
     }
 }

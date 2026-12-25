@@ -52,13 +52,40 @@ enum class SyncResult {
   FAILURE_KEYCHAIN_DATASTORE_CONFLICT,    // DataStore conflict when accessing keychain
 }
 
+// Tracks whether any UI activity has run in this process so background sync distinguishes
+// foreground, minimized (warm), and headless (cold) launches.
+object AppProcessState {
+  private var hasCreatedActivity = false
+  private var startedActivities = 0
+
+  @Synchronized fun onActivityCreated() {
+    hasCreatedActivity = true
+  }
+
+  @Synchronized fun onActivityStarted() {
+    hasCreatedActivity = true
+    startedActivities++
+  }
+
+  @Synchronized fun onActivityStopped() {
+    if (startedActivities > 0) startedActivities--
+  }
+
+  @Synchronized fun currentLaunchMode(): String = when {
+    startedActivities > 0 -> "foreground"
+    hasCreatedActivity -> "minimized"
+    else -> "headless"
+  }
+}
+
 // Update data class with more metadata
 data class SyncWorkRecord(
   val id: String,           // UUID for unique identification
   val timestamp: Long,      // When the work started (wall clock time)
   val duration: Long,
   val result: SyncResult,
-  val errorMessage: String? = null
+  val errorMessage: String? = null,
+  val launchMode: String? = null
 )
 
 class LndMobileScheduledSyncWorker(
@@ -70,6 +97,7 @@ class LndMobileScheduledSyncWorker(
   private val stateChannel = Channel<lnrpc.Stateservice.WalletState>(Channel.UNLIMITED)
   private val workId = UUID.randomUUID().toString()  // Unique identifier for this work instance
   private val startTime = System.currentTimeMillis() // Track when work starts
+  private val launchMode = AppProcessState.currentLaunchMode()
   private val asyncStorage by lazy {
     LegacyStorageModule.getStorageInstance(applicationContext)
   }
@@ -77,9 +105,9 @@ class LndMobileScheduledSyncWorker(
   // Creates a new sync work record with IN_PROGRESS status
   // Call this at the start of the job
   private suspend fun createSyncWorkRecord() {
-    Log.d(TAG, "createSyncWorkRecord start")
+    Log.d(TAG, "createSyncWorkRecord start (mode=$launchMode)")
     try {
-      val newRecord = SyncWorkRecord(workId, startTime, 0, SyncResult.IN_PROGRESS, null)
+      val newRecord = SyncWorkRecord(workId, startTime, 0, SyncResult.IN_PROGRESS, null, launchMode)
       // Get existing records
       val existingJson = getAsyncStorageItem(SYNC_WORK_KEY) ?: "[]"
       val records = parseRecords(existingJson)
@@ -107,7 +135,7 @@ class LndMobileScheduledSyncWorker(
       // Find and update the record with matching workId
       val updatedRecords = records.map { record ->
         if (record.id == workId) {
-          SyncWorkRecord(workId, startTime, duration, result, errorMessage)
+          SyncWorkRecord(workId, startTime, duration, result, errorMessage, launchMode)
         } else {
           record
         }
@@ -131,7 +159,8 @@ class LndMobileScheduledSyncWorker(
             obj.getLong("timestamp"),
             obj.getLong("duration"),
             SyncResult.valueOf(obj.getString("result")),
-            obj.optString("errorMessage", "").ifEmpty { null }
+            obj.optString("errorMessage", "").ifEmpty { null },
+            obj.optString("launchMode", "").ifEmpty { null }
           )
         }
       }
@@ -151,6 +180,7 @@ class LndMobileScheduledSyncWorker(
           put("duration", record.duration)
           put("result", record.result.name)
           record.errorMessage?.let { put("errorMessage", it) }
+          record.launchMode?.let { put("launchMode", it) }
         })
       }
     }
