@@ -1,0 +1,189 @@
+# Local regtest development network for Blixt Wallet.
+# Managed by regtest/regtest.mjs (`bun run regtest:up`).
+#
+# Topology:
+#   payer <--(balanced public channel)--> lsp <--(Neutrino/P2P)--> Blixt Wallet
+#                                          |
+#                                 +--------+--------+
+#                                 |                 |
+#                            dunder-lsp       lightning-box
+#
+# LND data stays inside Docker volumes (bbolt databases can corrupt on host bind
+# mounts). regtest/regtest.mjs copies each node's TLS cert and admin macaroon
+# into regtest/.data for dunder-lsp, lightning-box, and local tools.
+
+x-lnd: &lnd
+  image: ${REGTEST_LND_IMAGE:-lightninglabs/lnd:v0.21.8-beta}
+  restart: unless-stopped
+  depends_on:
+    bitcoind:
+      condition: service_healthy
+
+services:
+  bitcoind:
+    image: ${REGTEST_BITCOIND_IMAGE:-bitcoin/bitcoin:31.1}
+    restart: unless-stopped
+    command:
+      - bitcoind
+      - -regtest
+      - -printtoconsole
+      - -server
+      - -txindex=1
+      - -blockfilterindex=1
+      - -peerblockfilters=1
+      - -whitelist=noban,relay@0.0.0.0/0
+      - -rpcbind=0.0.0.0
+      - -rpcallowip=0.0.0.0/0
+      - -rpcuser=${REGTEST_BITCOIND_RPC_USER:-blixt}
+      - -rpcpassword=${REGTEST_BITCOIND_RPC_PASS:-blixt}
+      - -fallbackfee=0.0002
+      - -zmqpubrawblock=tcp://0.0.0.0:28332
+      - -zmqpubrawtx=tcp://0.0.0.0:28333
+    volumes:
+      - bitcoind:/home/bitcoin/.bitcoin
+    ports:
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_BITCOIND_RPC_PORT:-19443}:18443"
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_BITCOIND_P2P_PORT:-19444}:18444"
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_BITCOIND_ZMQ_BLOCK_PORT:-29332}:28332"
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_BITCOIND_ZMQ_TX_PORT:-29333}:28333"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "bitcoin-cli -regtest -rpcuser=${REGTEST_BITCOIND_RPC_USER:-blixt} -rpcpassword=${REGTEST_BITCOIND_RPC_PASS:-blixt} getblockchaininfo || exit 1",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  lsp:
+    <<: *lnd
+    command:
+      - --alias=blixt-lsp
+      - --store-final-htlc-resolutions
+      - --num-restricted-slots=1000
+      - --bitcoin.regtest
+      - --bitcoin.node=bitcoind
+      - --bitcoind.rpchost=bitcoind:18443
+      - --bitcoind.rpcuser=${REGTEST_BITCOIND_RPC_USER:-blixt}
+      - --bitcoind.rpcpass=${REGTEST_BITCOIND_RPC_PASS:-blixt}
+      - --bitcoind.zmqpubrawblock=tcp://bitcoind:28332
+      - --bitcoind.zmqpubrawtx=tcp://bitcoind:28333
+      - --noseedbackup
+      - --debuglevel=info
+      - --rpclisten=0.0.0.0:10009
+      - --restlisten=0.0.0.0:8080
+      - --listen=0.0.0.0:9735
+      - --tlsextradomain=lsp
+      - --tlsextradomain=localhost
+      - --tlsextraip=127.0.0.1
+      - --accept-keysend
+      - --protocol.wumbo-channels
+      - --protocol.zero-conf
+      - --protocol.option-scid-alias
+      - --protocol.simple-taproot-chans
+      - --maxpendingchannels=100
+    volumes:
+      - lsp:/root/.lnd
+    ports:
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_LSP_P2P_PORT:-19735}:9735"
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_LSP_GRPC_PORT:-20009}:10009"
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_LSP_REST_PORT:-28080}:8080"
+
+  payer:
+    <<: *lnd
+    command:
+      - --alias=blixt-payer
+      - --bitcoin.regtest
+      - --bitcoin.node=bitcoind
+      - --bitcoind.rpchost=bitcoind:18443
+      - --bitcoind.rpcuser=${REGTEST_BITCOIND_RPC_USER:-blixt}
+      - --bitcoind.rpcpass=${REGTEST_BITCOIND_RPC_PASS:-blixt}
+      - --bitcoind.zmqpubrawblock=tcp://bitcoind:28332
+      - --bitcoind.zmqpubrawtx=tcp://bitcoind:28333
+      - --noseedbackup
+      - --debuglevel=info
+      - --rpclisten=0.0.0.0:10009
+      - --restlisten=0.0.0.0:8080
+      - --listen=0.0.0.0:9735
+      - --tlsextradomain=payer
+      - --tlsextradomain=localhost
+      - --tlsextraip=127.0.0.1
+      - --accept-keysend
+      - --protocol.wumbo-channels
+      - --protocol.zero-conf
+      - --protocol.option-scid-alias
+      - --protocol.simple-taproot-chans
+      - --maxpendingchannels=100
+    volumes:
+      - payer:/root/.lnd
+    ports:
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_PAYER_P2P_PORT:-19736}:9735"
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_PAYER_GRPC_PORT:-20011}:10009"
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_PAYER_REST_PORT:-28081}:8080"
+
+  dunder-lsp:
+    build:
+      context: ./docker
+      dockerfile: dunder-lsp.Dockerfile
+      args:
+        DUNDER_LSP_REPO: ${DUNDER_LSP_REPO:-https://github.com/hsjoberg/dunder-lsp.git}
+        DUNDER_LSP_REF: ${DUNDER_LSP_REF:-master}
+    restart: unless-stopped
+    depends_on:
+      - lsp
+    environment:
+      NODE_CONFIG_DIR: /config
+      SUPPRESS_NO_CONFIG_WARNING: "1"
+    volumes:
+      - ./.data/dunder-config:/config:ro
+      - ./.data/lsp:/lnd:ro
+      - dunder-data:/data
+    ports:
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_DUNDER_PORT:-18080}:8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8080/ondemand-channel/service-status').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  lightning-box:
+    build:
+      context: ./docker
+      dockerfile: lightning-box.Dockerfile
+      args:
+        LIGHTNING_BOX_REPO: ${LIGHTNING_BOX_REPO:-https://github.com/hsjoberg/lightning-box.git}
+        LIGHTNING_BOX_REF: ${LIGHTNING_BOX_REF:-master}
+    restart: unless-stopped
+    depends_on:
+      - lsp
+    environment:
+      LIGHTNING_BOX_CONFIG_PATH: /config/config.json
+    volumes:
+      - ./.data/lightning-box-config:/config:ro
+      - ./.data/lsp:/lnd:ro
+    ports:
+      - "${REGTEST_BIND_ADDR:-127.0.0.1}:${REGTEST_LIGHTNINGBOX_PORT:-18081}:8081"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8081/getInfo').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  bitcoind:
+  lsp:
+  payer:
+  dunder-data:
