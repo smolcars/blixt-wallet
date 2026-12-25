@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import { Platform, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
 import { Text, Spinner, Icon } from "native-base";
 import { useTranslation } from "react-i18next";
 import { Button } from "./Button";
@@ -71,6 +71,7 @@ export default function OnchainFeePicker({ fee, disabled = false }: OnchainFeePi
         <>
           <View style={style.customFeeRow}>
             <TextInput
+              {...(Platform.OS === "macos" ? { enableFocusRing: false } : {})}
               testID="INPUT_CUSTOM_FEE"
               accessibilityLabel={t("form.feeRate.customLabel", {
                 defaultValue: "Custom fee in sat/vB",
@@ -84,7 +85,7 @@ export default function OnchainFeePicker({ fee, disabled = false }: OnchainFeePi
               editable={!disabled}
               style={style.feeRateTextInput}
             />
-            <Text> sat/vB</Text>
+            <Text style={style.feeRateUnit}>sat/vB</Text>
           </View>
           {feeRate === undefined && (
             <Text style={style.feeHint}>
@@ -173,10 +174,18 @@ const style = StyleSheet.create({
     minHeight: 44,
     fontFamily: blixtTheme.fontRegular,
     fontSize: 15,
-    padding: 0,
+    lineHeight: 20,
+    paddingHorizontal: 0,
+    paddingVertical: 12,
     color: blixtTheme.light,
     backgroundColor: blixtTheme.gray,
     flex: 1,
     textAlign: "center",
+  },
+  feeRateUnit: {
+    fontFamily: blixtTheme.fontRegular,
+    fontSize: 15,
+    lineHeight: 20,
+    marginLeft: 4,
   },
 });

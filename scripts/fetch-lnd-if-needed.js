@@ -44,8 +44,17 @@ try {
   console.log(
     `[postinstall] Fetching LND binaries (react-native-turbo-lnd ${markerVersion || "none"} -> ${installedVersion}).`,
   );
+  const env = { ...process.env };
+  if (process.platform === "win32") {
+    // The downloader runs powershell.exe. Let it find its own Expand-Archive
+    // instead of inheriting PowerShell 7 modules built for a different .NET runtime.
+    for (const key of Object.keys(env)) {
+      if (key.toLowerCase() === "psmodulepath") delete env[key];
+    }
+  }
   const result = spawnSync(process.execPath, [turboLndFetchPath], {
     cwd: repoRoot,
+    env,
     stdio: "inherit",
   });
   if (result.error) {

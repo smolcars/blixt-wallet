@@ -268,6 +268,18 @@ autopilot.heuristic=preferential:0.05
     }
   }
 
+#if os(iOS)
+  private static func share(_ item: Any, resolve: @escaping RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock) {
+    guard let root = RCTSharedApplication()?.delegate?.window??.rootViewController else {
+      reject("no_window", "Cannot present the share sheet without an app window.", nil)
+      return
+    }
+    let controller = UIActivityViewController(activityItems: [item], applicationActivities: nil)
+    controller.popoverPresentationController?.sourceView = root.view
+    root.present(controller, animated: true) { resolve(true) }
+  }
+#endif
+
   @objc(saveChannelsBackup:resolve:reject:)
   func saveChannelsBackup(base64Backups: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
     DispatchQueue.main.async {
@@ -299,11 +311,7 @@ autopilot.heuristic=preferential:0.05
         reject("error", error.localizedDescription, error)
       }
 #elseif os(iOS)
-      let activityController = UIActivityViewController(activityItems: [base64Backups], applicationActivities: nil)
-      activityController.popoverPresentationController?.sourceView = UIView() // so that iPads won't crash, https://stackoverflow.com/a/35931947
-      RCTSharedApplication()?.delegate?.window??.rootViewController?.present(activityController, animated: true, completion: {
-        resolve(true)
-      })
+      Self.share(base64Backups, resolve: resolve, reject: reject)
 #endif
     }
   }
@@ -322,10 +330,7 @@ autopilot.heuristic=preferential:0.05
 #if os(iOS)
       do {
         let data = try Data(contentsOf: url)
-        let activityController = UIActivityViewController(activityItems: [data], applicationActivities: nil)
-        RCTSharedApplication()?.delegate?.window??.rootViewController?.present(activityController, animated: true, completion: {
-          resolve(true)
-        })
+        Self.share(data, resolve: resolve, reject: reject)
       } catch {
         reject("error", error.localizedDescription, error)
       }
@@ -582,10 +587,7 @@ autopilot.heuristic=preferential:0.05
 #if os(iOS)
       do {
         let data = try String(contentsOf: url)
-        let activityController = UIActivityViewController(activityItems: [data], applicationActivities: nil)
-        RCTSharedApplication()?.delegate?.window??.rootViewController?.present(activityController, animated: true, completion: {
-          resolve(true)
-        })
+        Self.share(data, resolve: resolve, reject: reject)
       } catch {
         reject("error", error.localizedDescription, error)
       }
@@ -626,10 +628,7 @@ autopilot.heuristic=preferential:0.05
 #if os(iOS)
       do {
         let data = try String(contentsOf: url)
-        let activityController = UIActivityViewController(activityItems: [data], applicationActivities: nil)
-        RCTSharedApplication()?.delegate?.window??.rootViewController?.present(activityController, animated: true, completion: {
-          resolve(true)
-        })
+        Self.share(data, resolve: resolve, reject: reject)
       } catch {
         reject("error", error.localizedDescription, error)
       }

@@ -5,7 +5,7 @@ BigInt.prototype.toJSON = function () {
 
 import "react-native-turbo-lnd";
 import "react-native-gesture-handler";
-import { AppRegistry, LogBox, Platform, UIManager } from "react-native";
+import { AppRegistry, LogBox, Platform, StatusBar, UIManager } from "react-native";
 import App from "./src/App";
 import { name as appName } from "./app.json";
 import { enableES5 } from "immer";
@@ -28,6 +28,13 @@ LogBox.ignoreLogs([
   // Ignore i18next warning about missing Intl API
   "i18next::pluralResolver: Your environment seems not to be Intl API compatible, use an Intl.PluralRules polyfill. Will fallback to the compatibilityJSON v3 format handling.",
 ]);
+
+if (Platform.OS === "ios") {
+  // BlixtRootViewController owns the status bar. RN 0.85 otherwise sends
+  // legacy app-wide updates for every <StatusBar>, including NativeBase's.
+  // Remove both workarounds on RN 0.88.1+. See UPSTREAM_FIXES.md#ios-status-bar.
+  StatusBar._updatePropsStack = () => {};
+}
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);

@@ -2,11 +2,12 @@ import React, { useLayoutEffect } from "react";
 import { View, Share, StyleSheet } from "react-native";
 import Clipboard from "@react-native-clipboard/clipboard";
 import { Text, H1, H3, Spinner } from "native-base";
-import { RouteProp } from "@react-navigation/native";
+import { RouteProp, useFocusEffect } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 
 import { ReceiveStackParamList } from "./index";
 import { useStoreState } from "../../state/store";
+import { useNfcInvoice } from "../../hooks/useNfc";
 import QrCode from "../../components/QrCode";
 import { formatBitcoin } from "../../utils/bitcoin-units";
 import Ticker from "../../components/Ticker";
@@ -32,6 +33,7 @@ export default function ReceiveQr({ navigation, route }: IReceiveQRProps) {
     store.transaction.getTransactionByPaymentRequest(invoice.paymentRequest),
   );
   const bitcoinUnit = useStoreState((store) => store.settings.bitcoinUnit);
+  const offeringNfc = useNfcInvoice(transaction);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -41,6 +43,12 @@ export default function ReceiveQr({ navigation, route }: IReceiveQRProps) {
     });
   }, [navigation]);
 
+  useFocusEffect(
+    React.useCallback(() => {
+      if (transaction?.status === "SETTLED") navigation.pop();
+    }, [navigation, transaction?.status]),
+  );
+
   if (!transaction) {
     return (
       <Container>
@@ -49,10 +57,6 @@ export default function ReceiveQr({ navigation, route }: IReceiveQRProps) {
         </Content>
       </Container>
     );
-  }
-
-  if (transaction.status === "SETTLED") {
-    setTimeout(() => navigation.pop(), 1);
   }
 
   const onPressPaymentRequest = () => {
@@ -69,7 +73,7 @@ export default function ReceiveQr({ navigation, route }: IReceiveQRProps) {
   return (
     <Container testID="qr">
       <View style={style.container}>
-        <H1 style={style.scanThisQr}>{t("qr.title")}</H1>
+        <H1 style={style.scanThisQr}>{t(offeringNfc ? "qr.scanOrTap" : "qr.title")}</H1>
         <Text testID="expire" style={style.expires}>
           <Ticker expire={Number(transaction.expire)} />
         </Text>

@@ -98,9 +98,10 @@ export const clipboardManager: IClipboardManagerModel = {
 
   tryInvoice: thunk(async (_, payload, { dispatch, getStoreState }) => {
     try {
-      const paymentRequest = await dispatch.send.setPayment({
+      const payment = await dispatch.send.preparePayment({
         paymentRequestStr: payload.paymentRequest,
       });
+      const { paymentRequest } = payment;
 
       if (getStoreState().lightning.nodeInfo?.identityPubkey === paymentRequest.destination) {
         log.d("Found own invoice");
@@ -118,18 +119,16 @@ export const clipboardManager: IClipboardManagerModel = {
         [
           {
             text: "Cancel",
-            onPress: () => dispatch.send.clear(),
           },
           {
             text: "Pay invoice",
             onPress: () => {
-              navigate("Send", { screen: "SendConfirmation" });
+              navigate("Send", { screen: "SendConfirmation", params: { payment } });
             },
           },
         ],
       );
     } catch (e: any) {
-      dispatch.send.clear();
       log.e(`Error checking clipboard for lightning invoice: ${e.message}`);
     }
     return false;
