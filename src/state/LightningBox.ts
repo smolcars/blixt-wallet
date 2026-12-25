@@ -75,9 +75,12 @@ export const lightningBox: ILightningBoxModel = {
 
           // The invoice description hash must cover exactly the metadata shown to the payer.
           const { lightningBoxProfile, lightningBoxAddress } = getStoreState().settings;
-          const { message, picture } = lightningBoxProfile;
+          const { message, longDescription, picture } = lightningBoxProfile;
           const identifier = payload.metadata?.lightningAddress;
           const metadata: ILNUrlPayRequestMetadata = [["text/plain", message]];
+          if (longDescription) {
+            metadata.push(["text/long-desc", longDescription]);
+          }
           if (typeof identifier === "string" && identifier) {
             metadata.push(["text/identifier", identifier]);
             if (picture && identifier.toLowerCase() === lightningBoxAddress.toLowerCase()) {

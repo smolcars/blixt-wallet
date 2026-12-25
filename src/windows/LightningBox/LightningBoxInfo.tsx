@@ -24,7 +24,9 @@ export default function LightningBoxInfo({ navigation }: ILightningBoxProps) {
   const t = useTranslation(namespaces.lightningBox.info).t;
 
   const lightningBoxAddress = useStoreState((store) => store.settings.lightningBoxAddress);
-  const { message, picture } = useStoreState((store) => store.settings.lightningBoxProfile);
+  const { message, longDescription, picture } = useStoreState(
+    (store) => store.settings.lightningBoxProfile,
+  );
 
   const [showQrCode, setShowQrCode] = useState(false);
 
@@ -78,6 +80,14 @@ export default function LightningBoxInfo({ navigation }: ILightningBoxProps) {
           {t("registration.fields.messageToPayer", { ns: namespaces.lightningBox.registration })}
         </Text>
         <Text style={{ textAlign: "center", marginBottom: 20 }}>{message}</Text>
+        {longDescription !== "" && (
+          <>
+            <Text note>{t("longDescription")}</Text>
+            <Text numberOfLines={4} style={{ textAlign: "center", marginBottom: 20 }}>
+              {longDescription}
+            </Text>
+          </>
+        )}
         {showQrCode && <QrCode size={150} border={15} data={lud17} onPress={onPressQrCode} />}
         {!showQrCode && (
           <Button onPress={onPressShowQrCode}>
