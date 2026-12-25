@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Make room for the pinned SDK on the disposable runner
         if: runner.environment == 'github-hosted'
         run: |
@@ -26,7 +29,7 @@ jobs:
             sudo rm -rf -- /usr/local/lib/android/sdk
           fi
       - name: Build unsigned mainnet APK and bundle from this commit
-        run: python3 scripts/android-repro.py build "$RUNNER_TEMP/unsigned"
+        run: bun run android:release build "$RUNNER_TEMP/unsigned"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: candidate-${{ matrix.copy }}
@@ -46,15 +49,18 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
       - run: node --test scripts/verify-lnd.test.js
-      - run: python3 -B -m unittest discover -s scripts -p "test_android_repro.py"
+      - run: bun test ./scripts/android-repro.test.js
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: candidate-*
           path: ${{ runner.temp }}/builds
       - name: Require identical APKs, AABs and manifests
         run: |
-          python3 scripts/android-repro.py compare-unsigned \
+          bun run android:release compare-unsigned \
             "$RUNNER_TEMP/builds/candidate-first" "$RUNNER_TEMP/builds/candidate-second"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -28,7 +28,12 @@ test("check cached libraries, version and build source against the manifest", (t
   };
   const save = () => fs.writeFileSync(path.join(root, "artifacts.json"), JSON.stringify(manifest));
   save();
-  verifyAndroid(root, version);
+  assert.deepEqual(verifyAndroid(root, version), {
+    revision: manifest.revision,
+    lnd,
+    archive,
+    files,
+  });
   assert.throws(() => verifyAndroid(root, "0.0.25"), /manifest/);
   manifest.builds.android.source.ref = "d".repeat(40);
   save();

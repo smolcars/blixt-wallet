@@ -9,6 +9,7 @@
     "start": "react-native start",
     "start-metro": "react-native start",
     "android:clean": "cd android && ./gradlew clean",
+    "android:release": "bun scripts/android-repro.js",
     "android:regtest-debug": "react-native run-android --mode chainregtestNormalDebug --appIdSuffix regtest.debug --main-activity MainActivity --extra-params=\"-PreactNativeArchitectures=arm64-v8a,x86_64\"",
     "android:regtest": "react-native run-android --mode chainregtestNormalRelease --appIdSuffix regtest --extra-params=\"-PreactNativeArchitectures=arm64-v8a,x86_64\"",
     "android:signet-debug": "react-native run-android --mode chainsignetNormalDebug --appIdSuffix signet.debug --main-activity MainActivity --extra-params=\"-PreactNativeArchitectures=arm64-v8a,x86_64\"",

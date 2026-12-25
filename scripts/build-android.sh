@@ -22,5 +22,5 @@ out=/tmp/blixt-android/out
 cp android/app/build/outputs/apk/chainmainnetNormal/release/*.apk "$out/blixt-mainnet-unsigned.apk"
 cp android/app/build/outputs/bundle/chainmainnetNormalRelease/*.aab "$out/blixt-mainnet-unsigned.aab"
 zipalign -c -P 16 4 "$out/blixt-mainnet-unsigned.apk"
-python3 scripts/android-repro.py record "$out/blixt-mainnet-unsigned.apk" "$out/manifest.json" \
+bun scripts/android-repro.js record "$out/blixt-mainnet-unsigned.apk" "$out/manifest.json" \
   --bundle "$out/blixt-mainnet-unsigned.aab"

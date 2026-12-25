@@ -5,4 +5,4 @@ if (( $# > 1 )); then
   echo "Usage: $0 [output-directory]" >&2
   exit 2
 fi
-exec python3 "$(dirname "$0")/scripts/android-repro.py" build "${1:-dist/unsigned-mainnet}"
+exec bun "$(dirname "$0")/scripts/android-repro.js" build "${1:-dist/unsigned-mainnet}"

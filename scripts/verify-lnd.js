@@ -32,6 +32,8 @@ function verifyAndroid(root, version) {
       throw new Error("Invalid Turbo LND checksum for " + name);
     }
   }
+  const { revision, lnd } = version === "0.0.23" ? build : manifest;
+  return { revision, lnd, archive: build.archive, files: build.files };
 }
 
 if (require.main === module) {

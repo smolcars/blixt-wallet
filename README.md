@@ -80,7 +80,7 @@ To build/package:
 
 ### Android
 
-See [Reproducing and signing Android releases](REPRODUCIBLE_BUILDS.md) to rebuild the APK and app bundle in Docker, sign locally or verify a published APK.
+See [Reproducing and signing Android releases](REPRODUCIBLE_BUILDS.md) to rebuild the APK and app bundle in Docker, sign locally or verify a published APK. Run `bun run android:release --help` for the available commands.
 
 - Install [Node](https://nodejs.org), [Bun](https://bun.com) and [Android Studio + Android SDK (including NDK)](https://developer.android.com/studio/)
 - If needed, install an emulated android device inside Android Studio

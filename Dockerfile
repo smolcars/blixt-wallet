@@ -47,7 +47,7 @@ RUN set -eu; \
     unzip -q /tmp/download -d ndk; \
     mv ndk/android-ndk-r28c ndk/28.2.13676358; \
     rm /tmp/download; \
-    java -version; node -v; bun -v; python3 -V; apksigner version
+    java -version; node -v; bun -v; apksigner version
 
 # Android writes package.xml next to the extracted SDK archives on first use.
 RUN useradd --uid 1000 --no-log-init --no-create-home --home-dir "$HOME" --shell /usr/sbin/nologin blixt && \
