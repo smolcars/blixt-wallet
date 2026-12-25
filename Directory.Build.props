@@ -9,7 +9,7 @@
     <Platform Condition="'$(Platform)' == ''">x64</Platform>
 
     <!-- TurboLnd's fetch helper stores the runtime DLL inside its package. -->
-    <LndDllPath Condition="'$(MSBuildProjectName)' == 'ReactNativeTurboLnd' and Exists('$(MSBuildThisFileDirectory)node_modules\react-native-turbo-lnd\windows\liblnd.dll')">$(MSBuildThisFileDirectory)node_modules\react-native-turbo-lnd\windows\liblnd.dll</LndDllPath>
+    <LndDllPath Condition="'$(MSBuildProjectName)' == 'ReactNativeTurboLnd' and Exists('$(MSBuildThisFileDirectory)windows\node_modules\react-native-turbo-lnd\windows\liblnd.dll')">$(MSBuildThisFileDirectory)windows\node_modules\react-native-turbo-lnd\windows\liblnd.dll</LndDllPath>
 
     <!--
       Reduce MSVC PCH/compiler-heap pressure in Microsoft.ReactNative/Fabric.

@@ -47,7 +47,6 @@ import { PLATFORM } from "./utils/constants";
 import Prompt, { IPromptNavigationProps } from "./windows/HelperWindows/Prompt";
 import HelperAlert, { IHelperAlertNavigationProps } from "./windows/HelperWindows/Alert";
 import { isInstanceBricked } from "./storage/app";
-import NativeBlixtTools from "./turbomodules/NativeBlixtTools";
 
 const RootStack = createStackNavigator();
 

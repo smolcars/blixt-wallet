@@ -1,23 +1,26 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-import ts from "typescript";
+import { transformSync } from "@babel/core";
 
 const source = fs.readFileSync(new URL("../src/utils/restart-app.ts", import.meta.url), "utf8");
-const { outputText } = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+const { code: outputText } = transformSync(source, {
+  filename: "restart-app.ts",
+  babelrc: false,
+  configFile: false,
+  plugins: ["@babel/plugin-transform-typescript", "@babel/plugin-transform-modules-commonjs"],
 });
 
 function load(platform, electrobun = false) {
   const calls = { alerts: [], stop: 0, restart: 0 };
   const deps = {
-    i18next: { default: { t: (key) => key } },
+    "../i18n/i18n": { i18n: { t: (key) => key } },
     "react-native-turbo-lnd": { stopDaemon: async () => calls.stop++ },
     "../i18n/i18n.constants": {
       namespaces: { settings: { settings: "settings" }, common: "common" },
     },
-    "../turbomodules/NativeBlixtTools": { default: { restartApp: () => calls.restart++ } },
-    "../turbomodules/NativeLndmobileTools": { default: { getStatus: () => 0 } },
+    "../turbomodules/NativeBlixtTools": { restartApp: () => calls.restart++ },
+    "../turbomodules/NativeLndmobileTools": { getStatus: () => 0 },
     "./alert": { Alert: { alert: (...args) => calls.alerts.push(args) } },
     "./constants": { PLATFORM: platform, IS_ELECTROBUN: electrobun },
     ".": { timeout: async () => {} },

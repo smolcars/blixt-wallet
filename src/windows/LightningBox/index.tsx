@@ -2,9 +2,7 @@ import React from "react";
 import LightningBoxRegistration from "./LightningBoxRegistration";
 
 import { createStackNavigator, StackNavigationOptions } from "@react-navigation/stack";
-import useStackNavigationOptions, {
-  withHorizontalTransition,
-} from "../../hooks/useStackNavigationOptions";
+import useStackNavigationOptions from "../../hooks/useStackNavigationOptions";
 import { useStoreState } from "../../state/store";
 import LightningBoxInfo from "./LightningBoxInfo";
 import LightningBoxEdit from "./LightningBoxEdit";

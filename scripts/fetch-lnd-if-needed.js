@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
-const repoRoot = path.resolve(__dirname, "..");
+const repoRoot = path.resolve(__dirname, "..", process.argv.includes("--windows") ? "windows" : ".");
 const packageJson = require(path.join(repoRoot, "package.json"));
 const turboLndRoot = path.join(repoRoot, "node_modules", "react-native-turbo-lnd");
 const turboLndPackagePath = path.join(turboLndRoot, "package.json");
@@ -42,8 +42,8 @@ try {
   }
 
   const fetchArgs = [turboLndFetchPath];
-  if (process.platform === "win32") {
-    fetchArgs.push("--targets=ios,android,windows");
+  if (process.argv.includes("--windows")) {
+    fetchArgs.push("--targets=windows");
   }
 
   console.log(

@@ -1,5 +1,7 @@
 # Windows Bring-Up
 
+> After the macOS reconciliation, use [windows/README.md](windows/README.md) for current install/build commands and dependency/shim layout. Root-level CLI and node_modules references below describe the earlier bring-up layout.
+
 This file tracks the current React Native Windows bring-up state for `blixt-wallet`.
 
 For the separate upstream-facing note about the Reanimated / Worklets Windows JavaScript fallback, see:

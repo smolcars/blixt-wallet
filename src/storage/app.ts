@@ -1,3 +1,4 @@
+import { setMany } from "./async-storage";
 import {
   BLIXT_NODE_PUBKEY,
   DEFAULT_DUNDER_SERVER,
@@ -128,7 +129,7 @@ export const saveLightningBoxProfile = ({
   longDescription,
   picture,
 }: LightningBoxProfile) =>
-  AsyncStorage.setMany({
+  setMany({
     [StorageItem.lightningBoxLnurlPayDesc]: message,
     [StorageItem.lightningBoxLnurlPayLongDesc]: longDescription,
     [StorageItem.lightningBoxProfilePicture]: JSON.stringify(picture),

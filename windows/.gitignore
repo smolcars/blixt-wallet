@@ -50,3 +50,5 @@ Ankh.NoLoad
 /packages/
 /symbols/
 /tools/
+/build/
+/.react-native-turbo-lnd-version

@@ -1,2 +1,2 @@
-// RNGH has no native RNW implementation and probes unsupported UIManager APIs at import time.
-export {};
+// RNW has no native RNGH implementation.
+export { View as GestureHandlerRootView } from "react-native";

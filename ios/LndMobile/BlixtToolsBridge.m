@@ -144,7 +144,6 @@ RCT_EXTERN_METHOD(
 )
 
 RCT_EXTERN_METHOD(restartApp)
-RCT_EXTERN_METHOD(setPersistentModeEnabled: (BOOL)enabled)
 
 RCT_EXTERN_METHOD(
   checkICloudEnabled: (RCTPromiseResolveBlock)resolve

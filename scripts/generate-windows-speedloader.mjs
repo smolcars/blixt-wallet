@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 // Use RNW's C++ JSI codegen, as react-native-turbo-sqlite does. Only the
 // Speedloader spec is needed by this shared C++ target.
-const require = createRequire(import.meta.url);
+const require = createRequire(new URL("../windows/package.json", import.meta.url));
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = process.argv[2];
 if (!output) throw Error("Usage: node scripts/generate-windows-speedloader.mjs <output-directory>");

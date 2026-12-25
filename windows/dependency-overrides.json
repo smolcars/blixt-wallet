@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "react-native": "0.85.3",
+    "react-native-windows": "0.85.2",
+    "react-native-reanimated": "4.3.0",
+    "react-native-worklets": "0.8.1",
+    "react-native-svg": "15.15.4",
+    "react-native-turbo-sqlite": "0.6.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-community/slider": "5.2.0"
+  },
+  "devDependencies": {
+    "@react-native/babel-preset": "0.85.3",
+    "@react-native/metro-config": "0.85.3",
+    "@react-native/eslint-config": "0.85.3",
+    "@react-native/typescript-config": "0.85.3"
+  },
+  "patchedDependencies": {
+    "react-native-svg@15.15.4": "patches/react-native-svg@15.15.4.patch"
+  }
+}

@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useIsFocused } from "@react-navigation/native";
-import NativeCamera, { CameraDevice } from "../../windows/camera/src/NativeBlixtCamera";
+import NativeCamera, { CameraDevice } from "../turbomodules/NativeBlixtCamera";
 import CameraPreview from "../../windows/camera/src/BlixtCameraPreviewNativeComponent";
 import { toast } from "../utils";
 import type { CameraHandle, ICamera } from "./Camera.types";

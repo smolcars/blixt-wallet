@@ -440,10 +440,6 @@ class BlixtToolsTurboModule(reactContext: ReactApplicationContext) :
     ProcessPhoenix.triggerRebirth(reactApplicationContext)
   }
 
-  override fun setPersistentModeEnabled(enabled: Boolean) {
-    // Android applies Persistent Mode through its foreground service at startup.
-  }
-
   override fun checkICloudEnabled(promise: Promise) {
     promise.resolve(false)
   }

@@ -6,15 +6,15 @@ Project("{C7167F0D-BC9F-4E6E-AFE1-012C56B48DB5}") = "BlixtWallet.Package", "Blix
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "BlixtWallet", "BlixtWallet\BlixtWallet.vcxproj", "{419CC93C-A055-4A11-A618-25422FCEF7E0}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeAsyncStorage", "..\node_modules\@react-native-async-storage\async-storage\windows\ReactNativeAsyncStorage\ReactNativeAsyncStorage.vcxproj", "{4855D892-E16C-404D-8286-0089E0F7F9C4}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeAsyncStorage", "node_modules\@react-native-async-storage\async-storage\windows\ReactNativeAsyncStorage\ReactNativeAsyncStorage.vcxproj", "{4855D892-E16C-404D-8286-0089E0F7F9C4}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeTurboLnd", "..\node_modules\react-native-turbo-lnd\windows\ReactNativeTurboLnd\ReactNativeTurboLnd.vcxproj", "{41E7298D-F62D-4A2D-800D-A6EBE28AA954}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeTurboLnd", "node_modules\react-native-turbo-lnd\windows\ReactNativeTurboLnd\ReactNativeTurboLnd.vcxproj", "{41E7298D-F62D-4A2D-800D-A6EBE28AA954}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeTurboSqlite", "..\node_modules\react-native-turbo-sqlite\windows\ReactNativeTurboSqlite\ReactNativeTurboSqlite.vcxproj", "{B3949FDF-FC46-47DC-AF0F-8ED9D3A24B3B}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeTurboSqlite", "node_modules\react-native-turbo-sqlite\windows\ReactNativeTurboSqlite\ReactNativeTurboSqlite.vcxproj", "{B3949FDF-FC46-47DC-AF0F-8ED9D3A24B3B}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RNSVG", "..\node_modules\react-native-svg\windows\RNSVG\RNSVG.vcxproj", "{7ACF84EC-EFBA-4043-8E14-40B159508902}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RNSVG", "node_modules\react-native-svg\windows\RNSVG\RNSVG.vcxproj", "{7ACF84EC-EFBA-4043-8E14-40B159508902}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeFs", "..\node_modules\@dr.pogodin\react-native-fs\windows\ReactNativeFs\ReactNativeFs.vcxproj", "{8666D5AB-B3E2-4A35-BF4B-02114EE24382}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ReactNativeFs", "node_modules\@dr.pogodin\react-native-fs\windows\ReactNativeFs\ReactNativeFs.vcxproj", "{8666D5AB-B3E2-4A35-BF4B-02114EE24382}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

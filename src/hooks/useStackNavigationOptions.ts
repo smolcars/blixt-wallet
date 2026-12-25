@@ -37,6 +37,7 @@ export function withHorizontalTransition(
   return {
     gestureEnabled: true,
     ...options,
+    ...(Platform.OS === "macos" ? { gestureEnabled: false } : {}),
     cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
   };
 }
