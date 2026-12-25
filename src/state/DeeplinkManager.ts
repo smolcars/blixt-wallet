@@ -113,7 +113,7 @@ export const deeplinkManager: IDeeplinkManager = {
             else if (subject.startsWith("keyauth://")) {
               const target = subject.substring(10);
               subject = `${getLnurlProtocol(target, Chain)}://${target}`;
-              return await actions.tryLNUrl({ url: subject.split("?")[0] });
+              return await actions.tryLNUrl({ url: subject });
             }
             // If this is an LNURL
             else if (subject.startsWith("lnurl")) {

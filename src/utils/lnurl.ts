@@ -1,11 +1,27 @@
-function isLocalRegtestHost(hostWithOptionalPort: string): boolean {
-  const trimmed = hostWithOptionalPort.trim().toLowerCase();
+function parseRegtestHostname(hostOrAuthorityPath: string): string | null {
+  const trimmed = hostOrAuthorityPath.trim();
   if (!trimmed) {
+    return null;
+  }
+  try {
+    const parsed = new URL(`http://${trimmed}`);
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+    const rawHost = parsed.hostname.toLowerCase();
+    return rawHost.startsWith("[") && rawHost.endsWith("]")
+      ? rawHost.slice(1, -1)
+      : rawHost;
+  } catch {
+    return null;
+  }
+}
+
+function isLocalRegtestHost(hostOrAuthorityPath: string): boolean {
+  const hostname = parseRegtestHostname(hostOrAuthorityPath);
+  if (!hostname) {
     return false;
   }
-  const hostname = trimmed.startsWith("[")
-    ? trimmed.slice(1, trimmed.indexOf("]"))
-    : trimmed.split(":")[0];
 
   if (
     hostname === "localhost" ||
@@ -39,8 +55,7 @@ function isLocalRegtestHost(hostWithOptionalPort: string): boolean {
  * public domains.
  */
 export function getLnurlProtocol(hostOrAuthorityPath: string, chain: string): "http" | "https" {
-  const authority = hostOrAuthorityPath.split("/")[0] ?? "";
-  if (chain === "regtest" && isLocalRegtestHost(authority)) {
+  if (chain === "regtest" && isLocalRegtestHost(hostOrAuthorityPath)) {
     return "http";
   }
   return "https";
