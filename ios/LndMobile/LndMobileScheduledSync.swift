@@ -269,14 +269,6 @@ final class LndMobileScheduledSync: NSObject {
   private func handleBackgroundTask(_ task: BGProcessingTask) {
     NSLog("%@ BGProcessingTask launched: %@", syncLogTag, task.identifier)
 
-    // Reschedule the next periodic run if scheduled sync is still enabled.
-    Task { [weak self] in
-      guard let self else { return }
-      if await self.isScheduledSyncEnabled() {
-        _ = self.submitProcessingRequest()
-      }
-    }
-
     let completionLock = NSLock()
     var didComplete = false
     let finishTask: (Bool) -> Void = { success in
@@ -293,6 +285,11 @@ final class LndMobileScheduledSync: NSObject {
       guard let self else {
         finishTask(false)
         return
+      }
+      // Reschedule the next periodic run before completing the task so iOS cannot
+      // suspend the process mid-reschedule on fast early-exit paths.
+      if await self.isScheduledSyncEnabled() {
+        _ = self.submitProcessingRequest()
       }
       let success = await self.runSyncWorker(backgroundTask: task)
       finishTask(success)
