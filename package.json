@@ -62,7 +62,20 @@
     "macos:regtest-debug": "cd macos && bun run regtest-debug",
     "macos:regtest": "cd macos && bun run regtest",
     "macos:sync": "node scripts/sync-macos-package.cjs",
-    "macos:check": "node scripts/sync-macos-package.cjs --check"
+    "macos:check": "node scripts/sync-macos-package.cjs --check",
+    "regtest": "bun regtest/regtest.mjs",
+    "regtest:up": "bun regtest/regtest.mjs up",
+    "regtest:stop": "bun regtest/regtest.mjs stop",
+    "regtest:down": "bun regtest/regtest.mjs down",
+    "regtest:status": "bun regtest/regtest.mjs status",
+    "regtest:logs": "bun regtest/regtest.mjs logs",
+    "regtest:mine": "bun regtest/regtest.mjs mine",
+    "regtest:fund": "bun regtest/regtest.mjs fund",
+    "regtest:pay": "bun regtest/regtest.mjs pay",
+    "regtest:invoice": "bun regtest/regtest.mjs invoice",
+    "regtest:lncli": "bun regtest/regtest.mjs lncli",
+    "regtest:bitcoin-cli": "bun regtest/regtest.mjs bitcoin-cli",
+    "regtest:adb-reverse": "bun regtest/regtest.mjs adb-reverse"
   },
   "dependencies": {
     "@babel/plugin-proposal-nullish-coalescing-operator": "^7.18.6",

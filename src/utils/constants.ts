@@ -37,7 +37,7 @@ export const DEFAULT_NEUTRINO_NODE = chainSelect({
     "btcd-mainnet.lightning.computer",
   ],
   testnet: ["testnet.blixtwallet.com"],
-  regtest: [],
+  regtest: ["127.0.0.1:19444"],
   signet: ["45.79.52.207:38333"],
 });
 export const DEFAULT_INVOICE_EXPIRY = 3600;
@@ -51,7 +51,7 @@ export const ANDROID_PUSH_NOTIFICATION_PUSH_CHANNEL_NAME = "Common notifications
 export const DEFAULT_DUNDER_SERVER = chainSelect({
   mainnet: "https://dunder.blixtwallet.com",
   testnet: "https://testnetdunder.blixtwallet.com",
-  regtest: "http://192.168.1.111:8080",
+  regtest: "http://127.0.0.1:18080",
   signet: "135.181.215.237:38333",
 });
 
@@ -65,7 +65,7 @@ export const DEFAULT_SPEEDLOADER_SERVER = chainSelect({
 export const DEFAULT_LIGHTNINGBOX_SERVER = chainSelect({
   mainnet: "https://blixtwallet.com/lightning-box",
   testnet: "",
-  regtest: "",
+  regtest: "http://127.0.0.1:18081",
   signet: "",
 });
 export const DEFAULT_LIGHTNINGBOX_LNURLPDESC = "Thanks for the sats! ⚡️";
