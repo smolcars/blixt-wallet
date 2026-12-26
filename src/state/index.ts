@@ -98,6 +98,7 @@ import {
 import { WalletState } from "react-native-turbo-lnd/protos/lightning_pb";
 
 import NativeBlixtTools from "../turbomodules/NativeBlixtTools";
+import { setWindowLndRpcReady } from "../utils/window-shutdown";
 import Speedloader from "../turbomodules/NativeSpeedloader";
 import NativeLndmobileTools from "../turbomodules/NativeLndmobileTools";
 
@@ -239,7 +240,7 @@ export const model: IStoreModel = {
       toast("Successfully imported channel.db");
     }
 
-    const db = await actions.openDb();
+    await actions.openDb();
     const firstStartup = !(await getItemObjectAsyncStorage(StorageItem.app));
     if (firstStartup) {
       log.i("Initializing app for the first time");
@@ -265,12 +266,6 @@ export const model: IStoreModel = {
         } else {
           await setupRegtest2(dispatch.settings.changeNeutrinoPeers);
         }
-      }
-      log.i("Initializing db for the first time");
-      try {
-        await setupInitialSchema(db);
-      } catch (error: any) {
-        throw new Error("Error creating DB: " + error.message);
       }
       log.i("Writing lnd.conf");
       await actions.writeConfig();
@@ -375,7 +370,7 @@ export const model: IStoreModel = {
       log.i("gossipSyncEnabled", [gossipSyncEnabled]);
       log.i("persistentServicesEnabled", [persistentServicesEnabled]);
       if (status === 0) {
-        if (gossipSyncEnabled && Chain === "mainnet") {
+        if (gossipSyncEnabled && Chain === "mainnet" && Flavor !== "fakelnd") {
           actions.setSpeedloaderCancelVisible(false);
 
           // Show the "Syncing Lightning Network" text after 3s
@@ -443,6 +438,11 @@ export const model: IStoreModel = {
               .replace(/%20/g, " ");
             appFolderPath += "lnd/";
           }
+          // GUI applications have no stdout handle. LND's console handler can
+          // fail before its file handler gets a chance to write the same entry.
+          if (PLATFORM === "windows") {
+            args += "--logging.console.disable ";
+          }
           args += `--lnddir=${appFolderPath}`;
           log.i("args", [args]);
           log.d("startLnd", [await startLndTurbo(args)]);
@@ -474,6 +474,11 @@ export const model: IStoreModel = {
     log.d("Done starting up stores");
 
     const onWalletState = async (state: { state: WalletState }) => {
+      // StopDaemon is available once the unlocked wallet's RPC server is active.
+      // Signal this before any asynchronous store initialization begins.
+      setWindowLndRpcReady(
+        state.state === WalletState.RPC_ACTIVE || state.state === WalletState.SERVER_ACTIVE,
+      );
       try {
         if (state.state === WalletState.NON_EXISTING) {
           log.d("Got WalletState.NON_EXISTING");
@@ -765,7 +770,6 @@ routerrpc.estimator=${lndPathfindingAlgorithm}
     }
     const randomBase64 = await generateSecureRandomAsBase64(32);
 
-    await setItem(StorageItem.walletPassword, randomBase64);
     await setWalletPassword(randomBase64);
 
     const wallet = payload?.restore

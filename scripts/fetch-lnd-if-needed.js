@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
-const repoRoot = path.resolve(__dirname, "..");
+const repoRoot = path.resolve(__dirname, "..", process.argv.includes("--windows") ? "windows" : ".");
 const packageJson = require(path.join(repoRoot, "package.json"));
 const turboLndRoot = path.join(repoRoot, "node_modules", "react-native-turbo-lnd");
 const turboLndPackagePath = path.join(turboLndRoot, "package.json");
@@ -41,6 +41,11 @@ try {
     process.exit(0);
   }
 
+  const fetchArgs = [turboLndFetchPath];
+  if (process.argv.includes("--windows")) {
+    fetchArgs.push("--targets=windows");
+  }
+
   console.log(
     `[postinstall] Fetching LND binaries (react-native-turbo-lnd ${markerVersion || "none"} -> ${installedVersion}).`,
   );
@@ -52,7 +57,7 @@ try {
       if (key.toLowerCase() === "psmodulepath") delete env[key];
     }
   }
-  const result = spawnSync(process.execPath, [turboLndFetchPath], {
+  const result = spawnSync(process.execPath, fetchArgs, {
     cwd: repoRoot,
     env,
     stdio: "inherit",

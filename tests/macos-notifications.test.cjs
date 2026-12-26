@@ -75,11 +75,14 @@ test("native permission/delivery errors and missing builds are not reported as s
   await assert.rejects(api.displayNotification({ body: "Payment" }), failure);
   await assert.rejects(shim("macos").getNotificationSettings(), /NativeBlixtNotifications is not registered/);
 });
-test("web still reports notification permission unavailable without touching native code", async () => {
-  const native = new Proxy({}, { get: () => assert.fail("web accessed native notifications") });
-  const api = shim("web", native);
-  assert.equal((await api.requestPermission()).authorizationStatus, 0);
-  assert.equal((await api.getNotificationSettings()).authorizationStatus, 0);
+test("web and Windows report notification permission unavailable without touching native code", async () => {
+  for (const platform of ["web", "windows"]) {
+    const native = new Proxy({}, { get: () => assert.fail(`${platform} accessed native notifications`) });
+    const api = shim(platform, native);
+    assert.equal((await api.requestPermission()).authorizationStatus, 0);
+    assert.equal((await api.getNotificationSettings()).authorizationStatus, 0);
+    await api.displayNotification({ title: "Test" });
+  }
 });
 
 function manager(platform, enabled, delivery) {

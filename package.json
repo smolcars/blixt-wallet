@@ -62,7 +62,25 @@
     "macos:regtest-debug": "cd macos && bun run regtest-debug",
     "macos:regtest": "cd macos && bun run regtest",
     "macos:sync": "node scripts/sync-macos-package.cjs",
-    "macos:check": "node scripts/sync-macos-package.cjs --check"
+    "macos:check": "node scripts/sync-macos-package.cjs --check",
+    "windows": "node windows/cli.cjs run-windows",
+    "windows:sync": "node scripts/sync-windows-package.cjs",
+    "windows:check": "node scripts/sync-windows-package.cjs --check",
+    "windows:install": "bun run windows:sync && cd windows && bun install",
+    "windows:start": "cd windows && bun run start",
+    "windows:bundle": "cd windows && bun run bundle",
+    "windows:mainnet": "cd windows && bun run mainnet",
+    "windows:mainnet-debug": "cd windows && bun run mainnet-debug",
+    "windows:mainnet-fakelnd": "cd windows && bun run mainnet-fakelnd",
+    "windows:mainnet-fakelnd-debug": "cd windows && bun run mainnet-fakelnd-debug",
+    "windows:testnet": "cd windows && bun run testnet",
+    "windows:testnet-debug": "cd windows && bun run testnet-debug",
+    "windows:testnet-fakelnd": "cd windows && bun run testnet-fakelnd",
+    "windows:testnet-fakelnd-debug": "cd windows && bun run testnet-fakelnd-debug",
+    "windows:regtest": "cd windows && bun run regtest",
+    "windows:regtest-debug": "cd windows && bun run regtest-debug",
+    "windows:regtest-fakelnd": "cd windows && bun run regtest-fakelnd",
+    "windows:regtest-fakelnd-debug": "cd windows && bun run regtest-fakelnd-debug"
   },
   "dependencies": {
     "@babel/plugin-proposal-nullish-coalescing-operator": "^7.18.6",
@@ -71,7 +89,7 @@
     "@babel/polyfill": "^7.12.1",
     "@babel/preset-react": "7.28.5",
     "@bufbuild/protobuf": "2.14.0",
-    "@legendapp/list": "3.3.8",
+    "@legendapp/list": "3.9.2",
     "@notifee/react-native": "^9.1.8",
     "@react-native-async-storage/async-storage": "3.1.1",
     "@react-native-clipboard/clipboard": "1.16.3",
@@ -110,7 +128,6 @@
     "react-native-element-dropdown": "2.12.4",
     "react-native-enhanced-popup-menu": "^0.7.0",
     "react-native-fingerprint-scanner": "github:hsjoberg/react-native-fingerprint-scanner#b568a440472a04ae8ec2c409c53ce80cbcb9bf00",
-    "react-native-fs": "^2.19.0",
     "react-native-gesture-handler": "3.2.1",
     "react-native-haptic-feedback": "3.0.0",
     "react-native-hash": "^3.0.3",
@@ -149,7 +166,8 @@
     "sql.js": "1.14.2",
     "use-debounce": "10.1.1",
     "wasm-loader": "^1.3.0",
-    "webln": "^0.3.2"
+    "webln": "^0.3.2",
+    "@dr.pogodin/react-native-fs": "2.39.2"
   },
   "devDependencies": {
     "@babel/core": "7.29.0",
@@ -211,6 +229,7 @@
     }
   },
   "patchedDependencies": {
-    "react-native-svg@15.15.5": "patches/react-native-svg@15.15.5.patch"
+    "react-native-svg@15.15.5": "patches/react-native-svg@15.15.5.patch",
+    "@dr.pogodin/react-native-fs@2.39.2": "patches/@dr.pogodin%2Freact-native-fs@2.39.2.patch"
   }
 }

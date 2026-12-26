@@ -32,6 +32,10 @@ export interface Spec extends TurboModule {
   getCacheDir(): Promise<string>;
   getFilesDir(): Promise<string>;
   getAppFolderPath(): Promise<string>;
+  // Windows uses the shell; macOS opens the folder through Linking.
+  openAppFolder?(): Promise<boolean>;
+  // Windows: guards non-text clipboard formats and native read failures.
+  getClipboardString?(): Promise<string>;
   saveChannelDbFile(): Promise<boolean>;
   importChannelDbFile(channelDbPath: string): Promise<boolean>;
   getIntentStringData(): Promise<string | null>;

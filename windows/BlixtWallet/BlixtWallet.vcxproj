@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This project is aligned with the react-native-windows 0.85.0 template. -->
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(SolutionDir)\ExperimentalFeatures.props" Condition="Exists('$(SolutionDir)\ExperimentalFeatures.props')" />
+  <PropertyGroup Label="Globals">
+    <BundleEntryFile>index.js</BundleEntryFile>
+    <BundleCliCommand>node cli.cjs bundle --config metro.config.js</BundleCliCommand>
+    <CppWinRTOptimized>true</CppWinRTOptimized>
+    <!-- Prevent MSB4006 circular dependency in CppWinRT during parallel builds (https://github.com/microsoft/cppwinrt/issues/950) -->
+    <CppWinRTGenerateWindowsMetadata>true</CppWinRTGenerateWindowsMetadata>
+    <MinimalCoreWin>true</MinimalCoreWin>
+    <ProjectGuid>{419CC93C-A055-4A11-A618-25422FCEF7E0}</ProjectGuid>
+    <ProjectName>BlixtWallet</ProjectName>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>BlixtWallet</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <MinimumVisualStudioVersion>17.0</MinimumVisualStudioVersion>
+    <AppxPackage>false</AppxPackage>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <Import Project="..\BlixtVariant.props" />
+  <PropertyGroup Label="ReactNativeWindowsProps">
+    <ReactNativeWindowsDir Condition="'$(ReactNativeWindowsDir)' == ''">$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildThisFileDirectory), 'node_modules\react-native-windows\package.json'))\node_modules\react-native-windows\</ReactNativeWindowsDir>
+  </PropertyGroup>
+  <Import Project="$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.WindowsSdk.Default.props" />
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|ARM64">
+      <Configuration>Debug</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|ARM64">
+      <Configuration>Release</Configuration>
+      <Platform>ARM64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <CharacterSet>Unicode</CharacterSet>
+    <PlatformToolset>v145</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="ReactNativeWindowsPropertySheets">
+    <Import Project="$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppApp.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <OutDir>$(WindowsDeploymentRoot)\$(Platform)\$(Configuration)\BlixtWallet\</OutDir>
+    <IntDir>$(WindowsDeploymentRoot)\obj\$(MSBuildProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <AppxPackageDir>$(WindowsDeploymentRoot)\BlixtWallet.Package\AppPackages\</AppxPackageDir>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Reuse the import library produced by the referenced TurboLnd project. -->
+    <BlixtLndImportLibPath Condition="'$(LndImportLibPath)' != ''">$(LndImportLibPath)</BlixtLndImportLibPath>
+    <BlixtLndImportLibPath Condition="'$(BlixtLndImportLibPath)' == ''">$(SolutionDir)generated-liblnd\ReactNativeTurboLnd\$(Platform)\$(Configuration)\liblnd.generated.lib</BlixtLndImportLibPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile>
+      <WarningLevel>Level4</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <AdditionalOptions>%(AdditionalOptions) /bigobj</AdditionalOptions>
+      <DisableSpecificWarnings>4453;28204</DisableSpecificWarnings>
+      <AdditionalIncludeDirectories>
+        $(MSBuildThisFileDirectory);
+        $(BlixtVariantDir);
+        $(MSBuildThisFileDirectory)..\..\speedloader-turbomodule;
+        $(MSBuildThisFileDirectory)..\node_modules\react-native-turbo-lnd\cpp\liblnd_windows;
+        $(IntDir)speedloader-codegen;
+        $(MSBuildThisFileDirectory)..\camera\native;
+        $(IntDir)camera-codegen;
+        %(AdditionalIncludeDirectories)
+      </AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <!-- BEGIN Blixt native dependencies. Keep dwmapi.lib for the native title bar when upgrading RNW. -->
+      <AdditionalDependencies>$(BlixtLndImportLibPath);bcrypt.lib;crypt32.lib;comctl32.lib;dwmapi.lib;gdi32.lib;shell32.lib;user32.lib;windowsapp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <!-- END Blixt -->
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <!-- VS 2026 can fail with C1090 writing the large shared compiler PDB.
+           Keep debug symbols in object files; the linker still produces a PDB. -->
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemGroup>
+    <ClInclude Include="BlixtWallet.h" />
+    <ClInclude Include="..\camera\native\BlixtCamera.h" />
+    <ClInclude Include="..\camera\native\CameraQrDecoder.h" />
+    <ClInclude Include="..\..\speedloader-turbomodule\NativeSpeedloader.h" />
+    <ClInclude Include="..\..\speedloader-turbomodule\blixtlog.h" />
+    <ClInclude Include="BlixtTools.h" />
+    <ClInclude Include="BlixtAppPaths.h" />
+    <ClInclude Include="BlixtKeystore.h" />
+    <ClInclude Include="BlixtKeystorePlatform.h" />
+    <ClInclude Include="BlixtToolsPlatform.h" />
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="AutolinkedNativeModules.g.h" />
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="targetver.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="BlixtWallet.cpp" />
+    <ClCompile Include="..\camera\native\BlixtCameraModule.cpp" />
+    <ClCompile Include="..\camera\native\BlixtCameraPreview.cpp" />
+    <ClCompile Include="..\camera\native\quirc\*.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <CompileAs>CompileAsC</CompileAs>
+      <PreprocessorDefinitions>QUIRC_MAX_REGIONS=4096;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="..\..\speedloader-turbomodule\NativeSpeedloader.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="BlixtTools.cpp" />
+    <ClCompile Include="BlixtKeystore.cpp" />
+    <ClCompile Include="LndMobileTools.cpp" />
+    <ClCompile Include="WindowShutdown.cpp" />
+    <ClCompile Include="DeepLinkActivation.cpp" />
+    <ClInclude Include="DeepLinkActivation.h" />
+    <ClInclude Include="WindowShutdown.h" />
+    <ClInclude Include="PersistentWindow.h" />
+    <ClInclude Include="WindowIcons.h" />
+    <ClInclude Include="WindowBackground.h" />
+    <ClInclude Include="LndShutdownState.h" />
+    <ClCompile Include="AutolinkedNativeModules.g.cpp" />
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Create</PrecompiledHeader>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="BlixtWallet.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="BlixtWallet.ico" />
+    <!-- BEGIN Blixt title bar and tray icons. Keep these in sync with BlixtWallet.rc. -->
+    <Image Include="BlixtTitleBar.ico" />
+    <Image Include="BlixtTray.ico" />
+    <!-- END Blixt -->
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\assets\fonts\*.ttf">
+      <Link>Assets\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <DeploymentContent>true</DeploymentContent>
+    </Content>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ReactNativeWindowsTargets">
+    <Import Project="$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppApp.targets" Condition="Exists('$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppApp.targets')" />
+  </ImportGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <Target Name="EnsureReactNativeWindowsTargets" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ErrorText>This project references targets in your node_modules\react-native-windows folder. The missing file is {0}.</ErrorText>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppApp.props')" Text="$([System.String]::Format('$(ErrorText)', '$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppApp.props'))" />
+    <Error Condition="!Exists('$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppApp.targets')" Text="$([System.String]::Format('$(ErrorText)', '$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppApp.targets'))" />
+  </Target>
+  <Target Name="GenerateSpeedloaderSpec" BeforeTargets="ClCompile">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)..\..\scripts\generate-windows-speedloader.mjs&quot; &quot;$(IntDir)speedloader-codegen&quot;" />
+  </Target>
+  <Target Name="GenerateCameraSpec" BeforeTargets="ClCompile">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)..\..\scripts\generate-windows-camera.mjs&quot; &quot;$(IntDir)camera-codegen&quot;" />
+  </Target>
+</Project>

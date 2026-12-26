@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="WindowShutdown.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="DeepLinkActivation.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="PersistentWindow.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="WindowIcons.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="WindowBackground.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\camera\native\BlixtCamera.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\camera\native\CameraQrDecoder.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\..\speedloader-turbomodule\NativeSpeedloader.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\..\speedloader-turbomodule\blixtlog.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="LndShutdownState.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="BlixtAppPaths.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="BlixtKeystore.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="BlixtKeystorePlatform.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="BlixtTools.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="BlixtToolsPlatform.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="targetver.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="resource.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="BlixtWallet.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="AutolinkedNativeModules.g.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="pch.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="BlixtKeystore.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="LndMobileTools.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="WindowShutdown.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="DeepLinkActivation.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\camera\native\BlixtCameraModule.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\camera\native\BlixtCameraPreview.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\camera\native\quirc\*.c"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\..\speedloader-turbomodule\NativeSpeedloader.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="BlixtTools.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="BlixtWallet.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="AutolinkedNativeModules.g.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="pch.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="BlixtWallet.rc">
+      <Filter>Resource Files</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="BlixtTitleBar.ico">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="BlixtTray.ico">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="BlixtWallet.ico">
+      <Filter>Resource Files</Filter>
+    </Image>
+  </ItemGroup>
+</Project>

@@ -356,7 +356,7 @@ export default defineConfig(({ command, mode }) => {
           replacement: resolvePath("src/shims/web/react-native-dialogs.js"),
         },
         {
-          find: "react-native-fs",
+          find: "@dr.pogodin/react-native-fs",
           replacement: resolvePath("src/shims/web/react-native-fs.js"),
         },
         {

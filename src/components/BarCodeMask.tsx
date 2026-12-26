@@ -119,6 +119,7 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
+    ...StyleSheet.absoluteFill,
   },
   finder: {
     alignItems: "center",

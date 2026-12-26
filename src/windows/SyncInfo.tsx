@@ -180,7 +180,7 @@ export default function SyncInfo({}: ISyncInfoProps) {
             )}
             {showLndLog && (
               <View style={{ marginTop: 10 }}>
-                <LogBox text={log.current} style={{ maxHeight: 170 }} />
+                <LogBox text={log.current} scrollLock={true} style={{ maxHeight: 170 }} />
                 <View style={{ marginTop: 10, flexDirection: "row" }}>
                   <Button small onPress={() => onPressCopy(log.current)}>
                     <Text>{t("lndLog.copy")}</Text>

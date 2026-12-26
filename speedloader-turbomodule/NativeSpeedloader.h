@@ -1,6 +1,7 @@
 #pragma once
 
 #include <BlixtTurboModulesJSI.h>
+#include <react/bridging/Promise.h>
 
 #include <memory>
 #include <string>

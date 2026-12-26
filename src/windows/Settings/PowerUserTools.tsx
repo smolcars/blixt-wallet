@@ -23,7 +23,7 @@ import { Alert } from "../../utils/alert";
 import { restartApp, showRestartNeededAlert } from "../../utils/restart-app";
 import Clipboard from "@react-native-clipboard/clipboard";
 import { pick } from "@react-native-documents/picker";
-import { readFile } from "react-native-fs";
+import { readFile } from "@dr.pogodin/react-native-fs";
 import { useTranslation } from "react-i18next";
 import { setBrickDeviceAndExportChannelDb } from "../../storage/app";
 import {
@@ -48,6 +48,12 @@ import { XImportMissionControlRequestSchema } from "react-native-turbo-lnd/proto
 import { FlatList, ScrollView, View } from "react-native";
 import { blixtTheme } from "../../native-base-theme/variables/commonColor";
 import Input from "../../components/Input";
+import {
+  canOpenAppDataDirectory,
+  getAppDataPath,
+  hasAppDataDirectory,
+  openAppDataDirectory,
+} from "../../utils/app-data-directory";
 
 interface IPowerUserToolsProps {
   navigation: NavigationProp<any>;
@@ -477,12 +483,16 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
       title: t("debug.resetMissionControl.title"),
       onPress: onPressResetMissionControl,
     },
-    {
-      type: "item",
-      icon: { type: "MaterialCommunityIcons", name: "file-export" },
-      title: "Restore SCB channel backup file",
-      onPress: onPressRestoreChannelBackup,
-    },
+    ...(PLATFORM !== "windows"
+      ? [
+          {
+            type: "item",
+            icon: { type: "MaterialCommunityIcons", name: "file-export" },
+            title: "Restore SCB channel backup file",
+            onPress: onPressRestoreChannelBackup,
+          },
+        ]
+      : []),
     {
       type: "item",
       icon: { type: "FontAwesome", name: "stop" },
@@ -503,6 +513,37 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
         void restartApp();
       },
     },
+
+    ...(hasAppDataDirectory ? [
+      { type: "header", title: t("powerUserTools.dataDirectory.title") },
+      ...(canOpenAppDataDirectory ? [{
+        type: "item",
+        icon: { type: "MaterialIcons", name: "folder-open" },
+        title: t("powerUserTools.dataDirectory.open"),
+        onPress: async () => {
+          try {
+            await openAppDataDirectory();
+          } catch (error) {
+            console.error(error);
+            toast(t("powerUserTools.dataDirectory.openError"), undefined, "danger");
+          }
+        },
+      }] : []),
+      {
+        type: "item",
+        icon: { type: "AntDesign", name: "copy1" },
+        title: t("powerUserTools.dataDirectory.copy"),
+        onPress: async () => {
+          try {
+            Clipboard.setString(await getAppDataPath());
+            toast(t("powerUserTools.dataDirectory.copied"));
+          } catch (error) {
+            console.error(error);
+            toast(t("powerUserTools.dataDirectory.copyError"), undefined, "danger");
+          }
+        },
+      },
+    ] : []),
 
     // Logs section
     { type: "header", title: "Logs" },
@@ -783,7 +824,14 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
       return <Text style={styles.itemHeader}>{item.title}</Text>;
     }
     return (
-      <ListItem style={styles.listItem} icon onPress={item.onPress} onLongPress={item.onLongPress}>
+      <ListItem
+        style={styles.listItem}
+        icon
+        // Keep nested row contents opaque while Windows shows the press underlay.
+        activeOpacity={PLATFORM === "windows" ? 1 : undefined}
+        onPress={item.onPress}
+        onLongPress={item.onLongPress}
+      >
         <Left>
           <Icon style={styles.icon} type={item.icon?.type} name={item.icon?.name} />
         </Left>

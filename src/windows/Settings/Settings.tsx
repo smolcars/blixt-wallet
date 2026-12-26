@@ -38,7 +38,6 @@ import {
   FeeServerRequiresHttpsError,
 } from "../../utils/onchain-fees";
 import Clipboard from "@react-native-clipboard/clipboard";
-import DialogAndroid from "react-native-dialogs";
 import { pick } from "@react-native-documents/picker";
 import NativeBlixtTools from "../../turbomodules/NativeBlixtTools";
 import { IFiatRates } from "../../state/Fiat";
@@ -46,7 +45,7 @@ import { LoginMethods } from "../../state/Security";
 import { MapStyle } from "../../utils/google-maps";
 import TorSvg from "./TorSvg";
 import { fromUnixTime } from "date-fns";
-import { readFile } from "react-native-fs";
+import { readFile } from "@dr.pogodin/react-native-fs";
 import { useTranslation } from "react-i18next";
 import { verifyChanBackup } from "react-native-turbo-lnd";
 import { NavigationProp } from "@react-navigation/native";
@@ -56,6 +55,7 @@ import { blixtTheme } from "../../native-base-theme/variables/commonColor";
 import Input from "../../components/Input";
 import ReactNativePermissions from "react-native-permissions";
 import notifee, { AuthorizationStatus } from "@notifee/react-native";
+import DialogAndroid from "../../utils/dialog-android";
 import { restartAppOrNotify, showRestartNeededAlert } from "../../utils/restart-app";
 
 interface ISettingsProps {
@@ -737,7 +737,6 @@ ${t("LN.inbound.dialog.msg3")}`;
   };
 
   // Neutrino peers
-  const neutrinoPeers = useStoreState((store) => store.settings.neutrinoPeers);
   const changeNeutrinoPeers = useStoreActions((store) => store.settings.changeNeutrinoPeers);
   const writeConfig = useStoreActions((store) => store.writeConfig);
   const restartNeeded = () => {
@@ -775,42 +774,8 @@ ${t("LN.inbound.dialog.msg3")}`;
     );
   };
 
-  const onSetBitcoinNodePress = async () => {
-    Alert.prompt(
-      t("bitcoinNetwork.node.setDialog.title"),
-      t("bitcoinNetwork.node.setDialog.info") +
-        "\n\n" +
-        t("bitcoinNetwork.node.setDialog.leaveBlankToSearch") +
-        "\n\n" +
-        t("bitcoinNetwork.node.setDialog.longPressToReset", { defaultNode: DEFAULT_NEUTRINO_NODE }),
-      [
-        {
-          text: t("buttons.cancel", { ns: namespaces.common }),
-          style: "cancel",
-          onPress: () => {},
-        },
-        {
-          text: t("bitcoinNetwork.node.setDialog.title"),
-          onPress: async (text) => {
-            if (text === neutrinoPeers.join(",")) {
-              return;
-            }
-
-            if (text) {
-              const neutrinoPeers = text.split(",").map((n) => n.trim().replaceAll('"', ""));
-              await changeNeutrinoPeers(neutrinoPeers);
-            } else {
-              await changeNeutrinoPeers([]);
-            }
-            await writeConfig();
-
-            restartNeeded();
-          },
-        },
-      ],
-      "plain-text",
-      neutrinoPeers.join(",") ?? "",
-    );
+  const onSetBitcoinNodePress = () => {
+    navigation.navigate("BitcoinNodes");
   };
   const onSetBitcoinNodeLongPress = async () => {
     Alert.alert(
@@ -2017,7 +1982,7 @@ ${t("experimental.tor.disabled.msg2")}`;
             },
           ]
         : []),
-      ...(["android", "macos"].includes(PLATFORM)
+      ...(["android", "macos", "windows"].includes(PLATFORM)
         ? [
             {
               type: "item",
@@ -2027,7 +1992,7 @@ ${t("experimental.tor.disabled.msg2")}`;
                 ? t("debug.persistentServices.subtitleMacos", {
                     defaultValue: "Keep the node running when you close the window. Use Quit Blixt to exit.",
                   })
-                : t("debug.persistentServices.subtitle"),
+                : t(PLATFORM === "windows" ? "debug.persistentServices.subtitleWindows" : "debug.persistentServices.subtitle"),
               checkBox: true,
               checked: persistentServicesEnabled,
               onPress: changePersistentServicesEnabledPress,
@@ -2217,7 +2182,14 @@ ${t("experimental.tor.disabled.msg2")}`;
       return <Text style={styles.itemHeader}>{item.title}</Text>;
     }
     return (
-      <ListItem style={styles.listItem} icon onPress={item.onPress} onLongPress={item.onLongPress}>
+      <ListItem
+        style={styles.listItem}
+        icon
+        // Keep nested row contents opaque while Windows shows the press underlay.
+        activeOpacity={PLATFORM === "windows" ? 1 : undefined}
+        onPress={item.onPress}
+        onLongPress={item.onLongPress}
+      >
         <Left>
           {item.icon?.type === "torsvg" ? (
             <TorSvg />

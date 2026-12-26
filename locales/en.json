@@ -1,5 +1,20 @@
 {
   "common": {
+    "camera": {
+      "permissionDenied": "Allow camera access and desktop app access in Windows Settings → Privacy & security → Camera, then retry.",
+      "noDevice": "No camera found. Connect a camera and retry, or paste an invoice.",
+      "openFailed": "Could not open the camera.",
+      "listFailed": "Could not list cameras.",
+      "choose": "Choose camera",
+      "cancel": "Cancel",
+      "openSettings": "Open Windows Settings",
+      "retry": "Retry camera"
+    },
+    "windowShutdown": {
+      "stopping": "Shutting down LND…",
+      "waiting": "Still waiting for LND to shut down…",
+      "failed": "Could not stop LND. Close again to retry."
+    },
     "generic": {
       "lightningAddress": "Lightning Address",
       "lightningBox": "Lightning Box",
@@ -774,6 +789,18 @@
       "node": {
         "title": "Bitcoin Node",
         "subtitle": "Set Bitcoin node (BIP157) to connect to",
+        "editor": {
+          "title": "Set Bitcoin nodes",
+          "automatic": "Remove all entries to let Blixt Wallet find a node automatically.",
+          "placeholder": "Hostname or IP address, optionally with a port",
+          "entry": "Bitcoin node {{number}}",
+          "removeEntry": "Remove Bitcoin node {{number}}",
+          "add": "Add node",
+          "remove": "Remove",
+          "save": "Save",
+          "invalid": "Enter a hostname or IP address, optionally with a port, without a URL prefix or spaces.",
+          "saveFailed": "Could not save the node configuration. Please try again."
+        },
         "setDialog": {
           "title": "Set Node",
           "info": "Set a BIP157-supporting Bitcoin node to establish a connection to.",
@@ -1099,12 +1126,21 @@
       "persistentServices": {
         "title": "Persistent Mode",
         "subtitle": "The app stays active in the background",
-        "subtitleMacos": "Keep the node running when you close the window. Use Quit Blixt to exit."
+        "subtitleMacos": "Keep the node running when you close the window. Use Quit Blixt to exit.",
+        "subtitleWindows": "Keep the node running when you close the window. Use Quit Blixt Wallet in the tray menu to exit."
       }
     },
     "powerUserTools": {
       "title": "Power user tools",
-      "subtitle": "Debug and advanced tools for power users"
+      "subtitle": "Debug and advanced tools for power users",
+      "dataDirectory": {
+        "title": "App data",
+        "open": "Open Blixt data folder",
+        "copy": "Copy Blixt data path",
+        "copied": "Blixt data path copied",
+        "openError": "Could not open Blixt data folder",
+        "copyError": "Could not copy Blixt data path"
+      }
     }
   },
   "settings.about": {
