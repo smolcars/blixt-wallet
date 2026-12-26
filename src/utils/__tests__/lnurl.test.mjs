@@ -19,6 +19,12 @@ test("uses http only for local/private hosts on regtest", () => {
     "[::1]?x=1",
     "[::1]:18081",
     "[::1]:18081/path",
+    "[0::1]:18081/path",
+    "[::0:1]:18081/path",
+    "[0:0:0:0:0:0:0:1]:18081/path",
+    "[0000:0000:0000:0000:0000:0000:0000:0001]",
+    "[::ffff:127.0.0.1]:18081/path",
+    "[::ffff:192.168.1.50]:18081",
   ]) {
     assert.equal(getLnurlProtocol(target, "regtest"), "http", `expected http for ${target}`);
     assert.equal(
@@ -39,17 +45,27 @@ test("uses http only for local/private hosts on regtest", () => {
   }
 });
 
-test("keeps https for public domains, malformed authorities, and userinfo-spoofed hosts", () => {
+test("keeps https for public domains, malformed authorities, octal IPv4, and userinfo-spoofed hosts", () => {
   for (const target of [
     "blixtwallet.com",
     "blixtwallet.com/.well-known/lnurlp/alice",
     "1.1.1.1:18081",
     "172.32.0.1:18081",
+    "010.10.10.10",
+    "010.10.10.10:18081/path",
+    "127.00.0.1",
     "example.org",
     "example.org?x=1",
     "localhost:80@example.org/path",
     "[::1]:80@example.org/path",
     "user@127.0.0.1:18081/path",
+    "[localhost]",
+    "[localhost]:18081",
+    "[127.0.0.1]",
+    "[::ffff:8.8.8.8]:18081",
+    "[2001:db8::1]:18081",
+    "[::]:18081",
+    "[::1::1]",
     "[::1]:99999/path",
     "127.0.0.1:notaport/path",
     "[::1/path",
@@ -76,6 +92,7 @@ test("does not depend on global URL (React Native URL misparses IPv6 hosts)", ()
       password = "";
     };
     assert.equal(getLnurlProtocol("[::1]:18081/path", "regtest"), "http");
+    assert.equal(getLnurlProtocol("[0:0:0:0:0:0:0:1]:18081/path", "regtest"), "http");
     assert.equal(getLnurlProtocol("localhost?x=1", "regtest"), "http");
     assert.equal(getLnurlProtocol("localhost:80@example.org/path", "regtest"), "https");
     assert.equal(getLightningBoxDomain("http://[::1]:18081"), "[::1]:18081");
@@ -89,6 +106,8 @@ test("extracts host for Lightning Box registration domain display", () => {
   assert.equal(getLightningBoxDomain("http://127.0.0.1:18081"), "127.0.0.1:18081");
   assert.equal(getLightningBoxDomain("http://192.168.1.50:18081"), "192.168.1.50:18081");
   assert.equal(getLightningBoxDomain("http://[::1]:18081/prefix"), "[::1]:18081");
+  assert.equal(getLightningBoxDomain("http://[::ffff:127.0.0.1]:18081"), "[::ffff:127.0.0.1]:18081");
+  assert.equal(getLightningBoxDomain("http://[localhost]"), "");
   assert.equal(getLightningBoxDomain("http://user@127.0.0.1:18081"), "");
   assert.equal(getLightningBoxDomain(""), "");
 });
