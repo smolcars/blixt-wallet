@@ -102,7 +102,9 @@
       </AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>$(BlixtLndImportLibPath);bcrypt.lib;crypt32.lib;comctl32.lib;gdi32.lib;shell32.lib;user32.lib;windowsapp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <!-- BEGIN Blixt native dependencies. Keep dwmapi.lib for the native title bar when upgrading RNW. -->
+      <AdditionalDependencies>$(BlixtLndImportLibPath);bcrypt.lib;crypt32.lib;comctl32.lib;dwmapi.lib;gdi32.lib;shell32.lib;user32.lib;windowsapp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <!-- END Blixt -->
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
@@ -155,6 +157,8 @@
     <ClCompile Include="WindowShutdown.cpp" />
     <ClInclude Include="WindowShutdown.h" />
     <ClInclude Include="PersistentWindow.h" />
+    <ClInclude Include="WindowIcons.h" />
+    <ClInclude Include="WindowBackground.h" />
     <ClInclude Include="LndShutdownState.h" />
     <ClCompile Include="AutolinkedNativeModules.g.cpp" />
     <ClCompile Include="pch.cpp">
@@ -171,7 +175,10 @@
   </ItemGroup>
   <ItemGroup>
     <Image Include="BlixtWallet.ico" />
-    <Image Include="small.ico" />
+    <!-- BEGIN Blixt title bar and tray icons. Keep these in sync with BlixtWallet.rc. -->
+    <Image Include="BlixtTitleBar.ico" />
+    <Image Include="BlixtTray.ico" />
+    <!-- END Blixt -->
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\..\assets\fonts\*.ttf">

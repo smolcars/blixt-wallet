@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Card, CardItem, Text } from "native-base";
 import { Button } from "../../components/Button";
 import { AlertButton, StyleSheet, View } from "react-native";
@@ -8,6 +8,7 @@ import { RouteProp } from "@react-navigation/native";
 import Input from "../../components/Input";
 import BlurModal from "../../components/BlurModal";
 import style2 from "../LNURL/PayRequest/style";
+import { helperWindowKeyboard } from "./keyboard";
 
 export interface IPromptNavigationProps {
   title: string;
@@ -30,13 +31,18 @@ export interface IPromptProps {
 export default function Prompt({ navigation, route }: IPromptProps) {
   const { title, message, onOk, onCancel, defaultValue } = route.params;
   const [inputText, setInputText] = useState(defaultValue ?? "");
+  const closing = useRef(false);
 
   function onPressOk() {
+    if (closing.current) return;
+    closing.current = true;
     navigation.pop();
     setTimeout(() => onOk(inputText), 0);
   }
 
   function onPressCancel() {
+    if (closing.current) return;
+    closing.current = true;
     navigation.pop();
     setTimeout(() => onCancel(), 0);
   }
@@ -45,7 +51,7 @@ export default function Prompt({ navigation, route }: IPromptProps) {
     <BlurModal goBackByClickingOutside={false}>
       <Card>
         <CardItem>
-          <View style={style.container}>
+          <View style={style.container} {...helperWindowKeyboard(onPressOk, onPressCancel)}>
             <Text style={style.title}>{title}</Text>
             <Text style={style.message}>{message}</Text>
             <View style={style.inputContainer}>
@@ -53,9 +59,13 @@ export default function Prompt({ navigation, route }: IPromptProps) {
                 style={style2.input}
                 value={inputText}
                 onChangeText={setInputText}
+                returnKeyType="done"
+                onSubmitEditing={onPressOk}
                 onKeyPress={(event) => {
                   if (["Enter", "\u2028"].includes(event.nativeEvent.key)) {
                     onPressOk();
+                  } else if (event.nativeEvent.key === "Escape") {
+                    onPressCancel();
                   }
                 }}
                 autoFocus

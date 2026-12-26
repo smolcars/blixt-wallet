@@ -18,7 +18,12 @@ function variant(chain = "mainnet", flavor = "normal", configuration = "Debug") 
     configuration,
     identity,
     appId: "com.blixtwallet.windows." + suffix,
-    title: "Blixt Wallet (" + [chain, flavor, configuration].join(" / ") + ")",
+    title: [
+      "Blixt Wallet",
+      chain === "mainnet" ? "" : chain === "testnet" ? "Testnet" : "Regtest",
+      configuration === "Debug" ? "Debug" : "",
+      flavor === "fakelnd" ? "Fakelnd" : "",
+    ].filter(Boolean).join(" "),
   };
 }
 function generate(chain, flavor, configuration, output) {

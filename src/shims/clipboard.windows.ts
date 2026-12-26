@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Clipboard as NativeClipboard } from "react-native";
+import BlixtTools from "../turbomodules/NativeBlixtTools";
 
 type ClipboardListener = (content: string) => void;
 
@@ -7,14 +8,17 @@ const listeners = new Set<ClipboardListener>();
 
 const Clipboard = {
   async getString() {
-    return await NativeClipboard.getString();
+    if (!BlixtTools.getClipboardString) {
+      throw new Error("Rebuild the Windows app to enable safe clipboard reads.");
+    }
+    return await BlixtTools.getClipboardString();
   },
   setString(content: string) {
     NativeClipboard.setString(content);
     listeners.forEach((listener) => listener(content));
   },
   async hasString() {
-    return (await NativeClipboard.getString()).length > 0;
+    return (await Clipboard.getString()).length > 0;
   },
   addListener(listener: ClipboardListener) {
     listeners.add(listener);

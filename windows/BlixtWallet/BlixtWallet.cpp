@@ -1,43 +1,44 @@
 // BlixtWallet.cpp : Defines the entry point for the application.
 //
+// When upgrading RNW, compare the Blixt sections with templates/cpp-app/windows/MyApp/MyApp.cpp.
 
 #include "pch.h"
+// Blixt build variant
 #include "BlixtBuildConfig.g.h"
 #include "BlixtWallet.h"
+// BEGIN Blixt window integration
+#include "WindowIcons.h"
+#include "WindowBackground.h"
 #include "WindowShutdown.h"
+// END Blixt
 
 #include "AutolinkedNativeModules.g.h"
 
 #include "NativeModules.h"
+// BEGIN Blixt native modules, DWM title bar and packaged fonts
 #include "NativeSpeedloader.h"
 #include "BlixtCamera.h"
 #include <TurboModuleProvider.h>
-#include <winrt/Windows.UI.h>
+#include <dwmapi.h>
 
 #include <string>
 
 namespace {
-void StyleTitleBar(winrt::Microsoft::UI::Windowing::AppWindow const &window) {
-  if (!winrt::Microsoft::UI::Windowing::AppWindowTitleBar::IsCustomizationSupported()) {
+void StyleTitleBar(HWND window) noexcept {
+  HIGHCONTRASTW contrast{sizeof(contrast)};
+  if (SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0) &&
+      (contrast.dwFlags & HCF_HIGHCONTRASTON)) {
     return;
   }
-  const auto bar = window.TitleBar();
-  // Match blixtTheme.dark while keeping the system caption controls and drag area.
-  const winrt::Windows::UI::Color background{255, 21, 19, 20};
-  const winrt::Windows::UI::Color foreground{255, 230, 230, 230};
-  const winrt::Windows::UI::Color inactive{255, 160, 160, 160};
-  bar.BackgroundColor(background);
-  bar.ForegroundColor(foreground);
-  bar.ButtonBackgroundColor(background);
-  bar.ButtonForegroundColor(foreground);
-  bar.ButtonHoverBackgroundColor(winrt::Windows::UI::Color{255, 55, 53, 54});
-  bar.ButtonHoverForegroundColor(foreground);
-  bar.ButtonPressedBackgroundColor(winrt::Windows::UI::Color{255, 75, 73, 74});
-  bar.ButtonPressedForegroundColor(foreground);
-  bar.InactiveBackgroundColor(background);
-  bar.InactiveForegroundColor(inactive);
-  bar.ButtonInactiveBackgroundColor(background);
-  bar.ButtonInactiveForegroundColor(inactive);
+
+  // AppWindowTitleBar color setters replace the native DPI-scaled caption buttons.
+  const BOOL dark = TRUE;
+  const COLORREF background = RGB(21, 19, 20);
+  const COLORREF foreground = RGB(230, 230, 230);
+  DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
+  if (SUCCEEDED(DwmSetWindowAttribute(window, DWMWA_CAPTION_COLOR, &background, sizeof(background)))) {
+    DwmSetWindowAttribute(window, DWMWA_TEXT_COLOR, &foreground, sizeof(foreground));
+  }
 }
 
 void RegisterPackagedFonts(const wchar_t *appDirectory) {
@@ -61,6 +62,7 @@ void RegisterPackagedFonts(const wchar_t *appDirectory) {
   FindClose(findHandle);
 }
 } // namespace
+// END Blixt
 
 // A PackageProvider containing any turbo modules you define within this app project
 struct CompReactPackageProvider
@@ -68,14 +70,16 @@ struct CompReactPackageProvider
  public: // IReactPackageProvider
   void CreatePackage(winrt::Microsoft::ReactNative::IReactPackageBuilder const &packageBuilder) noexcept {
     AddAttributedModules(packageBuilder, true);
+    // BEGIN Blixt camera and Speedloader registration
     Blixt::RegisterCameraPreview(packageBuilder);
     winrt::Microsoft::ReactNative::AddTurboModuleProvider<facebook::react::NativeSpeedloaderModule>(
         packageBuilder, L"NativeSpeedloader");
+    // END Blixt
   }
 };
 
 // The entry point of the Win32 application
-_Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, PSTR /* commandLine */, int showCmd) {
+_Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE, HINSTANCE, PSTR /* commandLine */, int showCmd) {
   // Initialize WinRT
   winrt::init_apartment(winrt::apartment_type::single_threaded);
 
@@ -87,14 +91,17 @@ _Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, PSTR 
   GetModuleFileNameW(NULL, appDirectory, MAX_PATH);
   PathCchRemoveFileSpec(appDirectory, MAX_PATH);
 
+  // BEGIN Blixt font registration
   // Fabric resolves fontFamily through DirectWrite's process font collection.
   RegisterPackagedFonts(appDirectory);
+  // END Blixt
 
   // Create a ReactNativeWin32App with the ReactNativeAppBuilder
   auto reactNativeWin32App{winrt::Microsoft::ReactNative::ReactNativeAppBuilder().Build()};
 
   // Configure the initial InstanceSettings for the app's ReactNativeHost
   auto settings{reactNativeWin32App.ReactNativeHost().InstanceSettings()};
+  // Blixt HTTP user agent
   winrt::Microsoft::ReactNative::HttpSettings::SetDefaultUserAgent(settings, L"BlixtWallet/0.9.0");
   // Register any autolinked native modules
   RegisterAutolinkedNativeModulePackages(settings.PackageProviders());
@@ -134,10 +141,16 @@ _Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, PSTR 
 
   // Get the AppWindow so we can configure its initial title and size
   auto appWindow{reactNativeWin32App.AppWindow()};
+  // BEGIN Blixt window setup (replaces the RNW template's title and size)
+  const auto hwnd = winrt::Microsoft::UI::GetWindowFromWindowId(appWindow.Id());
+  Blixt::WindowBackground background{hwnd};
   appWindow.Title(winrt::to_hstring(Blixt::BuildConfig::title));
-  StyleTitleBar(appWindow);
+  StyleTitleBar(hwnd);
   appWindow.Resize({1280, 1000});
+  // Keep the DPI-aware icons alive through the event loop in Start().
+  Blixt::WindowIcons icons{hwnd};
   Blixt::ConfigureWindowShutdown(appWindow);
+  // END Blixt
 
   // Get the ReactViewOptions so we can set the initial RN component to load
   auto viewOptions{reactNativeWin32App.ReactViewOptions()};

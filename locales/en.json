@@ -789,6 +789,18 @@
       "node": {
         "title": "Bitcoin Node",
         "subtitle": "Set Bitcoin node (BIP157) to connect to",
+        "editor": {
+          "title": "Set Bitcoin nodes",
+          "automatic": "Remove all entries to let Blixt Wallet find a node automatically.",
+          "placeholder": "Hostname or IP address, optionally with a port",
+          "entry": "Bitcoin node {{number}}",
+          "removeEntry": "Remove Bitcoin node {{number}}",
+          "add": "Add node",
+          "remove": "Remove",
+          "save": "Save",
+          "invalid": "Enter a hostname or IP address, optionally with a port, without a URL prefix or spaces.",
+          "saveFailed": "Could not save the node configuration. Please try again."
+        },
         "setDialog": {
           "title": "Set Node",
           "info": "Set a BIP157-supporting Bitcoin node to establish a connection to.",
@@ -1120,7 +1132,15 @@
     },
     "powerUserTools": {
       "title": "Power user tools",
-      "subtitle": "Debug and advanced tools for power users"
+      "subtitle": "Debug and advanced tools for power users",
+      "dataDirectory": {
+        "title": "App data",
+        "open": "Open Blixt data folder",
+        "copy": "Copy Blixt data path",
+        "copied": "Blixt data path copied",
+        "openError": "Could not open Blixt data folder",
+        "copyError": "Could not copy Blixt data path"
+      }
     }
   },
   "settings.about": {

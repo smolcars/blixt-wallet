@@ -56,6 +56,12 @@ const config = {
   resolver: {
     nodeModulesPaths: [path.join(__dirname, "node_modules")],
     resolveRequest: (context, moduleName, platform) => {
+      if (platform === "windows" && moduleName === "@notifee/react-native") {
+        return {
+          type: "sourceFile",
+          filePath: path.join(repoRoot, "src/shims/notifee-react-native.js"),
+        };
+      }
       if (platform === "windows" && moduleName === "react-native-turbo-lnd") {
         return { type: "sourceFile", filePath: path.join(repoRoot, "src/shims/react-native-turbo-lnd.windows.js") };
       }

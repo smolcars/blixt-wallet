@@ -4,6 +4,7 @@
 
 #define IDI_ICON1 1008
 #define IDI_TRAY 1009
+#define IDI_TITLEBAR 1010
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED

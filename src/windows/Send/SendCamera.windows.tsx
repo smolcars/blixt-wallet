@@ -71,9 +71,12 @@ export default function SendCamera({ navigation }: Props) {
       if (!focusedRef.current) return;
       const result = await evaluateLightningCode(value, errorPrefix);
       if (!focusedRef.current) return;
-      switch (result) {
+      switch (result?.type) {
         case "BOLT11":
-          (navigation as any).replace("Send", { screen: "SendConfirmation" });
+          (navigation as any).replace("Send", {
+            screen: "SendConfirmation",
+            params: { payment: result.payment },
+          });
           break;
         case "LNURLAuthRequest":
           gotoLnurl("AuthRequest");

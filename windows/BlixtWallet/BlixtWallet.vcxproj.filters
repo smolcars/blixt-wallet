@@ -17,6 +17,8 @@
   <ItemGroup>
     <ClInclude Include="WindowShutdown.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="PersistentWindow.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="WindowIcons.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="WindowBackground.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\camera\native\BlixtCamera.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\camera\native\CameraQrDecoder.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\..\speedloader-turbomodule\NativeSpeedloader.h"><Filter>Header Files</Filter></ClInclude>
@@ -74,7 +76,10 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="small.ico">
+    <Image Include="BlixtTitleBar.ico">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="BlixtTray.ico">
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="BlixtWallet.ico">

@@ -59,6 +59,21 @@ mainnet/normal Release package keeps the original `BlixtWallet` identity. Other
 variants, including mainnet Debug, install separately and start with empty data.
 Existing wallet data is neither moved nor deleted.
 
+Power user tools provides **Open Blixt data folder** (Explorer on Windows, Finder
+on macOS) and **Copy Blixt data path**. Both use the current variant's app-data
+directory. Android, iOS and Electrobun offer the copy action; the browser demo
+has no filesystem directory and shows neither action.
+
+### Display names
+
+Window titles and package display names follow the other platforms: `Blixt Wallet`,
+then `Testnet` or `Regtest` when applicable, then `Debug` for Debug builds, then
+`Fakelnd` for fakeLND builds. Mainnet/normal/Release is simply `Blixt Wallet`;
+examples include `Blixt Wallet Debug Fakelnd` and `Blixt Wallet Testnet Debug`.
+These display labels do not affect package identities, app IDs or storage paths.
+
+CLI deployment-patch upstream work is also deferred; see [upstream fixes](../UPSTREAM_FIXES.md#react-native-windows-cli-deployment-paths).
+
 ## Shared compatibility code
 
 Metro aliases keyboard controller, permissions, geolocation, maps, document
@@ -77,6 +92,17 @@ native implementation remain under `windows/camera`.
 `NativeBlixtTools.setPersistentModeEnabled` is shared with macOS; its native
 implementation controls each platform's tray/menu-bar lifecycle. Windows and
 macOS keep their existing native shutdown integrations.
+
+## App icons
+
+The title bar uses its own `BlixtTitleBar.ico` frames, selected by Windows'
+small-icon metrics at startup and on monitor DPI changes. The large window
+icon and executable use `BlixtWallet.ico`, the notification area uses
+`BlixtTray.ico`, and the MSIX package has its own PNGs. All use the same
+macOS Blixt artwork. Regenerate the checked-in ICO and package PNG assets with
+`node scripts/generate-windows-tray-icon.mjs` (requires ImageMagick's `magick`
+on PATH). Normal builds do not require ImageMagick. Rebuild and reinstall the
+Windows package after changing icons; all chains/flavors share the artwork.
 
 ## Verification
 

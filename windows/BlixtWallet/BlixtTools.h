@@ -61,6 +61,10 @@ struct BlixtTools {
   void getFilesDir(React::ReactPromise<std::string> promise) noexcept;
   REACT_METHOD(getAppFolderPath)
   void getAppFolderPath(React::ReactPromise<std::string> promise) noexcept;
+  REACT_METHOD(openAppFolder)
+  void openAppFolder(React::ReactPromise<bool> promise) noexcept;
+  REACT_METHOD(getClipboardString)
+  void getClipboardString(React::ReactPromise<std::string> promise) noexcept;
 
   REACT_METHOD(DEBUG_deleteSpeedloaderLastrunFile)
   void DEBUG_deleteSpeedloaderLastrunFile(React::ReactPromise<bool> promise) noexcept;

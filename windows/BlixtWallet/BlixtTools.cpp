@@ -6,10 +6,33 @@
 
 #include <iomanip>
 #include <sstream>
+#include <shellapi.h>
+#include <winrt/Windows.ApplicationModel.DataTransfer.h>
 
 namespace Blixt {
 namespace fs = std::filesystem;
 namespace {
+// RNW's built-in Clipboard calls GetTextAsync even for non-text content, and
+// lets that synchronous WinRT exception escape its UI dispatcher callback.
+// Keep the promise by value in the coroutine (not in a coroutine lambda).
+winrt::fire_and_forget ReadClipboardString(React::ReactPromise<std::string> promise) {
+  try {
+    namespace Transfer = winrt::Windows::ApplicationModel::DataTransfer;
+    auto content = Transfer::Clipboard::GetContent();
+    if (!content.Contains(Transfer::StandardDataFormats::Text())) {
+      promise.Resolve("");
+      co_return;
+    }
+    promise.Resolve(winrt::to_string(co_await content.GetTextAsync()));
+  } catch (winrt::hresult_error const &error) {
+    promise.Reject(React::ReactError{"E_CLIPBOARD_READ", winrt::to_string(error.message())});
+  } catch (std::exception const &error) {
+    promise.Reject(React::ReactError{"E_CLIPBOARD_READ", error.what()});
+  } catch (...) {
+    promise.Reject(React::ReactError{"E_CLIPBOARD_READ", "Could not read clipboard text"});
+  }
+}
+
 template <class T, class F>
 void Resolve(React::ReactPromise<T> const &promise, F &&operation) noexcept {
   try {
@@ -35,6 +58,10 @@ std::string DirectoryString(fs::path const &path) {
 
 void BlixtTools::Initialize(React::ReactContext const &context) noexcept {
   m_context = context;
+}
+
+void BlixtTools::getClipboardString(React::ReactPromise<std::string> promise) noexcept {
+  m_context.UIDispatcher().Post([promise] { ReadClipboardString(promise); });
 }
 
 void BlixtTools::setPersistentModeEnabled(bool enabled) noexcept {
@@ -178,6 +205,20 @@ void BlixtTools::getAppFolderPath(React::ReactPromise<std::string> promise) noex
     std::lock_guard lock(m_filesMutex);
     EnsureDirectories();
     return DirectoryString(m_root);
+  });
+}
+
+void BlixtTools::openAppFolder(React::ReactPromise<bool> promise) noexcept {
+  m_context.UIDispatcher().Post([promise] {
+    Resolve(promise, [] {
+      const auto folder = Platform::GetAppDirectories().files;
+      fs::create_directories(folder);
+      // Pass the directory directly to the shell, without constructing a command.
+      const auto result = reinterpret_cast<INT_PTR>(
+          ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+      if (result <= 32) throw std::runtime_error("Unable to open Blixt data folder");
+      return true;
+    });
   });
 }
 

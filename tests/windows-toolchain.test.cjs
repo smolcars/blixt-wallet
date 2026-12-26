@@ -25,6 +25,7 @@ test("Windows reuses shared fallbacks and excludes other installed runtimes", ()
   assert(!blocked("windows/camera/src/BlixtCameraPreviewNativeComponent.ts"));
   assert(blocked("windows/BlixtWallet/x64/Debug/generated.js"));
   for (const [name, file] of Object.entries({
+    "@notifee/react-native": "notifee-react-native.js",
     "react-native-keyboard-controller": "react-native-keyboard-controller.js",
     "react-native-permissions": "react-native-permissions.js",
     "react-native-nitro-tor": "react-native-nitro-tor.js",

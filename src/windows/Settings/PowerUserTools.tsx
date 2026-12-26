@@ -48,6 +48,12 @@ import { XImportMissionControlRequestSchema } from "react-native-turbo-lnd/proto
 import { FlatList, ScrollView, View } from "react-native";
 import { blixtTheme } from "../../native-base-theme/variables/commonColor";
 import Input from "../../components/Input";
+import {
+  canOpenAppDataDirectory,
+  getAppDataPath,
+  hasAppDataDirectory,
+  openAppDataDirectory,
+} from "../../utils/app-data-directory";
 
 interface IPowerUserToolsProps {
   navigation: NavigationProp<any>;
@@ -508,6 +514,37 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
       },
     },
 
+    ...(hasAppDataDirectory ? [
+      { type: "header", title: t("powerUserTools.dataDirectory.title") },
+      ...(canOpenAppDataDirectory ? [{
+        type: "item",
+        icon: { type: "MaterialIcons", name: "folder-open" },
+        title: t("powerUserTools.dataDirectory.open"),
+        onPress: async () => {
+          try {
+            await openAppDataDirectory();
+          } catch (error) {
+            console.error(error);
+            toast(t("powerUserTools.dataDirectory.openError"), undefined, "danger");
+          }
+        },
+      }] : []),
+      {
+        type: "item",
+        icon: { type: "AntDesign", name: "copy1" },
+        title: t("powerUserTools.dataDirectory.copy"),
+        onPress: async () => {
+          try {
+            Clipboard.setString(await getAppDataPath());
+            toast(t("powerUserTools.dataDirectory.copied"));
+          } catch (error) {
+            console.error(error);
+            toast(t("powerUserTools.dataDirectory.copyError"), undefined, "danger");
+          }
+        },
+      },
+    ] : []),
+
     // Logs section
     { type: "header", title: "Logs" },
     {
@@ -787,7 +824,14 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
       return <Text style={styles.itemHeader}>{item.title}</Text>;
     }
     return (
-      <ListItem style={styles.listItem} icon onPress={item.onPress} onLongPress={item.onLongPress}>
+      <ListItem
+        style={styles.listItem}
+        icon
+        // Keep nested row contents opaque while Windows shows the press underlay.
+        activeOpacity={PLATFORM === "windows" ? 1 : undefined}
+        onPress={item.onPress}
+        onLongPress={item.onLongPress}
+      >
         <Left>
           <Icon style={styles.icon} type={item.icon?.type} name={item.icon?.name} />
         </Left>

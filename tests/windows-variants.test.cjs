@@ -9,16 +9,29 @@ test("all twelve Windows builds have matching native metadata and isolated ident
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blixt-variants-"));
   const identities = new Set();
   const appIds = new Set();
+  const titles = {
+    mainnet: ["Blixt Wallet Debug", "Blixt Wallet", "Blixt Wallet Debug Fakelnd", "Blixt Wallet Fakelnd"],
+    testnet: ["Blixt Wallet Testnet Debug", "Blixt Wallet Testnet", "Blixt Wallet Testnet Debug Fakelnd", "Blixt Wallet Testnet Fakelnd"],
+    regtest: ["Blixt Wallet Regtest Debug", "Blixt Wallet Regtest", "Blixt Wallet Regtest Debug Fakelnd", "Blixt Wallet Regtest Fakelnd"],
+  };
   try {
     for (const chain of chains)
       for (const flavor of flavors)
         for (const configuration of ["Debug", "Release"]) {
           const v = generate(chain, flavor, configuration, dir);
+          const expectedTitle = titles[chain][
+            (flavor === "fakelnd" ? 2 : 0) + (configuration === "Release" ? 1 : 0)
+          ];
+          assert.equal(v.title, expectedTitle);
           identities.add(v.identity);
           appIds.add(v.appId);
           const header = fs.readFileSync(path.join(dir, "BlixtBuildConfig.g.h"), "utf8");
           assert(header.includes(`chain = "${chain}"`));
           assert(header.includes(`flavor = "${flavor}"`));
+          assert(header.includes(`title = "${expectedTitle}"`));
+          const manifest = fs.readFileSync(path.join(dir, "Package.appxmanifest"), "utf8");
+          assert(manifest.includes(`<DisplayName>${expectedTitle}</DisplayName>`));
+          assert(manifest.includes(`DisplayName="${expectedTitle}"`));
           assert(
             fs
               .readFileSync(path.join(dir, "Package.appxmanifest"), "utf8")

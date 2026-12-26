@@ -737,7 +737,6 @@ ${t("LN.inbound.dialog.msg3")}`;
   };
 
   // Neutrino peers
-  const neutrinoPeers = useStoreState((store) => store.settings.neutrinoPeers);
   const changeNeutrinoPeers = useStoreActions((store) => store.settings.changeNeutrinoPeers);
   const writeConfig = useStoreActions((store) => store.writeConfig);
   const restartNeeded = () => {
@@ -775,42 +774,8 @@ ${t("LN.inbound.dialog.msg3")}`;
     );
   };
 
-  const onSetBitcoinNodePress = async () => {
-    Alert.prompt(
-      t("bitcoinNetwork.node.setDialog.title"),
-      t("bitcoinNetwork.node.setDialog.info") +
-        "\n\n" +
-        t("bitcoinNetwork.node.setDialog.leaveBlankToSearch") +
-        "\n\n" +
-        t("bitcoinNetwork.node.setDialog.longPressToReset", { defaultNode: DEFAULT_NEUTRINO_NODE }),
-      [
-        {
-          text: t("buttons.cancel", { ns: namespaces.common }),
-          style: "cancel",
-          onPress: () => {},
-        },
-        {
-          text: t("bitcoinNetwork.node.setDialog.title"),
-          onPress: async (text) => {
-            if (text === neutrinoPeers.join(",")) {
-              return;
-            }
-
-            if (text) {
-              const neutrinoPeers = text.split(",").map((n) => n.trim().replaceAll('"', ""));
-              await changeNeutrinoPeers(neutrinoPeers);
-            } else {
-              await changeNeutrinoPeers([]);
-            }
-            await writeConfig();
-
-            restartNeeded();
-          },
-        },
-      ],
-      "plain-text",
-      neutrinoPeers.join(",") ?? "",
-    );
+  const onSetBitcoinNodePress = () => {
+    navigation.navigate("BitcoinNodes");
   };
   const onSetBitcoinNodeLongPress = async () => {
     Alert.alert(
@@ -2217,7 +2182,14 @@ ${t("experimental.tor.disabled.msg2")}`;
       return <Text style={styles.itemHeader}>{item.title}</Text>;
     }
     return (
-      <ListItem style={styles.listItem} icon onPress={item.onPress} onLongPress={item.onLongPress}>
+      <ListItem
+        style={styles.listItem}
+        icon
+        // Keep nested row contents opaque while Windows shows the press underlay.
+        activeOpacity={PLATFORM === "windows" ? 1 : undefined}
+        onPress={item.onPress}
+        onLongPress={item.onLongPress}
+      >
         <Left>
           {item.icon?.type === "torsvg" ? (
             <TorSvg />

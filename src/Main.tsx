@@ -45,6 +45,7 @@ import useStackNavigationOptions, {
 } from "./hooks/useStackNavigationOptions";
 import { PLATFORM } from "./utils/constants";
 import Prompt, { IPromptNavigationProps } from "./windows/HelperWindows/Prompt";
+import BitcoinNodes from "./windows/HelperWindows/BitcoinNodes";
 import HelperAlert, { IHelperAlertNavigationProps } from "./windows/HelperWindows/Alert";
 import { isInstanceBricked } from "./storage/app";
 
@@ -86,6 +87,7 @@ export type RootStackParamList = {
   WebInfo: undefined;
 
   Prompt: IPromptNavigationProps;
+  BitcoinNodes: undefined;
   HelperAlert: IHelperAlertNavigationProps;
 
   DEV_CommandsX: undefined;
@@ -392,6 +394,7 @@ export default function Main() {
         options={horizontalTransition}
       />
       <RootStack.Screen name="Prompt" component={Prompt} options={animationDisabled} />
+      <RootStack.Screen name="BitcoinNodes" component={BitcoinNodes} options={animationDisabled} />
       <RootStack.Screen name="HelperAlert" component={HelperAlert} options={animationDisabled} />
       <RootStack.Screen name="DEV_CommandsX" component={DEVCommands} options={animationDisabled} />
       <RootStack.Screen
