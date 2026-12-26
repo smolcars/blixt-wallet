@@ -23,6 +23,8 @@ import secp256k1 from "secp256k1";
 import { connectPeer, signMessage, subscribeInvoices } from "react-native-turbo-lnd";
 import type { PreparedPayment } from "./Send";
 
+import { Chain } from "../utils/build";
+import { getLnurlProtocol } from "../utils/lnurl";
 import logger from "./../utils/log";
 const log = logger("LNURL");
 
@@ -643,7 +645,8 @@ export const lnUrl: ILNUrlModel = {
     }
 
     // Normal LNURL fetch request follows:
-    const lnurlPayUrl = `https://${domain}/.well-known/lnurlp/${username}`;
+    const protocol = getLnurlProtocol(domain, Chain);
+    const lnurlPayUrl = `${protocol}://${domain}/.well-known/lnurlp/${username}`;
     actions.setLNUrlStr(lnurlPayUrl);
     actions.setLightningAddress(lightningAddress.toLowerCase());
 
