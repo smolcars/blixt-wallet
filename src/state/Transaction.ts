@@ -168,6 +168,8 @@ export const transaction: ITransactionModel = {
                 const updated: ITransaction = {
                   ...tx,
                   status: "SETTLED",
+                  fee: trackPaymentResult.feeSat,
+                  feeMsat: trackPaymentResult.feeMsat,
                   preimage: hexToUint8Array(trackPaymentResult.paymentPreimage),
                   hops:
                     trackPaymentResult.htlcs[0].route?.hops?.map((hop) => ({
