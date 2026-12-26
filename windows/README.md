@@ -104,6 +104,23 @@ macOS Blixt artwork. Regenerate the checked-in ICO and package PNG assets with
 on PATH). Normal builds do not require ImageMagick. Rebuild and reinstall the
 Windows package after changing icons; all chains/flavors share the artwork.
 
+## Channel backups
+
+Windows uses native, window-owned Open and Save As dialogs for static channel
+backups. Settings offers export (or long-press to copy the on-disk backup) and
+verification. Recovery can select a backup, and Power user tools exposes the
+existing SCB restore action. Cancelling leaves the current selection unchanged.
+Exports are binary `channel.backup` files; selected files are passed as Base64
+to the shared LND flows, matching macOS. Files are limited to 16 MiB. Saves use
+a temporary file in the destination directory before replacing the target.
+
+General document picking, log export, and `channel.db` import/export remain
+unsupported. This does not add those operations or automatic cloud backups.
+
+Validation: native binary-file tests and mocked Windows/macOS/mobile callback
+tests. Live Open/Save As and export-then-verify should also be checked after
+rebuilding; never exercise SCB restore against a live wallet just to test UI.
+
 ## Verification
 
 ### Protocol activation
@@ -136,7 +153,8 @@ node scripts/test-restart-app.mjs
 
 Native test scripts are `scripts/test-windows-{keystore,lnd-shutdown,tray,camera,blixt-tools}.ps1`.
 They use synthetic fixtures and do not require the wallet to be running.
-The Windows app's Debug configuration uses `/Z7` compiler symbols to avoid
-VS 2026's intermittent C1090 compiler-PDB failures; linker PDBs remain enabled.
+`Directory.Build.targets` applies `/Z7` compiler symbols to the app and native
+dependencies in Debug, avoiding VS 2026's intermittent C1090 compiler-PDB
+failures. Linker PDBs remain enabled; Release settings are unchanged.
 After changes to shared dependencies, regenerate both desktop manifests and
 lockfiles. Android/iOS/macOS native builds still require their platform toolchains.

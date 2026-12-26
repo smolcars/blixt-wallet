@@ -1,3 +1,4 @@
+#include "../BlixtWallet/ChannelBackupFile.h"
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
 #include "../BlixtWallet/BlixtToolsPlatform.h"
@@ -98,6 +99,17 @@ int main() {
     { std::ofstream out(delayed, std::ios::binary); out << "created later\n"; }
     Require(delayedReader.Read() == std::vector<std::string>{"created later"}, "Late log creation was lost");
 
+    const auto backup = root / L"channel backup \u00e9.backup";
+    const std::string binary("\0\xff\x80\r\n", 5);
+    Blixt::BackupFile::Write(backup, binary);
+    Require(Blixt::BackupFile::Read(backup) == binary, "Backup bytes changed");
+    Blixt::BackupFile::Write(backup, "replacement");
+    Require(Blixt::BackupFile::Read(backup) == "replacement", "Backup replacement failed");
+    MustThrow([&] { Blixt::BackupFile::Write(backup, ""); });
+    Require(Blixt::BackupFile::Read(backup) == "replacement", "Invalid export damaged existing backup");
+    MustThrow([&] { Blixt::BackupFile::Read(root / L"missing.backup"); });
+    { std::ofstream empty(root / L"empty.backup"); }
+    MustThrow([&] { Blixt::BackupFile::Read(root / L"empty.backup"); });
     MustThrow([&] { Platform::Remove(root, root); });
     MustThrow([&] { Platform::Remove(root, root / L"../outside"); });
     MustThrow([&] { Platform::Remove(root, testRoot / L"wallet with spaces \u00e9-sibling"); });

@@ -41,11 +41,11 @@ export default function Restore({ navigation }: IProps) {
   const [seedText, setSeedText] = useState("");
   const [passphraseText, setPassphraseText] = useState("");
   const [backupType, setBackupType] = useState<
-    "file" | "google_drive" | "icloud" | "macos" | "channeldb" | "none"
+    "file" | "google_drive" | "icloud" | "desktop" | "channeldb" | "none"
   >("none");
   const [backupFile, setBackupFile] = useState<DocumentPickerResponse | null>(null);
   const [channelDbFile, setChannelDbFile] = useState<LocalCopyResponse | null>(null);
-  const [macosBakBase64, setMacosBakBase64] = useState<string | undefined>();
+  const [desktopBakBase64, setDesktopBakBase64] = useState<string | undefined>();
   const [b64Backup, setB64Backup] = useState<string | null>(null);
   const setWalletSeed = useStoreActions((store) => store.setWalletSeed);
   const createWallet = useStoreActions((store) => store.createWallet);
@@ -113,8 +113,8 @@ export default function Restore({ navigation }: IProps) {
         }
       } else if (backupType === "google_drive" || backupType === "icloud") {
         createWalletOpts.restore!.channelsBackup = b64Backup!;
-      } else if (backupType === "macos") {
-        createWalletOpts.restore!.channelsBackup = macosBakBase64;
+      } else if (backupType === "desktop") {
+        createWalletOpts.restore!.channelsBackup = desktopBakBase64;
       } else if (backupType === "channeldb") {
         if (!channelDbFile) {
           return;
@@ -190,7 +190,7 @@ export default function Restore({ navigation }: IProps) {
 
   const pickChannelsExportFile = async () => {
     try {
-      if (PLATFORM !== "macos") {
+      if (PLATFORM !== "macos" && PLATFORM !== "windows") {
         const [res] = await pick({
           type: [types.allFiles],
         });
@@ -198,11 +198,13 @@ export default function Restore({ navigation }: IProps) {
         setBackupFile(res);
         setBackupType("file");
       } else {
-        const b = await NativeBlixtTools.macosOpenFileDialog();
+        const b = await (PLATFORM === "windows"
+          ? NativeBlixtTools.windowsOpenFileDialog!()
+          : NativeBlixtTools.macosOpenFileDialog());
         // Native promise cancellation can bridge as null or undefined.
         if (b == null) return;
-        setMacosBakBase64(b);
-        setBackupType("macos");
+        setDesktopBakBase64(b);
+        setBackupType("desktop");
       }
     } catch (e: any) {
       console.log(e);
@@ -249,7 +251,7 @@ export default function Restore({ navigation }: IProps) {
   const undoBackupChoice = () => {
     setBackupFile(null);
     setB64Backup(null);
-    setMacosBakBase64(null);
+    setDesktopBakBase64(undefined);
     setBackupType("none");
   };
 
@@ -307,16 +309,14 @@ export default function Restore({ navigation }: IProps) {
               <H3>{t("restore.channel.title")}</H3>
               {backupType === "none" && (
                 <View style={{ display: "flex", flexDirection: "column" }}>
-                  {PLATFORM !== "windows" && (
-                    <Button
-                      style={{ marginTop: 6, marginBottom: 10 }}
-                      small
-                      onPress={pickChannelsExportFile}
-                      onLongPress={PLATFORM === "android" ? pickChannelDbFile : undefined}
-                    >
-                      <Text>{backupFile === null && t("restore.channel.file")}</Text>
-                    </Button>
-                  )}
+                  <Button
+                    style={{ marginTop: 6, marginBottom: 10 }}
+                    small
+                    onPress={pickChannelsExportFile}
+                    onLongPress={PLATFORM === "android" ? pickChannelDbFile : undefined}
+                  >
+                    <Text>{backupFile === null && t("restore.channel.file")}</Text>
+                  </Button>
                   {PLATFORM === "android" && (
                     <Button small onPress={googleDriveBackup}>
                       <Text>{t("restore.channel.google.title")}</Text>
@@ -336,7 +336,7 @@ export default function Restore({ navigation }: IProps) {
                   </Button> */}
                 </View>
               )}
-              {(backupType === "file" || backupType === "macos") && (
+              {(backupType === "file" || backupType === "desktop") && (
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                   <Text>{backupFile && backupFile.name}</Text>
                   <Button small onPress={undoBackupChoice}>

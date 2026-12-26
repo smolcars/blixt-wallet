@@ -28,6 +28,7 @@
     <ClInclude Include="BlixtAppPaths.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="BlixtKeystore.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="BlixtKeystorePlatform.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="ChannelBackupFile.h" />
     <ClInclude Include="BlixtTools.h">
       <Filter>Header Files</Filter>
     </ClInclude>

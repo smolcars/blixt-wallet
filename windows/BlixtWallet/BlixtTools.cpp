@@ -7,6 +7,9 @@
 #include <iomanip>
 #include <sstream>
 #include <shellapi.h>
+#include <shobjidl.h>
+#include "ChannelBackupFile.h"
+#include <winrt/Windows.Security.Cryptography.h>
 #include <winrt/Windows.ApplicationModel.DataTransfer.h>
 
 namespace Blixt {
@@ -48,6 +51,44 @@ void Resolve(React::ReactPromise<T> const &promise, F &&operation) noexcept {
 
 void Unsupported(React::ReactPromise<bool> const &promise, const char *operation) noexcept {
   promise.Reject(React::ReactError{"E_NOT_SUPPORTED", std::string(operation) + " is not supported on Windows yet"});
+}
+
+// Called on RNW's STA UI dispatcher; owner keeps the dialog attached to Blixt.
+fs::path PickBackupFile(bool save) {
+  const auto owner = GetActiveWindow();
+  if (!owner) throw std::runtime_error("Blixt window is not available");
+  winrt::com_ptr<IFileDialog> dialog;
+  winrt::check_hresult(CoCreateInstance(save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog,
+      nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(dialog.put())));
+  DWORD options{};
+  winrt::check_hresult(dialog->GetOptions(&options));
+  winrt::check_hresult(dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_NOCHANGEDIR |
+      (save ? FOS_OVERWRITEPROMPT : FOS_FILEMUSTEXIST)));
+  const COMDLG_FILTERSPEC filters[] = {{L"Channel backup", L"*.backup;*.bak"}, {L"All files", L"*.*"}};
+  winrt::check_hresult(dialog->SetFileTypes(2, filters));
+  winrt::check_hresult(dialog->SetTitle(save ? L"Save channel backup" : L"Open channel backup"));
+  if (save) {
+    winrt::check_hresult(dialog->SetFileName(L"channel.backup"));
+    winrt::check_hresult(dialog->SetDefaultExtension(L"backup"));
+  }
+  const auto result = dialog->Show(owner);
+  if (result == HRESULT_FROM_WIN32(ERROR_CANCELLED)) return {};
+  winrt::check_hresult(result);
+  winrt::com_ptr<IShellItem> item;
+  winrt::check_hresult(dialog->GetResult(item.put()));
+  PWSTR name{};
+  winrt::check_hresult(item->GetDisplayName(SIGDN_FILESYSPATH, &name));
+  const std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> freeName(name, CoTaskMemFree);
+  return fs::path(name);
+}
+
+std::string DecodeBackup(std::string const &base64) {
+  if (base64.size() > BackupFile::MaximumSize * 2) throw std::runtime_error("Channel backup is too large");
+  auto buffer = winrt::Windows::Security::Cryptography::CryptographicBuffer::DecodeFromBase64String(winrt::to_hstring(base64));
+  winrt::com_array<uint8_t> bytes;
+  winrt::Windows::Security::Cryptography::CryptographicBuffer::CopyToByteArray(buffer, bytes);
+  if (bytes.empty() || bytes.size() > BackupFile::MaximumSize) throw std::runtime_error("Invalid channel backup size");
+  return std::string(reinterpret_cast<char const *>(bytes.data()), bytes.size());
 }
 
 std::string DirectoryString(fs::path const &path) {
@@ -313,8 +354,44 @@ void BlixtTools::observeLndLogFile(React::ReactPromise<bool> promise) noexcept {
     return true;
   });
 }
-void BlixtTools::saveChannelsBackup(std::string, React::ReactPromise<bool> promise) noexcept { Unsupported(promise, "Channel backup export"); }
-void BlixtTools::saveChannelBackupFile(React::ReactPromise<bool> promise) noexcept { Unsupported(promise, "Channel backup file export"); }
+void BlixtTools::saveChannelsBackup(std::string backups, React::ReactPromise<bool> promise) noexcept {
+  m_context.UIDispatcher().Post([promise, backups = std::move(backups)] {
+    Resolve(promise, [&] {
+      const auto bytes = DecodeBackup(backups);
+      const auto path = PickBackupFile(true);
+      if (path.empty()) return false;
+      BackupFile::Write(path, bytes);
+      return true;
+    });
+  });
+}
+void BlixtTools::windowsOpenFileDialog(React::ReactPromise<React::JSValue> promise) noexcept {
+  m_context.UIDispatcher().Post([promise] {
+    Resolve(promise, [&]() -> React::JSValue {
+      const auto path = PickBackupFile(false);
+      if (path.empty()) return nullptr;
+      const auto bytes = BackupFile::Read(path);
+      const auto buffer = winrt::Windows::Security::Cryptography::CryptographicBuffer::CreateFromByteArray(
+          winrt::array_view<uint8_t const>(reinterpret_cast<uint8_t const *>(bytes.data()), static_cast<uint32_t>(bytes.size())));
+      return winrt::to_string(winrt::Windows::Security::Cryptography::CryptographicBuffer::EncodeToBase64String(buffer));
+    });
+  });
+}
+void BlixtTools::saveChannelBackupFile(React::ReactPromise<bool> promise) noexcept {
+  try {
+    fs::path source;
+    { std::lock_guard lock(m_filesMutex); EnsureDirectories(); source = ChainDirectory() / L"channel.backup"; }
+    m_context.UIDispatcher().Post([promise, source] {
+      Resolve(promise, [&] {
+        const auto bytes = BackupFile::Read(source);
+        const auto path = PickBackupFile(true);
+        if (path.empty()) return false;
+        BackupFile::Write(path, bytes);
+        return true;
+      });
+    });
+  } catch (...) { promise.Reject("Could not locate channel backup"); }
+}
 void BlixtTools::saveChannelDbFile(React::ReactPromise<bool> promise) noexcept { Unsupported(promise, "channel.db export"); }
 void BlixtTools::importChannelDbFile(std::string, React::ReactPromise<bool> promise) noexcept { Unsupported(promise, "channel.db import"); }
 

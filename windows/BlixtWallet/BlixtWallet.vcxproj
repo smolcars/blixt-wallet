@@ -111,9 +111,6 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
     <ClCompile>
-      <!-- VS 2026 can fail with C1090 writing the large shared compiler PDB.
-           Keep debug symbols in object files; the linker still produces a PDB. -->
-      <DebugInformationFormat>OldStyle</DebugInformationFormat>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
@@ -129,6 +126,7 @@
     <ClInclude Include="..\camera\native\CameraQrDecoder.h" />
     <ClInclude Include="..\..\speedloader-turbomodule\NativeSpeedloader.h" />
     <ClInclude Include="..\..\speedloader-turbomodule\blixtlog.h" />
+    <ClInclude Include="ChannelBackupFile.h" />
     <ClInclude Include="BlixtTools.h" />
     <ClInclude Include="BlixtAppPaths.h" />
     <ClInclude Include="BlixtKeystore.h" />

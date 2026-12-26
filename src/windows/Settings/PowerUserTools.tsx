@@ -367,8 +367,10 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
   const onPressRestoreChannelBackup = async () => {
     try {
       let backupBase64: string;
-      if (PLATFORM === "macos") {
-        const selected = await NativeBlixtTools.macosOpenFileDialog();
+      if (PLATFORM === "macos" || PLATFORM === "windows") {
+        const selected = await (PLATFORM === "windows"
+          ? NativeBlixtTools.windowsOpenFileDialog!()
+          : NativeBlixtTools.macosOpenFileDialog());
         // Native promise cancellation can bridge as null or undefined.
         if (selected == null) return;
         backupBase64 = selected;
@@ -483,16 +485,12 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
       title: t("debug.resetMissionControl.title"),
       onPress: onPressResetMissionControl,
     },
-    ...(PLATFORM !== "windows"
-      ? [
-          {
-            type: "item",
-            icon: { type: "MaterialCommunityIcons", name: "file-export" },
-            title: "Restore SCB channel backup file",
-            onPress: onPressRestoreChannelBackup,
-          },
-        ]
-      : []),
+    {
+      type: "item",
+      icon: { type: "MaterialCommunityIcons", name: "file-export" },
+      title: "Restore SCB channel backup file",
+      onPress: onPressRestoreChannelBackup,
+    },
     {
       type: "item",
       icon: { type: "FontAwesome", name: "stop" },

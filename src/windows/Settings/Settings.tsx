@@ -393,8 +393,10 @@ export default function Settings({ navigation }: ISettingsProps) {
   const onVerifyChannelsBackupPress = async () => {
     try {
       let backupBase64: string;
-      if (PLATFORM === "macos") {
-        const selected = await NativeBlixtTools.macosOpenFileDialog();
+      if (PLATFORM === "macos" || PLATFORM === "windows") {
+        const selected = await (PLATFORM === "windows"
+          ? NativeBlixtTools.windowsOpenFileDialog!()
+          : NativeBlixtTools.macosOpenFileDialog());
         // Native promise cancellation can bridge as null or undefined.
         if (selected == null) return;
         backupBase64 = selected;
@@ -1574,7 +1576,7 @@ ${t("experimental.tor.disabled.msg2")}`;
               : []),
           ]
         : []),
-      ...(["android", "ios", "macos"].includes(PLATFORM)
+      ...(["android", "ios", "macos", "windows"].includes(PLATFORM)
         ? [
             {
               type: "item",
@@ -1585,7 +1587,7 @@ ${t("experimental.tor.disabled.msg2")}`;
             },
           ]
         : []),
-      ...(["android", "ios", "macos"].includes(PLATFORM)
+      ...(["android", "ios", "macos", "windows"].includes(PLATFORM)
         ? [
             {
               type: "item",

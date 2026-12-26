@@ -107,6 +107,8 @@ struct BlixtTools {
   void createIOSApplicationSupportAndLndDirectories(React::ReactPromise<bool> promise) noexcept;
   REACT_METHOD(excludeLndICloudBackup)
   void excludeLndICloudBackup(React::ReactPromise<bool> promise) noexcept { promise.Resolve(false); }
+  REACT_METHOD(windowsOpenFileDialog)
+  void windowsOpenFileDialog(React::ReactPromise<React::JSValue> promise) noexcept;
   REACT_METHOD(macosOpenFileDialog)
   void macosOpenFileDialog(React::ReactPromise<React::JSValue> promise) noexcept { promise.Resolve(nullptr); }
   REACT_METHOD(restartApp)

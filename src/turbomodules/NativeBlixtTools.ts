@@ -48,6 +48,7 @@ export interface Spec extends TurboModule {
   createIOSApplicationSupportAndLndDirectories(): Promise<boolean>;
   excludeLndICloudBackup(): Promise<boolean>;
   setPersistentModeEnabled(enabled: boolean): void;
+  windowsOpenFileDialog?(): Promise<string | null>;
   macosOpenFileDialog(): Promise<string | null>;
   readonly onLndLog: CodegenTypes.EventEmitter<string>;
 }
