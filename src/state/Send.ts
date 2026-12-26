@@ -1,6 +1,7 @@
 import * as Bech32 from "bech32";
 
 import { Thunk, thunk } from "easy-peasy";
+import { isLndStreamClosed } from "../utils/lndmobile";
 import { getGeolocation, hexToUint8Array, unicodeStringToUint8Array } from "../utils";
 
 import { ILNUrlPayResponse } from "./LNURL";
@@ -148,9 +149,15 @@ export const send: ISendModel = {
     const getTransactionByPaymentRequest =
       getStoreState().transaction.getTransactionByPaymentRequest;
 
-    //TURBOTODO: Fix this type error
+    const existingTransaction = getTransactionByPaymentRequest(paymentRequestStr);
+    // Retried payments need recovery too if their new result stream is interrupted.
+    const pendingTransaction: ITransaction | undefined = existingTransaction && {
+      ...existingTransaction,
+      status: existingTransaction.status === "SETTLED" ? "SETTLED" : "OPEN",
+    };
+
     // Pre-settlement tx insert
-    const preTransaction: ITransaction = getTransactionByPaymentRequest(paymentRequestStr) ?? {
+    const preTransaction: ITransaction = pendingTransaction ?? {
       date: paymentRequest.timestamp,
       description: extraData.lnurlPayTextPlain ?? paymentRequest.description,
       duration: 0,
@@ -206,20 +213,26 @@ export const send: ISendModel = {
         outgoingChannelId,
       );
     } catch (error) {
-      await dispatch.transaction.syncTransaction({
-        ...preTransaction,
-        status: preTransaction.status === "SETTLED" ? preTransaction.status : "CANCELED",
-      });
+      // A stream error does not establish the payment's outcome. Keep it OPEN
+      // so checkOpenTransactions can obtain the actual result on the next startup.
+      if (isLndStreamClosed(error)) {
+        throw new Error(
+          "The payment stream closed before its result was received. Check its status before retrying.",
+        );
+      }
       throw error;
     }
 
     log.i("status", [sendPaymentResult.status, sendPaymentResult.failureReason]);
-    if (sendPaymentResult.status !== Payment_PaymentStatus.SUCCEEDED) {
+    if (sendPaymentResult.status === Payment_PaymentStatus.FAILED) {
       await dispatch.transaction.syncTransaction({
         ...preTransaction,
         status: "CANCELED",
       });
       throw new Error(`${translatePaymentFailureReason(sendPaymentResult.failureReason)}`);
+    }
+    if (sendPaymentResult.status !== Payment_PaymentStatus.SUCCEEDED) {
+      throw new Error("The payment result is not final. Check its status before retrying.");
     }
 
     const settlementDuration = new Date().getTime() - start;
@@ -228,8 +241,8 @@ export const send: ISendModel = {
       ...preTransaction,
       duration: settlementDuration,
       status: "SETTLED",
-      fee: sendPaymentResult.fee,
-      feeMsat: sendPaymentResult.feeSat,
+      fee: sendPaymentResult.feeSat,
+      feeMsat: sendPaymentResult.feeMsat,
 
       preimage: hexToUint8Array(sendPaymentResult.paymentPreimage),
 

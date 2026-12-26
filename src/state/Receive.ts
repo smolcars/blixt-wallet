@@ -14,6 +14,7 @@ import {
 } from "../utils";
 import { TLV_RECORD_NAME, TLV_SATOGRAM, TLV_WHATSAT_MESSAGE } from "../utils/constants";
 import { identifyService } from "../utils/lightning-services";
+import { isLndStreamClosed } from "../utils/lndmobile";
 import { ILNUrlPayResponsePayerData } from "./LNURL";
 
 import {
@@ -372,6 +373,10 @@ export const receive: IReceiveModel = {
         }
       },
       (e) => {
+        actions.setInvoiceSubscriptionStarted(false);
+        if (isLndStreamClosed(e)) {
+          return;
+        }
         log.w("An error occourred inside receive invoice subscription", [e]);
       },
     );

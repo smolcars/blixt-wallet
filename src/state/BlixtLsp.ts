@@ -5,6 +5,7 @@ import { bytesToHexString, stringToUint8Array, timeout } from "../utils";
 import { IStoreModel } from "./index";
 
 import { signMessage, subscribeChannelEvents } from "react-native-turbo-lnd";
+import { isLndStreamClosed } from "../utils/lndmobile";
 
 import logger from "./../utils/log";
 const log = logger("BlixtLsp");
@@ -148,6 +149,9 @@ export const blixtLsp: IBlixtLsp = {
         }
       },
       (error) => {
+        if (isLndStreamClosed(error)) {
+          return;
+        }
         log.e("Got error from subscribeChannelEvents", [error]);
       },
     );

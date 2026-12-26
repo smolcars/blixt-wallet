@@ -9,6 +9,7 @@ import {
   createChannelEvent,
 } from "../storage/database/channel-events";
 import { bytesToHexString, toast } from "../utils";
+import { isLndStreamClosed } from "../utils/lndmobile";
 import NativeBlixtTools from "../turbomodules/NativeBlixtTools";
 
 import {
@@ -258,6 +259,10 @@ export const channel: IChannelModel = {
           }
         },
         (error) => {
+          actions.setChannelUpdateSubscriptionStarted(false);
+          if (isLndStreamClosed(error)) {
+            return;
+          }
           toast("subscribeChannelEvents: " + error, 7000, "danger");
         },
       );

@@ -1,5 +1,6 @@
 import * as base64 from "base64-js";
 import { startTorForLnd } from "../utils/tor";
+import { isLndStreamClosed } from "../utils/lndmobile";
 
 import { Action, Thunk, action, thunk } from "easy-peasy";
 import { AlertButton } from "react-native";
@@ -553,6 +554,9 @@ export const model: IStoreModel = {
         await onWalletState(state);
       },
       (error) => {
+        if (isLndStreamClosed(error)) {
+          return;
+        }
         toast("subscribeState: " + error, undefined, "danger");
       },
     );

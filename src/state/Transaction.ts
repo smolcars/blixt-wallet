@@ -8,6 +8,7 @@ import {
 
 import { IStoreModel } from "./index";
 import { bytesToHexString, hexToUint8Array } from "../utils";
+import { isLndStreamClosed } from "../utils/lndmobile";
 
 import {
   listInvoices,
@@ -167,6 +168,8 @@ export const transaction: ITransactionModel = {
                 const updated: ITransaction = {
                   ...tx,
                   status: "SETTLED",
+                  fee: trackPaymentResult.feeSat,
+                  feeMsat: trackPaymentResult.feeMsat,
                   preimage: hexToUint8Array(trackPaymentResult.paymentPreimage),
                   hops:
                     trackPaymentResult.htlcs[0].route?.hops?.map((hop) => ({
@@ -210,6 +213,9 @@ export const transaction: ITransactionModel = {
               // unsubscribeTrackPayment();
             },
             (err) => {
+              if (isLndStreamClosed(err)) {
+                return;
+              }
               log.w("An error occourred inside routerTrackPaymentV2", [err]);
               // TURBOLND(hsjoberg): commenting this one out for now as it's not clear when we should unsubscribe
               // unsubscribeTrackPayment();
