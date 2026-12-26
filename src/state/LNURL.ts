@@ -511,7 +511,10 @@ export const lnUrl: ILNUrlModel = {
             }
           },
           (error) => {
-            log.e("subscribeInvoices error", [error]);
+            // This stream is awaited by a withdrawal request. Reject on closure
+            // too, otherwise the request remains pending without an invoice.
+            unsubscribe();
+            reject(new Error(error));
           },
         );
       });

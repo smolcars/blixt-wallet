@@ -13,6 +13,7 @@ import {
 import { hexToUint8Array, uint8ArrayToUnicodeString, unicodeStringToUint8Array } from "../utils";
 
 import { sendCustomMessage, subscribeCustomMessages } from "react-native-turbo-lnd";
+import { isLndStreamClosed } from "../utils/lndmobile";
 
 import logger from "./../utils/log";
 const log = logger("LightningBox");
@@ -236,6 +237,9 @@ export const lightningBox: ILightningBoxModel = {
         }
       },
       (err) => {
+        if (isLndStreamClosed(err)) {
+          return;
+        }
         log.w("An error occourred subscribing to custom messages", [err]);
       },
     );

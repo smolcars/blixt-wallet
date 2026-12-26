@@ -2,6 +2,7 @@ import { Action, action, Thunk, thunk, Computed, computed } from "easy-peasy";
 
 import { IStoreModel } from "./index";
 import { toast } from "../utils";
+import { isLndStreamClosed } from "../utils/lndmobile";
 
 import {
   getTransactions,
@@ -138,6 +139,10 @@ export const onChain: IOnChainModel = {
           }
         },
         (error) => {
+          actions.setTransactionSubscriptionStarted(false);
+          if (isLndStreamClosed(error)) {
+            return;
+          }
           log.e("Got error from SubscribeTransactions", [error]);
         },
       );

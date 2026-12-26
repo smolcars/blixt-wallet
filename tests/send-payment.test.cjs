@@ -7,6 +7,16 @@ const { createStore, thunk } = require("easy-peasy");
 const { Payment_PaymentStatus } = require("react-native-turbo-lnd/protos/lightning_pb");
 
 function paymentStore(lnd, syncTransaction) {
+  const { code: helperCode } = babel.transformFileSync(
+    path.join(__dirname, "../src/utils/lndmobile.ts"),
+    {
+      babelrc: false,
+      configFile: false,
+      plugins: ["@babel/plugin-transform-typescript", "@babel/plugin-transform-modules-commonjs"],
+    },
+  );
+  const streamHelpers = {};
+  new Function("exports", helperCode)(streamHelpers);
   const { code } = babel.transformFileSync(path.join(__dirname, "../src/state/Send.ts"), {
     babelrc: false,
     configFile: false,
@@ -14,6 +24,7 @@ function paymentStore(lnd, syncTransaction) {
   });
   const imports = {
     "../utils": { hexToUint8Array: (hex) => Buffer.from(hex, "hex") },
+    "../utils/lndmobile": streamHelpers,
     "../utils/build": { LnBech32Prefix: "lnbc" },
     "../utils/constants": {},
     "../utils/lightning-services": { identifyService: () => null },
@@ -105,3 +116,41 @@ test("overlapping requests keep the reviewed invoice, amount, alias and metadata
     assert.equal(tx.website, "alice.example");
   }
 });
+
+for (const error of [
+  "EOF",
+  "error reading from server: EOF",
+  "rpc error: code = Unknown desc = EOF",
+  "channel event store shutting down",
+  "permission denied",
+]) {
+  test(`payment interrupted by ${error} does not invent a settlement result`, async () => {
+    const invoice = bech32.encode("lnbc", [1, 2]);
+    const transactions = [];
+    const send = paymentStore(
+      {
+        decodePayReq: async () => ({
+          paymentHash: "hash-a",
+          destination: "alice",
+          numSatoshis: 21n,
+        }),
+        getNodeInfo: async () => ({ node: { alias: "Alice" } }),
+        routerSendPaymentV2(_options, _onResult, onError) {
+          queueMicrotask(() => onError(error));
+          return () => {};
+        },
+      },
+      (tx) => transactions.push(tx),
+    );
+    const payment = await send.preparePayment({ paymentRequestStr: invoice });
+    const interrupted = error !== "permission denied";
+    await assert.rejects(
+      send.sendPayment({ payment }),
+      interrupted ? /Check its status before retrying/ : /permission denied/,
+    );
+    assert.deepEqual(
+      transactions.map((tx) => tx.status),
+      interrupted ? ["OPEN"] : ["OPEN", "CANCELED"],
+    );
+  });
+}

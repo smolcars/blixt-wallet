@@ -1,6 +1,7 @@
 import * as Bech32 from "bech32";
 
 import { Thunk, thunk } from "easy-peasy";
+import { isLndStreamClosed } from "../utils/lndmobile";
 import { getGeolocation, hexToUint8Array, unicodeStringToUint8Array } from "../utils";
 
 import { ILNUrlPayResponse } from "./LNURL";
@@ -206,6 +207,13 @@ export const send: ISendModel = {
         outgoingChannelId,
       );
     } catch (error) {
+      if (isLndStreamClosed(error)) {
+        // Keep the transaction OPEN so checkOpenTransactions can recover the
+        // actual result next time LND starts. A closed stream is not a failure.
+        throw new Error(
+          "LND stopped before the payment result was received. Check its status before retrying.",
+        );
+      }
       await dispatch.transaction.syncTransaction({
         ...preTransaction,
         status: preTransaction.status === "SETTLED" ? preTransaction.status : "CANCELED",
