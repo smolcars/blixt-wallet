@@ -39,6 +39,15 @@
         <uap:DefaultTile Wide310x150Logo="Images\Wide310x150Logo.png" />
         <uap:SplashScreen Image="Images\SplashScreen.png" />
       </uap:VisualElements>
+      <Extensions>
+        <!-- Same URL schemes as macOS. All payloads go through the shared handler. -->
+        <uap:Extension Category="windows.protocol"><uap:Protocol Name="lightning" /></uap:Extension>
+        <uap:Extension Category="windows.protocol"><uap:Protocol Name="blixtwallet" /></uap:Extension>
+        <uap:Extension Category="windows.protocol"><uap:Protocol Name="lnurlp" /></uap:Extension>
+        <uap:Extension Category="windows.protocol"><uap:Protocol Name="lnurlw" /></uap:Extension>
+        <uap:Extension Category="windows.protocol"><uap:Protocol Name="lnurlc" /></uap:Extension>
+        <uap:Extension Category="windows.protocol"><uap:Protocol Name="keyauth" /></uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

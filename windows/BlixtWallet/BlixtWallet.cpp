@@ -9,6 +9,7 @@
 // BEGIN Blixt window integration
 #include "WindowIcons.h"
 #include "WindowBackground.h"
+#include "DeepLinkActivation.h"
 #include "WindowShutdown.h"
 // END Blixt
 
@@ -80,8 +81,15 @@ struct CompReactPackageProvider
 
 // The entry point of the Win32 application
 _Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE, HINSTANCE, PSTR /* commandLine */, int showCmd) {
-  // Initialize WinRT
+  // BEGIN Blixt single-instance activation. Redirect before creating UI/LND.
   winrt::init_apartment(winrt::apartment_type::single_threaded);
+  try {
+    if (Blixt::RedirectActivation()) return 0;
+  } catch (...) {
+    MessageBoxW(nullptr, L"Could not activate Blixt Wallet. Please try again.", L"Blixt Wallet", MB_OK | MB_ICONERROR);
+    return 1;
+  }
+  // END Blixt
 
   // Enable per monitor DPI scaling
   SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -143,6 +151,7 @@ _Use_decl_annotations_ int CALLBACK WinMain(HINSTANCE, HINSTANCE, PSTR /* comman
   auto appWindow{reactNativeWin32App.AppWindow()};
   // BEGIN Blixt window setup (replaces the RNW template's title and size)
   const auto hwnd = winrt::Microsoft::UI::GetWindowFromWindowId(appWindow.Id());
+  Blixt::AttachActivationWindow(hwnd);
   Blixt::WindowBackground background{hwnd};
   appWindow.Title(winrt::to_hstring(Blixt::BuildConfig::title));
   StyleTitleBar(hwnd);

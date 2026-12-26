@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="WindowShutdown.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="DeepLinkActivation.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="PersistentWindow.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="WindowIcons.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="WindowBackground.h"><Filter>Header Files</Filter></ClInclude>
@@ -53,6 +54,7 @@
     <ClCompile Include="BlixtKeystore.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="LndMobileTools.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="WindowShutdown.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="DeepLinkActivation.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\camera\native\BlixtCameraModule.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\camera\native\BlixtCameraPreview.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\camera\native\quirc\*.c"><Filter>Source Files</Filter></ClCompile>

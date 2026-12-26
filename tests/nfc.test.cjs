@@ -68,6 +68,7 @@ test("Android NFC links open one confirmation on launch or resume and explain a 
     "react-native": { Linking: { getInitialURL: async () => initialURL } },
     "easy-peasy": { action: fn => fn, thunk: fn => fn },
     "../utils/navigation": {},
+    "../utils/windows-deeplinks": { startWindowsDeeplinks() {} },
     "../utils": { waitUntilTrue: async ready => assert.ok(ready()), toast: key => calls.push(key) },
     "../utils/nfc": nfc,
     "../i18n/i18n": { i18n: { t: key => key } },

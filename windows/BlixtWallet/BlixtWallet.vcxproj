@@ -155,6 +155,8 @@
     <ClCompile Include="BlixtKeystore.cpp" />
     <ClCompile Include="LndMobileTools.cpp" />
     <ClCompile Include="WindowShutdown.cpp" />
+    <ClCompile Include="DeepLinkActivation.cpp" />
+    <ClInclude Include="DeepLinkActivation.h" />
     <ClInclude Include="WindowShutdown.h" />
     <ClInclude Include="PersistentWindow.h" />
     <ClInclude Include="WindowIcons.h" />

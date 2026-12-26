@@ -106,6 +106,27 @@ Windows package after changing icons; all chains/flavors share the artwork.
 
 ## Verification
 
+### Protocol activation
+
+Windows registers the same six schemes as macOS: `lightning`, `blixtwallet`,
+`lnurlp`, `lnurlw`, `lnurlc`, and `keyauth`. Reinstall the package to register them.
+The Windows App SDK redirects subsequent launches to the existing instance of
+that exact chain/flavor/configuration before React or LND starts. Activation
+restores a hidden/minimized window; native code queues URLs until the shared
+invoice/LNURL handler is ready. Payments still require normal confirmation.
+
+RNW 0.85.2's built-in Linking receiver has no public activation entry point in
+the prebuilt binaries. `BlixtLinking` supplies only the Windows activation queue;
+`DeeplinkManager` retains the shared parsing, RPC readiness and deduplication.
+The transport preserves the original URI; shared parser behavior is unchanged.
+
+If multiple variants are installed, Windows controls the scheme association
+and may ask which app to use. Registration does not force a default handler.
+Use a fakeLND variant to test a cold launch, launch during startup, another link
+while open, activation while hidden in the tray, and a second ordinary launch.
+Verify there is only one process per variant and no payment is sent automatically.
+The native queue is bounded to 32 links of at most 8 KiB each.
+
 ```powershell
 bun run windows:check
 bun run macos:check
