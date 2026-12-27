@@ -117,9 +117,10 @@ a temporary file in the destination directory before replacing the target.
 General document picking, log export, and `channel.db` import/export remain
 unsupported. This does not add those operations or automatic cloud backups.
 
-Validation: native binary-file tests and mocked Windows/macOS/mobile callback
-tests. Live Open/Save As and export-then-verify should also be checked after
-rebuilding; never exercise SCB restore against a live wallet just to test UI.
+Validation includes native binary-file tests and mocked Windows/macOS/mobile
+callbacks. For end-to-end validation with a funded channel, follow the
+[regtest recovery procedure](../regtest/README.md#3-seed--static-channel-backup-recovery).
+Never exercise SCB restore against a live wallet just to test UI.
 
 ## Verification
 

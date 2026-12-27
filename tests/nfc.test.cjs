@@ -71,6 +71,7 @@ test("Android NFC links open one confirmation on launch or resume and explain a 
     "../utils/windows-deeplinks": { startWindowsDeeplinks() {} },
     "../utils": { waitUntilTrue: async ready => assert.ok(ready()), toast: key => calls.push(key) },
     "../utils/nfc": nfc,
+    "../utils/lnurl": load("src/utils/lnurl.ts", {}),
     "../i18n/i18n": { i18n: { t: key => key } },
     "../i18n/i18n.constants": { namespaces: { send: {} } },
     "../utils/build": { LnBech32Prefix: "lnbc" },

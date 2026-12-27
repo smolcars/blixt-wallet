@@ -250,12 +250,6 @@ export const model: IStoreModel = {
         await excludeLndICloudBackup();
       }
       await setupApp();
-      log.i("Initializing db for the first time");
-      try {
-        await setupInitialSchema(db);
-      } catch (error: any) {
-        throw new Error("Error creating DB: " + error.message);
-      }
       log.i("Writing lnd.conf");
       await actions.writeConfig();
       if (PLATFORM === "web" && BLIXT_WEB_DEMO && Flavor === "fakelnd") {
