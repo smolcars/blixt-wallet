@@ -1,11 +1,12 @@
 #import "LndMobileToolsTurbo.h"
+#import <react-native-turbo-lnd/liblnd.h>
 
 @implementation LndMobileToolsTurbo
 
 RCT_EXPORT_MODULE()
 
 - (NSNumber *)getStatus {
-  return @0;
+  return @(::getStatus());
 }
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:

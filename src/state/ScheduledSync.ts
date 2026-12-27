@@ -10,6 +10,7 @@ import { PLATFORM } from "../utils/constants";
 
 import logger from "./../utils/log";
 const log = logger("ScheduledSync");
+const SUPPORTS_SCHEDULED_SYNC = PLATFORM === "android" || PLATFORM === "ios";
 
 export interface IScheduledSyncModel {
   initialize: Thunk<IScheduledSyncModel>;
@@ -28,16 +29,23 @@ export interface IScheduledSyncModel {
 }
 
 export const scheduledSync: IScheduledSyncModel = {
-  initialize: thunk(async (actions) => {
-    if (PLATFORM !== "android") {
+  initialize: thunk(async (actions, _, { getState }) => {
+    if (!SUPPORTS_SCHEDULED_SYNC) {
       log.i("initialize(): Platform does not support scheduled sync yet");
       return;
     }
     await actions.retrieveSyncInfo();
+    if (PLATFORM === "ios") {
+      const enabled = (await getItemObject<boolean>(StorageItem.scheduledSyncEnabled)) ?? false;
+      if (enabled && getState().workInfo === "WORK_NOT_EXIST") {
+        await setupScheduledSyncWork();
+        actions.setWorkInfo(await checkScheduledSyncWorkStatus());
+      }
+    }
   }),
 
   retrieveSyncInfo: thunk(async (actions) => {
-    if (PLATFORM !== "android") {
+    if (!SUPPORTS_SCHEDULED_SYNC) {
       log.w("retrieveSyncInfo(): Platform does not support scheduled sync yet");
       return;
     }
@@ -54,7 +62,7 @@ export const scheduledSync: IScheduledSyncModel = {
   }),
 
   setSyncEnabled: thunk(async (actions, enabled) => {
-    if (PLATFORM !== "android") {
+    if (!SUPPORTS_SCHEDULED_SYNC) {
       log.w("setSyncEnabled(): Platform does not support scheduled sync yet");
       return;
     }
