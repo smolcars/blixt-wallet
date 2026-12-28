@@ -2,6 +2,14 @@ import { Action, action, Thunk, thunk, Computed, computed } from "easy-peasy";
 
 import { StorageItem, getItemObject, setItemObject } from "../storage/app";
 import { Alert } from "react-native";
+import {
+  getPin,
+  getSeed as keystoreGetSeed,
+  removeSeed,
+  setSeed,
+  setPin,
+  removePin,
+} from "../storage/keystore";
 
 import logger from "./../utils/log";
 const log = logger("Security");
@@ -60,7 +68,7 @@ export const security: ISecurityModel = {
   }),
 
   checkPincode: thunk(async (actions, pincodeAttempt) => {
-    const pincode = ""; //await getPin();
+    const pincode = await getPin();
     if (pincode === pincodeAttempt) {
       return true;
     }
@@ -77,27 +85,27 @@ export const security: ISecurityModel = {
 
   getSeed: thunk(async (_, _2, { getState }) => {
     if (getState().loggedIn) {
-      return []; //await keystoreGetSeed();
+      return await keystoreGetSeed();
     }
     return null;
   }),
 
   deleteSeedFromDevice: thunk(async (actions) => {
-    // await removeSeed();
+    await removeSeed();
     await setItemObject(StorageItem.seedStored, false);
     actions.setSeedAvailable(false);
   }),
 
   storeSeed: thunk(async (actions, payload) => {
     await setItemObject(StorageItem.seedStored, true);
-    // await setSeed(payload);
+    await setSeed(payload);
     actions.setSeedAvailable(true);
   }),
 
   setPincode: thunk(async (actions, payload, { getState }) => {
     const loginMethods = new Set(getState().loginMethods.values());
     loginMethods.add(LoginMethods.pincode);
-    // await setPin(payload);
+    await setPin(payload);
     await setItemObject(StorageItem.loginMethods, Array.from(loginMethods));
     actions.setLoginMethods(loginMethods);
   }),
@@ -106,7 +114,7 @@ export const security: ISecurityModel = {
     if (await actions.checkPincode(pincodeAttempt)) {
       const loginMethods = new Set(getState().loginMethods.values());
       loginMethods.delete(LoginMethods.pincode);
-      // await removePin();
+      await removePin();
       await setItemObject(StorageItem.loginMethods, Array.from(loginMethods));
       actions.setLoginMethods(loginMethods);
       return true;
