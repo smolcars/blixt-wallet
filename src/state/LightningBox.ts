@@ -123,17 +123,21 @@ export const lightningBox: ILightningBoxModel = {
             let website = null;
             if (payload?.data?.payerdata) {
               try {
-                payerData = JSON.parse(payload?.data?.payerdata);
+                const parsedPayerData = JSON.parse(payload?.data?.payerdata);
                 payerData = {
-                  name: payerData?.name,
-                  email: payerData?.email,
-                  identifier: payerData?.identifier,
+                  name: typeof parsedPayerData?.name === "string" ? parsedPayerData.name : undefined,
+                  email:
+                    typeof parsedPayerData?.email === "string" ? parsedPayerData.email : undefined,
+                  identifier:
+                    typeof parsedPayerData?.identifier === "string"
+                      ? parsedPayerData.identifier
+                      : undefined,
                 };
 
                 if (
-                  (payerData.name && payerData.name?.length > 64) ||
-                  (payerData.email && payerData.email?.length > 64) ||
-                  (payerData.identifier && payerData.identifier?.length > 64)
+                  (payerData.name && payerData.name.length > 64) ||
+                  (payerData.email && payerData.email.length > 64) ||
+                  (payerData.identifier && payerData.identifier.length > 64)
                   // (payerData.pubkey && payerData.pubkey?.length > 64)
                   // TODO auth
                 ) {
@@ -141,9 +145,9 @@ export const lightningBox: ILightningBoxModel = {
                 }
 
                 if (payerData.identifier) {
-                  website = payerData.identifier?.split?.("@")[1];
+                  website = payerData.identifier.split("@")[1] ?? null;
                 } else if (payerData.email) {
-                  website = payerData.email?.split?.("@")[1];
+                  website = payerData.email.split("@")[1] ?? null;
                 }
               } catch (error) {
                 log.e("Failed to parse payerData", [error, payload?.data?.payerdata]);
