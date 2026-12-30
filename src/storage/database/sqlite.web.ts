@@ -36,6 +36,7 @@ export const dropTables = async (db: Database) => {
   await db.executeSql(`DROP TABLE tx_hops`, []);
   await db.executeSql(`DROP TABLE channel_event`, []);
   await db.executeSql(`DROP TABLE contact`, []);
+  await db.executeSql(`DROP TABLE IF EXISTS lnurl_pay_onchain_request`, []);
 };
 
 export const migrateDatabase = async () => {};

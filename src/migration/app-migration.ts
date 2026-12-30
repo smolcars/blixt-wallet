@@ -1,5 +1,6 @@
 import { NativeModules } from "react-native";
 import { Database } from "react-native-turbo-sqlite";
+import { migrateLnurlPayOnchain } from "../storage/database/sqlite-migrations";
 import { LndChainBackend } from "../state/Lightning";
 import {
   getWalletCreated,
@@ -388,4 +389,6 @@ export const appMigration: IAppMigration[] = [
       await setItem(StorageItem.lndChainBackend, "neutrino");
     },
   },
+  // Version 43
+  { beforeLnd: migrateLnurlPayOnchain },
 ];

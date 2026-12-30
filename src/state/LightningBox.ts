@@ -1,247 +1,206 @@
 import { Thunk, thunk } from "easy-peasy";
 import { CONSTANTS, JSHash } from "react-native-hash";
+import { newAddress, sendCustomMessage, subscribeCustomMessages } from "react-native-turbo-lnd";
+import { AddressType } from "react-native-turbo-lnd/protos/lightning_pb";
 
 import { IStoreModel } from "./index";
 import {
-  ILNUrlPayRequest,
   ILNUrlPayRequestMetadata,
-  ILNUrlPayRequestPayerData,
   ILNUrlPayResponse,
   ILNUrlPayResponseError,
-  ILNUrlPayResponsePayerData,
+  ILNUrlOnchainPayResponse,
 } from "./LNURL";
-import { hexToUint8Array, uint8ArrayToUnicodeString, unicodeStringToUint8Array } from "../utils";
-
-import { sendCustomMessage, subscribeCustomMessages } from "react-native-turbo-lnd";
-
+import {
+  bytesToHexString,
+  hexToUint8Array,
+  uint8ArrayToUnicodeString,
+  unicodeStringToUint8Array,
+} from "../utils";
+import {
+  lightningBoxPayRequest,
+  onchainPayResponse,
+  parsePayCallback,
+} from "../utils/lightning-box-pay";
+import {
+  canIssueAddress,
+  saveOnchainRequest,
+  withAddressLock,
+} from "../storage/database/lnurl-pay-onchain";
 import logger from "./../utils/log";
 const log = logger("LightningBox");
 
 const LnurlPayRequestLNP2PType = 32768 + 691;
-const PeerSwapMessagesRange = [42069, 42085];
+
+// A custom message can come from any connected peer. Only the configured
+// Lightning Box may request new wallet addresses.
+async function relayPubkey(server: string): Promise<string> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const response = await fetch(`${server}/getInfo`, {
+      signal: controller.signal as RequestInit["signal"],
+    });
+    if (!response.ok) throw new Error("Lightning Box unavailable");
+    const { identityPubkey } = (await response.json()) as { identityPubkey: string };
+    return identityPubkey.toLowerCase();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 interface ILnurlPayForwardP2PMessage {
   id: number;
-  request:
-    | "LNURLPAY_REQUEST1"
-    | "LNURLPAY_REQUEST1_RESPONSE"
-    | "LNURLPAY_REQUEST2"
-    | "LNURLPAY_REQUEST2_RESPONSE";
-  data: any;
-  metadata?: { lightningAddress?: string };
+  request: "LNURLPAY_REQUEST1" | "LNURLPAY_REQUEST2";
+  data: Record<string, unknown> | null;
+  metadata?: { lightningAddress?: string; supportsPaymentOptions?: boolean };
 }
-
-const lnboxPayerDataRequest: ILNUrlPayRequestPayerData = {
-  name: { mandatory: false },
-  identifier: { mandatory: false },
-  email: { mandatory: false },
-};
 
 export interface ILightningBoxModel {
   initialize: Thunk<ILightningBoxModel>;
-
   subscribeCustomMessages: Thunk<ILightningBoxModel, void, any, IStoreModel>;
 }
 
 export const lightningBox: ILightningBoxModel = {
-  initialize: thunk(async (actions, _) => {
+  initialize: thunk(async (actions) => {
     log.i("Initializing Lightning Box subsystem");
     await actions.subscribeCustomMessages();
   }),
 
   subscribeCustomMessages: thunk(async (_, _2, { getStoreActions, getStoreState }) => {
-    const messageSubscription = subscribeCustomMessages(
-      {},
-      async (customMessage) => {
-        try {
-          log.i("NEW CUSTOM MESSAGE");
-          log.d("customMessage", [customMessage]);
+    let relay: { server: string; pubkey: Promise<string> } | undefined;
+    async function isRelay(peer: Uint8Array) {
+      const { lightningBoxServer: server, lightningBoxAddress } = getStoreState().settings;
+      if (!server || !lightningBoxAddress) return false;
+      if (relay?.server !== server) {
+        relay = { server, pubkey: relayPubkey(server) };
+      }
+      try {
+        return bytesToHexString(peer) === (await relay.pubkey);
+      } catch {
+        relay = undefined;
+        return false;
+      }
+    }
 
-          if (customMessage.type !== LnurlPayRequestLNP2PType) {
-            if (
-              customMessage.type >= PeerSwapMessagesRange[0] ||
-              customMessage.type <= PeerSwapMessagesRange[1]
-            ) {
-              return;
-            }
-            log.e(`Unknown custom message type ${customMessage.type}`);
-            return;
+    async function callback(
+      data: Record<string, unknown>,
+      metadata: string,
+      identifier?: string,
+    ): Promise<ILNUrlPayResponse | ILNUrlOnchainPayResponse | ILNUrlPayResponseError> {
+      const payment = parsePayCallback(data, getStoreState().channel.remoteBalance);
+      if ("status" in payment) return payment;
+      const { msat, payerData, comment, rawPayerData } = payment;
+      // LUD-18 covers the original JSON bytes, including whitespace and field order.
+      const descHash = await JSHash(metadata + rawPayerData, CONSTANTS.HashAlgorithms.sha256);
+
+      if (payment.option === "onchain") {
+        return withAddressLock(async () => {
+          const { db, onChain } = getStoreState();
+          if (!db || !(await canIssueAddress(db, onChain.transactions))) {
+            return { status: "ERROR", reason: "Unsupported paymentOption" } as const;
           }
 
+          const { address } = await newAddress({ type: AddressType.TAPROOT_PUBKEY });
+          if (!address) throw new Error("No address returned");
+          const sat = msat / 1000;
+          await saveOnchainRequest(db, {
+            address,
+            amountSat: String(sat),
+            descriptionHash: descHash,
+            lightningAddress: identifier,
+            comment,
+            lud18PayerData: payerData,
+          });
+          return onchainPayResponse(address, sat);
+        });
+      }
+
+      const { paymentRequest } = await getStoreActions().receive.addInvoice({
+        description: comment ?? "Lightning Box",
+        msat,
+        skipNameDesc: true,
+        tmpData: {
+          payer: null,
+          type: "LIGHTNINGBOX_FORWARD",
+          website: (payerData?.identifier || payerData?.email)?.split("@")[1] ?? null,
+          lightningBox: { descHash: hexToUint8Array(descHash), payerData },
+        },
+      });
+      return {
+        pr: paymentRequest,
+        routes: [],
+        successAction: null,
+        ...(data.paymentOption === "lightning" && { paymentOption: "lightning" }),
+      };
+    }
+
+    subscribeCustomMessages(
+      {},
+      async (customMessage) => {
+        if (customMessage.type !== LnurlPayRequestLNP2PType) return;
+        try {
           const payload = JSON.parse(
             uint8ArrayToUnicodeString(customMessage.data),
           ) as ILnurlPayForwardP2PMessage;
-          log.d("payload", [payload]);
+          if (payload.request !== "LNURLPAY_REQUEST1" && payload.request !== "LNURLPAY_REQUEST2") {
+            return;
+          }
 
-          // The invoice description hash must cover exactly the metadata shown to the payer.
-          const { lightningBoxProfile, lightningBoxAddress } = getStoreState().settings;
+          const { settings, channel, db, onChain } = getStoreState();
+          const { lightningBoxProfile, lightningBoxAddress } = settings;
           const { message, longDescription, picture } = lightningBoxProfile;
-          const identifier = payload.metadata?.lightningAddress;
+          const identifier =
+            typeof payload.metadata?.lightningAddress === "string"
+              ? payload.metadata.lightningAddress
+              : undefined;
           const metadata: ILNUrlPayRequestMetadata = [["text/plain", message]];
           if (longDescription) {
             metadata.push(["text/long-desc", longDescription]);
           }
-          if (typeof identifier === "string" && identifier) {
+          if (identifier) {
             metadata.push(["text/identifier", identifier]);
             if (picture && identifier.toLowerCase() === lightningBoxAddress.toLowerCase()) {
               metadata.push([picture.type, picture.data]);
             }
           }
           const metadataStr = JSON.stringify(metadata);
-
+          const supportsOptions = payload.metadata?.supportsPaymentOptions === true;
+          let data;
           if (payload.request === "LNURLPAY_REQUEST1") {
-            log.d("request === LNURLPAY_REQUEST1");
-
-            const maxSendable = getStoreState().channel.remoteBalance;
-
-            // Omit callback as the server will handle that
-            const lnurlPayResponse: Omit<ILNUrlPayRequest, "callback"> = {
-              tag: "payRequest",
-              minSendable: 1 * 1000,
-              maxSendable: Number(maxSendable) * 1000,
-              metadata: metadataStr,
-              commentAllowed: 500,
-              payerData: lnboxPayerDataRequest,
-            };
-
-            const p2pResponse: ILnurlPayForwardP2PMessage = {
-              id: payload.id,
-              request: "LNURLPAY_REQUEST1_RESPONSE",
-              data: lnurlPayResponse,
-            };
-
-            await sendCustomMessage({
-              data: unicodeStringToUint8Array(JSON.stringify(p2pResponse)),
-              peer: customMessage.peer,
-              type: LnurlPayRequestLNP2PType,
-            });
-          } else if (payload.request === "LNURLPAY_REQUEST2") {
-            log.d("request === LNURLPAY_REQUEST2");
-            let dataToHash = metadataStr;
-
-            let payerData: ILNUrlPayResponsePayerData | undefined = undefined;
-            let website = null;
-            if (payload?.data?.payerdata) {
-              try {
-                const parsedPayerData = JSON.parse(payload?.data?.payerdata);
-                payerData = {
-                  name: typeof parsedPayerData?.name === "string" ? parsedPayerData.name : undefined,
-                  email:
-                    typeof parsedPayerData?.email === "string" ? parsedPayerData.email : undefined,
-                  identifier:
-                    typeof parsedPayerData?.identifier === "string"
-                      ? parsedPayerData.identifier
-                      : undefined,
-                };
-
-                if (
-                  (payerData.name && payerData.name.length > 64) ||
-                  (payerData.email && payerData.email.length > 64) ||
-                  (payerData.identifier && payerData.identifier.length > 64)
-                  // (payerData.pubkey && payerData.pubkey?.length > 64)
-                  // TODO auth
-                ) {
-                  throw new Error("Fields too big");
-                }
-
-                if (payerData.identifier) {
-                  website = payerData.identifier.split("@")[1] ?? null;
-                } else if (payerData.email) {
-                  website = payerData.email.split("@")[1] ?? null;
-                }
-              } catch (error) {
-                log.e("Failed to parse payerData", [error, payload?.data?.payerdata]);
-                const lnurlPayResponse2: ILNUrlPayResponseError = {
-                  status: "ERROR",
-                  reason: "Unable to parse payer data",
-                };
-
-                const p2pResponse: ILnurlPayForwardP2PMessage = {
-                  id: payload.id,
-                  request: "LNURLPAY_REQUEST2_RESPONSE",
-                  data: lnurlPayResponse2,
-                };
-
-                await sendCustomMessage({
-                  data: unicodeStringToUint8Array(JSON.stringify(p2pResponse)),
-                  peer: customMessage.peer,
-                  type: LnurlPayRequestLNP2PType,
-                });
-                return;
-              }
-              dataToHash += payload?.data?.payerdata;
-            }
-
-            const descHash = await JSHash(dataToHash, CONSTANTS.HashAlgorithms.sha256);
-
-            let description = "Lightning Box";
-            if (typeof payload.data.comment === "string") {
-              if (payload.data.comment?.length > 500) {
-                const lnurlPayResponse2: ILNUrlPayResponseError = {
-                  status: "ERROR",
-                  reason: "Comment is too long.",
-                };
-
-                const p2pResponse: ILnurlPayForwardP2PMessage = {
-                  id: payload.id,
-                  request: "LNURLPAY_REQUEST2_RESPONSE",
-                  data: lnurlPayResponse2,
-                };
-
-                await sendCustomMessage({
-                  data: unicodeStringToUint8Array(JSON.stringify(p2pResponse)),
-                  peer: customMessage.peer,
-                  type: LnurlPayRequestLNP2PType,
-                });
-                return;
-              }
-
-              description = payload.data.comment;
-            }
-
-            // TODO(hsjoberg): LUD-12 to NameDesc is not working properly
-
-            getStoreActions().receive.addInvoice({
-              description, // TODO this is ass. Add a new db field
-              sat: Math.floor(payload.data.amount / 1000),
-              skipNameDesc: true,
-              tmpData: {
-                callback: async (pr: string) => {
-                  const lnurlPayResponse2: ILNUrlPayResponse = {
-                    pr,
-                    routes: [],
-                    successAction: null,
-                  };
-
-                  const p2pResponse: ILnurlPayForwardP2PMessage = {
-                    id: payload.id,
-                    request: "LNURLPAY_REQUEST2_RESPONSE",
-                    data: lnurlPayResponse2,
-                  };
-
-                  await sendCustomMessage({
-                    data: unicodeStringToUint8Array(JSON.stringify(p2pResponse)),
-                    peer: customMessage.peer,
-                    type: LnurlPayRequestLNP2PType,
-                  });
-                },
-                payer: null,
-                type: "LIGHTNINGBOX_FORWARD",
-                website,
-                lightningBox: {
-                  descHash: hexToUint8Array(descHash),
-                  payerData,
-                },
-              },
+            const available =
+              supportsOptions &&
+              !!db &&
+              (await isRelay(customMessage.peer)) &&
+              (await canIssueAddress(db, onChain.transactions).catch(() => false));
+            data = lightningBoxPayRequest(
+              metadataStr,
+              channel.remoteBalance,
+              supportsOptions,
+              available,
+            );
+          } else if (
+            payload.data?.paymentOption === "onchain" &&
+            (!supportsOptions || !(await isRelay(customMessage.peer)))
+          ) {
+            data = { status: "ERROR", reason: "Unsupported paymentOption" };
+          } else {
+            data = await callback(payload.data ?? {}, metadataStr, identifier).catch(() => {
+              log.w("Failed to create Lightning Box payment request");
+              return { status: "ERROR", reason: "Unable to create payment request" };
             });
           }
+
+          const response = { id: payload.id, request: `${payload.request}_RESPONSE`, data };
+          await sendCustomMessage({
+            data: unicodeStringToUint8Array(JSON.stringify(response)),
+            peer: customMessage.peer,
+            type: LnurlPayRequestLNP2PType,
+          });
         } catch (error: any) {
           log.e("Error processing custom message", [error.message]);
         }
       },
-      (err) => {
-        log.w("An error occourred subscribing to custom messages", [err]);
-      },
+      (err) => log.w("An error occurred subscribing to custom messages", [err]),
     );
   }),
 };

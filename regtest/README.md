@@ -103,6 +103,34 @@ bun run regtest open-channel <pubkey> [amt] [push] # Open a channel from lsp to 
    ```
    When Blixt is online and connected to `lsp`, Lightning Box forwards the LNURL-pay request over LN P2P directly to Blixt. When Blixt is offline, Lightning Box accepts it custodially.
 
+#### Receive Bitcoin on-chain with LNURL-pay
+
+Use a relay with [payment option forwarding](https://github.com/hsjoberg/lightning-box/pull/11).
+Until the relay change lands on master, set `LIGHTNING_BOX_REF=t3/lnurl-pay-payment-options`
+in your environment and run `bun run regtest:up -- --rebuild`. Older relays keep the
+Lightning-only response.
+Blixt checks the connected peer against the configured relay's `/getInfo` public key
+before issuing a fresh Taproot (P2TR) address. The minimum is 330 sats. To limit address
+gaps during seed recovery, issuance pauses if none of the last 100 destinations
+has a confirmed output. A payment to one of those addresses reopens issuance
+once it confirms.
+
+With Blixt online, request two destinations for the same amount using different comments.
+On the local regtest setup, the first request can be made with:
+
+```sh
+curl -G http://127.0.0.1:18081/lightning-address/alice/send \
+  --data-urlencode amount=25000000 --data-urlencode paymentOption=onchain \
+  --data-urlencode 'comment=Lunch' --data-urlencode 'payerdata={"name":"Carol","identifier":"carol@example.com"}'
+```
+
+Each callback should return a distinct `paymentDestination` and a `bitcoin:` URI
+for 0.00025000 BTC. Restart the wallet and use `bun run regtest:fund <paymentDestination> 0.00025 1`
+for each address in reverse order. Check the comment and payer in the Bitcoin transaction
+log and details. Blixt matches the wallet-owned outputs for each address and exact amount.
+The payer fields are self-reported. They live in local SQLite and cannot be recovered
+from the seed. No comment or payer data is included in the Bitcoin URI.
+
 ## Environment Overrides
 
 All ports, images, and upstream Git refs can be overridden via environment variables:

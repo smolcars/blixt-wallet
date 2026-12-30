@@ -251,6 +251,9 @@ function loadLightningBoxModule(lnd) {
     plugins: ["@babel/plugin-transform-typescript", "@babel/plugin-transform-modules-commonjs"],
   });
   const imports = {
+    "../utils/lightning-box-pay": require("../src/utils/lightning-box-pay.ts"),
+    "../storage/database/lnurl-pay-onchain": require("../src/storage/database/lnurl-pay-onchain.ts"),
+    "react-native-turbo-lnd/protos/lightning_pb": { AddressType: {} },
     "react-native-hash": {
       CONSTANTS: { HashAlgorithms: { sha256: "sha256" } },
       JSHash: async () => "00".repeat(32),
@@ -403,9 +406,6 @@ test("Lightning Box LUD-18 payerdata flows into settled push notification", asyn
     peer: Uint8Array.from([1, 2, 3]),
     data: Uint8Array.from(Buffer.from(JSON.stringify(p2pPayload), "utf8")),
   });
-
-  // Wait a tick for addInvoice thunk inside subscribeCustomMessages to complete
-  await new Promise((resolve) => setTimeout(resolve, 10));
 
   await onInvoice({
     rHash: rHashBytes,
