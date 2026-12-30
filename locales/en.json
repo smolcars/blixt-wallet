@@ -376,7 +376,7 @@
     "lightningAddress": "Lightning Address",
     "comment": "Payer comment",
     "payerName": "Payer name",
-    "payerIdentifier": "Payer identifier",
+    "payerLightningAddress": "Payer's Lightning Address",
     "payerEmail": "Payer email",
     "numConfirmations": "Confirmations",
     "blockHeight": "Block height",

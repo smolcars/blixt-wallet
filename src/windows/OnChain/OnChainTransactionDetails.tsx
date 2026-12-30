@@ -117,7 +117,7 @@ export default function OnChainTransactionDetails({ navigation, route }: ITransa
                     ) : null}
                     {receipt.lud18PayerData?.identifier ? (
                       <MetaData
-                        title={t("payerIdentifier")}
+                        title={t("payerLightningAddress")}
                         data={receipt.lud18PayerData.identifier}
                       />
                     ) : null}
