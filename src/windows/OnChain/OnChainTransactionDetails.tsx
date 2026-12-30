@@ -3,6 +3,7 @@ import { StyleSheet, Linking, ScrollView, View } from "react-native";
 import Clipboard from "@react-native-clipboard/clipboard";
 import { Body, Card, Text, CardItem, H1 } from "native-base";
 import { Button } from "../../components/Button";
+import { MetaData, PayerMetaData } from "../../components/TransactionMetaData";
 import { fromUnixTime } from "date-fns";
 import { RouteProp } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -16,29 +17,6 @@ import { constructOnchainExplorerUrl } from "../../utils/onchain-explorer";
 
 import { useTranslation } from "react-i18next";
 import { namespaces } from "../../i18n/i18n.constants";
-
-interface IMetaDataProps {
-  title: string;
-  data: string;
-}
-const MetaData = ({ title, data }: IMetaDataProps) => {
-  const t = useTranslation(namespaces.onchain.onChainTransactionDetails).t;
-
-  return (
-    <Text
-      style={style.detailText}
-      onPress={() => {
-        Clipboard.setString(data);
-        toast(t("msg.clipboardCopy", { ns: namespaces.common }), undefined, "warning");
-      }}
-    >
-      <Text style={{ fontWeight: "bold" }}>
-        {title}:{"\n"}
-      </Text>
-      {data}
-    </Text>
-  );
-};
 
 export interface ITransactionDetailsProps {
   navigation: StackNavigationProp<OnChainStackParamList, "OnChainTransactionDetails">;
@@ -107,23 +85,15 @@ export default function OnChainTransactionDetails({ navigation, route }: ITransa
                     />
                     <MetaData title={t("destAddresses")} data={receipt.address} />
                     {receipt.lightningAddress ? (
-                      <MetaData title={t("lightningAddress")} data={receipt.lightningAddress} />
+                      <MetaData
+                        title={t("generic.lightningAddress", { ns: namespaces.common })}
+                        data={receipt.lightningAddress}
+                      />
                     ) : null}
                     {receipt.comment ? (
                       <MetaData title={t("comment")} data={receipt.comment} />
                     ) : null}
-                    {receipt.lud18PayerData?.name ? (
-                      <MetaData title={t("payerName")} data={receipt.lud18PayerData.name} />
-                    ) : null}
-                    {receipt.lud18PayerData?.identifier ? (
-                      <MetaData
-                        title={t("payerLightningAddress")}
-                        data={receipt.lud18PayerData.identifier}
-                      />
-                    ) : null}
-                    {receipt.lud18PayerData?.email ? (
-                      <MetaData title={t("payerEmail")} data={receipt.lud18PayerData.email} />
-                    ) : null}
+                    <PayerMetaData payerData={receipt.lud18PayerData} />
                   </View>
                 ))
               ) : (
