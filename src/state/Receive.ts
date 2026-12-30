@@ -37,21 +37,19 @@ interface IInvoiceTempData {
   payer: string | null;
   type: ITransaction["type"];
   website: string | null;
-  callback?: (pr: string) => void;
   lightningBox?: {
     descHash: Uint8Array;
     payerData?: ILNUrlPayResponsePayerData;
   };
 }
 
-interface IReceiveModelAddInvoicePayload {
+type IReceiveModelAddInvoicePayload = {
   description: string;
-  sat: number;
   expiry?: number;
   tmpData?: IInvoiceTempData;
   preimage?: Uint8Array;
   skipNameDesc?: boolean;
-}
+} & ({ sat: number } | { msat: number });
 
 interface IReceiveModelAddInvoiceBlixtLspPayload {
   description: string;
@@ -145,7 +143,7 @@ export const receive: IReceiveModel = {
       : setupDescription(payload.description, name);
 
     const result = await addInvoice({
-      value: BigInt(payload.sat),
+      ...("msat" in payload ? { valueMsat: BigInt(payload.msat) } : { value: BigInt(payload.sat) }),
       memo: description,
       expiry: payload.expiry ? BigInt(payload.expiry) : BigInt(invoiceExpiry),
       descriptionHash: payload.tmpData?.lightningBox?.descHash,
@@ -347,10 +345,6 @@ export const receive: IReceiveModel = {
             // We can now delete the temp data
             // as the invoice has been settled
             actions.deleteInvoiceTmpData(rHash);
-          } else if (invoice.state === Invoice_InvoiceState.OPEN) {
-            if (tmpData.callback) {
-              tmpData.callback(invoice.paymentRequest);
-            }
           }
 
           if (

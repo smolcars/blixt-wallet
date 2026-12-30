@@ -2,6 +2,12 @@ import { Action, action, Thunk, thunk, Computed, computed } from "easy-peasy";
 
 import { IStoreModel } from "./index";
 import { toast } from "../utils";
+import {
+  isReservedAddress,
+  matchOnchainRequests,
+  OnchainReceipt,
+  withAddressLock,
+} from "../storage/database/lnurl-pay-onchain";
 
 import {
   getTransactions,
@@ -28,6 +34,7 @@ const log = logger("OnChain");
 
 export interface IBlixtTransaction extends Transaction {
   type: "NORMAL" | "CHANNEL_OPEN" | "CHANNEL_CLOSE";
+  lnurlPayReceipts?: OnchainReceipt[];
 }
 
 export interface ISetTransactionsPayload {
@@ -93,7 +100,7 @@ export interface IOnChainModel {
   transactions: IBlixtTransaction[];
   transactionSubscriptionStarted: boolean;
 
-  getOnChainTransactionByTxId: Computed<IOnChainModel, (txId: string) => Transaction | undefined>;
+  getOnChainTransactionByTxId: Computed<IOnChainModel, (txId: string) => IBlixtTransaction | undefined>;
 
   transactionNotificationBlacklist: string[];
   bumpFee: Thunk<IOnChainModel, IBumpFeePayload, any, any, Promise<BumpFeeResponse>>;
@@ -130,9 +137,8 @@ export const onChain: IOnChainModel = {
                 message: "Received on-chain transaction",
               });
               actions.addToTransactionNotificationBlacklist(transaction.txHash);
-
-              actions.getTransactions();
             }
+            if (transaction.amount > 0n) await actions.getTransactions();
           } catch (error: any) {
             toast(error.message, undefined, "danger");
           }
@@ -156,30 +162,23 @@ export const onChain: IOnChainModel = {
     actions.setUnconfirmedBalance(walletBalanceResponse);
   }),
 
-  getAddress: thunk(async (actions, { forceNew, p2wkh }) => {
+  getAddress: thunk(async (actions, { forceNew, p2wkh }, { getStoreState }) => {
     try {
-      let type: AddressType;
-
-      if (forceNew) {
-        if (p2wkh) {
-          type = AddressType.WITNESS_PUBKEY_HASH;
-        } else {
-          type = AddressType.TAPROOT_PUBKEY;
+      await withAddressLock(async () => {
+        const { db } = getStoreState();
+        const fresh = p2wkh ? AddressType.WITNESS_PUBKEY_HASH : AddressType.TAPROOT_PUBKEY;
+        const unused = p2wkh
+          ? AddressType.UNUSED_WITNESS_PUBKEY_HASH
+          : AddressType.UNUSED_TAPROOT_PUBKEY;
+        let type = forceNew || !db ? fresh : unused;
+        let result = await newAddress({ type });
+        if (db && type === unused && (await isReservedAddress(db, result.address))) {
+          type = fresh;
+          result = await newAddress({ type });
         }
-      } else {
-        if (p2wkh) {
-          type = AddressType.UNUSED_WITNESS_PUBKEY_HASH;
-        } else {
-          type = AddressType.UNUSED_TAPROOT_PUBKEY;
-        }
-      }
-
-      const newAddressResponse = await newAddress({
-        type,
+        actions.setAddress(result);
+        actions.setAddressType(type);
       });
-
-      actions.setAddress(newAddressResponse);
-      actions.setAddressType(type);
     } catch (error: any) {
       throw new Error("Error while generating bitcoin address: " + error.message);
     }
@@ -188,6 +187,13 @@ export const onChain: IOnChainModel = {
   getTransactions: thunk(async (actions, _, { getStoreState }) => {
     const transactionDetails = await getTransactions(create(GetTransactionsRequestSchema));
     const channelEvents = getStoreState().channel.channelEvents;
+    const db = getStoreState().db;
+    const receipts = db
+      ? await matchOnchainRequests(db, transactionDetails.transactions).catch((error) => {
+          log.w("Failed to load LNURL-pay on-chain receipts", [error]);
+          return undefined;
+        })
+      : undefined;
 
     const transactions: IBlixtTransaction[] = [];
     for (const tx of transactionDetails.transactions) {
@@ -208,6 +214,7 @@ export const onChain: IOnChainModel = {
       transactions.push({
         ...tx,
         type,
+        lnurlPayReceipts: receipts?.get(tx.txHash),
       });
     }
 

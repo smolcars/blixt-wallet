@@ -27,9 +27,17 @@ export const OnChainTransactionItem = ({
     text = <Text>Error</Text>;
   } else if (transaction.type === "NORMAL" && transaction.amount > 0) {
     icon = <Icon type="AntDesign" name="plus" style={{ color: blixtTheme.green }} />;
+    const receipts = transaction.lnurlPayReceipts;
+    const [receipt] = receipts ?? [];
+    const payerData = receipt?.lud18PayerData;
+    const payer = payerData?.identifier || payerData?.email || payerData?.name;
     text = (
-      <Text style={{ fontSize: 13 }} note={true}>
-        Received Bitcoin
+      <Text style={{ fontSize: 13 }} note={true} numberOfLines={2}>
+        {receipts?.length === 1
+          ? ["LNURL-pay", payer, receipt.comment].filter(Boolean).join(" · ")
+          : receipts?.length
+            ? `LNURL-pay × ${receipts.length}`
+            : "Received Bitcoin"}
       </Text>
     );
   } else if (transaction.type === "NORMAL" && transaction.amount < 0) {
