@@ -41,7 +41,7 @@ export const setItemObject = async <T>(key: string, value: T) => await setItem(k
 export const getItemObject = async (key: string) => JSON.parse(await getItem(key) || "null");
 
 export const removeItem = async (key: string) => {
-  await Keychain.resetInternetCredentials(credentialKey(key));
+  await Keychain.resetInternetCredentials({ server: credentialKey(key) });
 }
 
 export const setSeed = async (seed: string[]) => setItemObject("seed", seed);

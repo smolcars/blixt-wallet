@@ -114,3 +114,6 @@ devenv.local.nix
 
 # Electrobun
 electrobun/vendor
+
+# Local regtest dev network runtime state
+regtest/.data

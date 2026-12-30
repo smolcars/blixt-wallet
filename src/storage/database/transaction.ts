@@ -94,6 +94,7 @@ export interface ITransactionHop {
 
 export const clearTransactions = async (db: Database) => {
   await query(db, `DELETE FROM tx`, []);
+  await query(db, `DELETE FROM lnurl_pay_onchain_request`, []);
 };
 
 export const createTransaction = async (

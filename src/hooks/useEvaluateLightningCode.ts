@@ -1,4 +1,6 @@
 import { Alert } from "../utils/alert";
+import { Chain } from "../utils/build";
+import { getLnurlProtocol } from "../utils/lnurl";
 import { useStoreActions } from "../state/store";
 import type { PreparedPayment } from "../state/Send";
 
@@ -41,10 +43,12 @@ export default function useEvaluateLightningCode() {
           code.startsWith("lnurlw:") ||
           code.startsWith("lnurlc:")
         ) {
-          code = "https://" + code.substring(9).split(/[\s&]/)[0];
+          const target = code.substring(9).split(/[\s&]/)[0];
+          code = `${getLnurlProtocol(target, Chain)}://${target}`;
           type = await setLNUrl({ url: code });
         } else if (code.startsWith("keyauth://")) {
-          code = "https://" + code.substring(10).split(/[\s&]/)[0];
+          const target = code.substring(10).split(/[\s&]/)[0];
+          code = `${getLnurlProtocol(target, Chain)}://${target}`;
           type = await setLNUrl({ url: code });
         } else {
           type = await setLNUrl({ bech32data: code });

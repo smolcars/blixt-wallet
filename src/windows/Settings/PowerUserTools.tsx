@@ -333,7 +333,7 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
         return;
       }
 
-      if (PLATFORM === "android") {
+      if (PLATFORM === "android" || PLATFORM === "ios") {
         await setSyncEnabled(false);
         await changeScheduledSyncEnabled(false);
       }
@@ -731,7 +731,7 @@ export default function PowerUserTools({ navigation }: IPowerUserToolsProps) {
           },
         ]
       : []),
-    ...(PLATFORM === "android"
+    ...(PLATFORM === "android" || PLATFORM === "ios"
       ? [
           {
             type: "item",

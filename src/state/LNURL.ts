@@ -23,6 +23,8 @@ import secp256k1 from "secp256k1";
 import { connectPeer, signMessage, subscribeInvoices } from "react-native-turbo-lnd";
 import type { PreparedPayment } from "./Send";
 
+import { Chain } from "../utils/build";
+import { getLnurlProtocol } from "../utils/lnurl";
 import logger from "./../utils/log";
 const log = logger("LNURL");
 
@@ -117,6 +119,14 @@ export interface ILNUrlPayResponsePayerData {
   identifier?: string;
 }
 
+export interface ILNUrlPaymentOption {
+  id: string;
+  type: string;
+  available?: boolean;
+  minSendable?: number;
+  maxSendable?: number;
+}
+
 export interface ILNUrlPayRequest {
   callback: string;
   maxSendable: number;
@@ -126,9 +136,11 @@ export interface ILNUrlPayRequest {
   disposable?: boolean | null;
   tag: "payRequest";
   payerData?: ILNUrlPayRequestPayerData;
+  paymentOptions?: ILNUrlPaymentOption[];
 }
 
 export interface ILNUrlPayResponse {
+  paymentOption?: string;
   pr: string;
   successAction:
     | ILNUrlPayResponseSuccessActionAes
@@ -137,6 +149,13 @@ export interface ILNUrlPayResponse {
     | null;
   routes: any[]; // NOT SUPPORTED
   disposable?: boolean | null;
+}
+
+export interface ILNUrlOnchainPayResponse {
+  status: "OK";
+  paymentOption: "onchain";
+  paymentDestination: string;
+  paymentURI: string;
 }
 
 export interface ILNUrlPayResponseSuccessActionUrl {
@@ -646,7 +665,8 @@ export const lnUrl: ILNUrlModel = {
     }
 
     // Normal LNURL fetch request follows:
-    const lnurlPayUrl = `https://${domain}/.well-known/lnurlp/${username}`;
+    const protocol = getLnurlProtocol(domain, Chain);
+    const lnurlPayUrl = `${protocol}://${domain}/.well-known/lnurlp/${username}`;
     actions.setLNUrlStr(lnurlPayUrl);
     actions.setLightningAddress(lightningAddress.toLowerCase());
 

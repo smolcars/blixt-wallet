@@ -72,7 +72,11 @@ test("macOS keychain names are isolated while mobile credential names stay uncha
         keys.push(key);
         return { password: "probe" };
       },
-      resetInternetCredentials: async (key) => keys.push(key),
+      resetInternetCredentials: async (options) => {
+        assert.equal(typeof options, "object");
+        assert.notEqual(options, null);
+        keys.push(options.server);
+      },
     };
     const module = { exports: {} };
     new Function("require", "module", "exports", code)(

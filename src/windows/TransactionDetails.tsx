@@ -30,7 +30,7 @@ import { extractDescription } from "../utils/NameDesc";
 import { smallScreen } from "../utils/device";
 import CopyAddress from "../components/CopyAddress";
 import { MapStyle } from "../utils/google-maps";
-import TextLink from "../components/TextLink";
+import { IMetaDataProps, MetaData, PayerMetaData } from "../components/TransactionMetaData";
 import { ITransaction } from "../storage/database/transaction";
 import { blixtTheme } from ".././native-base-theme/variables/commonColor";
 import { PLATFORM } from "../utils/constants";
@@ -41,30 +41,7 @@ import { namespaces } from "../i18n/i18n.constants";
 
 const durationAsSeconds = (n: number) => `${(n / 1000).toFixed(2)}s`;
 
-interface IMetaDataProps {
-  title: string;
-  data: string;
-  url?: string;
-}
-function MetaData({ title, data, url }: IMetaDataProps) {
-  return (
-    <Text
-      style={style.detailText}
-      onPress={() => {
-        Clipboard.setString(data);
-        toast("Copied to clipboard", undefined, "warning");
-      }}
-    >
-      <Text style={{ fontWeight: "bold" }}>
-        {title}:{"\n"}
-      </Text>
-      {!url && data}
-      {url && <TextLink url={url}>{data}</TextLink>}
-    </Text>
-  );
-}
-
-function MetaDataLightningAddress({ title, data: lightningAddress, url }: IMetaDataProps) {
+function MetaDataLightningAddress({ title, data: lightningAddress }: IMetaDataProps) {
   const getContactByLightningAddress = useStoreState(
     (actions) => actions.contacts.getContactByLightningAddress,
   );
@@ -309,11 +286,11 @@ export default function TransactionDetails({ route, navigation }: ITransactionDe
                   data={transaction.lightningAddress}
                 />
               )}
-              {direction === "receive" && !transaction.tlvRecordName && !!transaction.payer && (
-                <MetaData title={t("payer")} data={transaction.payer} />
-              )}
-              {direction === "receive" && !!transaction.tlvRecordName && (
-                <MetaData title={t("payer")} data={transaction.tlvRecordName} />
+              {direction === "receive" && (
+                <PayerMetaData
+                  payerData={transaction.lud18PayerData}
+                  fallbackPayer={transaction.tlvRecordName || transaction.payer}
+                />
               )}
               {direction === "send" && !!name && <MetaData title={t("recipient")} data={name} />}
               {!!description && (

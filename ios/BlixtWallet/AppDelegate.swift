@@ -14,10 +14,28 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     reactNativeDelegate.dependencyProvider = RCTAppDependencyProvider()
     return RCTReactNativeFactory(delegate: reactNativeDelegate)
   }()
+
+  @MainActor static func currentLaunchMode() -> String {
+    if UIApplication.shared.applicationState != .background {
+      return "foreground"
+    }
+    let started = (UIApplication.shared.delegate as? AppDelegate)?.hasStartedReactNative ?? false
+    return started ? "minimized" : "headless"
+  }
+
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    LndMobileScheduledSync.shared.registerBackgroundTasks()
+    return true
+  }
 }
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
+  private var hasStartedScene = false
+  private var pendingURLContexts: Set<UIOpenURLContext> = []
 
   func scene(
     _ scene: UIScene,
@@ -30,10 +48,37 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     let window = UIWindow(windowScene: windowScene)
     self.window = window
     appDelegate.window = window
+    pendingURLContexts = connectionOptions.urlContexts
+
+    // iOS may pre-connect a scene in the background during a headless BGTaskScheduler launch.
+    // Defer starting React Native until the scene actually enters the foreground.
+    if windowScene.activationState == .foregroundActive
+        || windowScene.activationState == .foregroundInactive
+        || UIApplication.shared.applicationState != .background {
+      startReactNativeIfNeeded(scene: scene)
+    }
+  }
+
+  func sceneWillEnterForeground(_ scene: UIScene) {
+    startReactNativeIfNeeded(scene: scene)
+  }
+
+  func sceneDidBecomeActive(_ scene: UIScene) {
+    startReactNativeIfNeeded(scene: scene)
+  }
+
+  private func startReactNativeIfNeeded(scene: UIScene) {
+    guard !hasStartedScene,
+          let window,
+          let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+    hasStartedScene = true
 
     // Only a newly created React host reads launch options for Linking.getInitialURL().
     let reusingHost = appDelegate.hasStartedReactNative
-    let launchOptions = connectionOptions.urlContexts.first.map {
+    appDelegate.hasStartedReactNative = true
+    let urlContexts = pendingURLContexts
+    pendingURLContexts = []
+    let launchOptions = urlContexts.first.map {
       [UIApplication.LaunchOptionsKey.url: $0.url]
     }
     appDelegate.reactNativeFactory.startReactNative(
@@ -41,16 +86,24 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       in: window,
       launchOptions: reusingHost ? nil : launchOptions
     )
-    appDelegate.hasStartedReactNative = true
-    if reusingHost {
-      self.scene(scene, openURLContexts: connectionOptions.urlContexts)
+    if reusingHost && !urlContexts.isEmpty {
+      self.scene(scene, openURLContexts: urlContexts)
     }
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    if !hasStartedScene {
+      pendingURLContexts.formUnion(URLContexts)
+      startReactNativeIfNeeded(scene: scene)
+      return
+    }
     for context in URLContexts {
       RCTLinkingManager.application(UIApplication.shared, open: context.url, options: [:])
     }
+  }
+
+  func sceneDidEnterBackground(_ scene: UIScene) {
+    LndMobileScheduledSync.shared.reconcileScheduleIfNeeded()
   }
 }
 

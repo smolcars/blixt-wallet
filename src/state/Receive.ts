@@ -38,21 +38,19 @@ interface IInvoiceTempData {
   payer: string | null;
   type: ITransaction["type"];
   website: string | null;
-  callback?: (pr: string) => void;
   lightningBox?: {
     descHash: Uint8Array;
     payerData?: ILNUrlPayResponsePayerData;
   };
 }
 
-interface IReceiveModelAddInvoicePayload {
+type IReceiveModelAddInvoicePayload = {
   description: string;
-  sat: number;
   expiry?: number;
   tmpData?: IInvoiceTempData;
   preimage?: Uint8Array;
   skipNameDesc?: boolean;
-}
+} & ({ sat: number } | { msat: number });
 
 interface IReceiveModelAddInvoiceBlixtLspPayload {
   description: string;
@@ -146,7 +144,7 @@ export const receive: IReceiveModel = {
       : setupDescription(payload.description, name);
 
     const result = await addInvoice({
-      value: BigInt(payload.sat),
+      ...("msat" in payload ? { valueMsat: BigInt(payload.msat) } : { value: BigInt(payload.sat) }),
       memo: description,
       expiry: payload.expiry ? BigInt(payload.expiry) : BigInt(invoiceExpiry),
       descriptionHash: payload.tmpData?.lightningBox?.descHash,
@@ -240,11 +238,12 @@ export const receive: IReceiveModel = {
             }
           }
 
+          const existingTransaction = getStoreState().transaction?.getTransactionByRHash?.(rHash);
           const tmpData: IInvoiceTempData = getState().invoiceTempData[rHash] ?? {
             rHash,
-            payer: null,
-            type: "NORMAL",
-            website: null,
+            payer: existingTransaction?.payer ?? null,
+            type: existingTransaction?.type ?? "NORMAL",
+            website: existingTransaction?.website ?? null,
           };
 
           const transaction: ITransaction = {
@@ -280,7 +279,8 @@ export const receive: IReceiveModel = {
 
             preimage: invoice.rPreimage,
             lnurlPayResponse: null,
-            lud18PayerData: tmpData.lightningBox?.payerData ?? null,
+            lud18PayerData:
+              tmpData.lightningBox?.payerData ?? existingTransaction?.lud18PayerData ?? null,
 
             hops: [],
           };
@@ -329,10 +329,9 @@ export const receive: IReceiveModel = {
               invoice.amtPaidSat,
               bitcoinUnit,
             )} (${valFiat.toFixed(2)} ${fiatUnit})`;
-            if (transaction.tlvRecordName ?? transaction.payer ?? transaction.website) {
-              message += ` from ${
-                transaction.tlvRecordName ?? transaction.payer ?? transaction.website
-              }`;
+            const sender = formatReceivedPaymentSender(transaction);
+            if (sender) {
+              message += ` from ${sender}`;
             }
             if (tlvRecordWhatSatMessage) {
               message += ` with the message: ` + tlvRecordWhatSatMessage;
@@ -347,10 +346,6 @@ export const receive: IReceiveModel = {
             // We can now delete the temp data
             // as the invoice has been settled
             actions.deleteInvoiceTmpData(rHash);
-          } else if (invoice.state === Invoice_InvoiceState.OPEN) {
-            if (tmpData.callback) {
-              tmpData.callback(invoice.paymentRequest);
-            }
           }
 
           if (
@@ -410,6 +405,35 @@ export const receive: IReceiveModel = {
   invoiceSubscriptionStarted: false,
   invoiceTempData: {},
 };
+
+export function formatReceivedPaymentSender(
+  transaction: Pick<ITransaction, "lud18PayerData" | "tlvRecordName" | "payer" | "website">,
+): string | null {
+  const payerData = transaction.lud18PayerData;
+  if (payerData) {
+    const name = typeof payerData.name === "string" ? payerData.name.trim() : "";
+    const identifier = typeof payerData.identifier === "string" ? payerData.identifier.trim() : "";
+    const email = typeof payerData.email === "string" ? payerData.email.trim() : "";
+    const contact = identifier || email;
+
+    if (name && contact) {
+      return name.toLowerCase() === contact.toLowerCase() ? contact : `${name} (${contact})`;
+    }
+    if (contact) {
+      return contact;
+    }
+    if (name) {
+      return name;
+    }
+  }
+
+  const tlvRecordName =
+    typeof transaction.tlvRecordName === "string" ? transaction.tlvRecordName.trim() : "";
+  const payer = typeof transaction.payer === "string" ? transaction.payer.trim() : "";
+  const website = typeof transaction.website === "string" ? transaction.website.trim() : "";
+
+  return tlvRecordName || payer || website || null;
+}
 
 function decodeInvoiceState(invoiceState: Invoice_InvoiceState) {
   switch (invoiceState) {
