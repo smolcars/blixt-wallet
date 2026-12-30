@@ -1,0 +1,40 @@
+diff --git a/windows/RNSVG/RNSVG.vcxproj b/windows/RNSVG/RNSVG.vcxproj
+index b887e970..22b4d603 100644
+--- a/windows/RNSVG/RNSVG.vcxproj
++++ b/windows/RNSVG/RNSVG.vcxproj
+@@ -2,6 +2,12 @@
+ <!-- This project was created with react-native-windows 0.74.9 -->
+ <Project ToolsVersion="Current" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+   <Import Project="$(SolutionDir)\ExperimentalFeatures.props" Condition="Exists('$(SolutionDir)\ExperimentalFeatures.props')" />
++  <PropertyGroup>
++    <!-- Modern RNW apps select their architecture with RnwNewArch. Resolve it
++         before choosing project globals; RNW's later imports are too late here.
++         Older apps that only set UseFabric retain their existing behavior. -->
++    <UseFabric Condition="'$(RnwNewArch)' != ''">$(RnwNewArch)</UseFabric>
++  </PropertyGroup>
+   <Choose>
+     <When Condition="'$(UseFabric)'!='true'">
+       <PropertyGroup Label="Globals">
+@@ -70,13 +76,13 @@
+     </ProjectConfiguration>
+   </ItemGroup>
+   <PropertyGroup Label="Globals">
+-    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
++    <WindowsTargetPlatformVersion Condition="'$(UseFabric)' != 'true' Or '$(WindowsTargetPlatformVersion)' == ''">10.0</WindowsTargetPlatformVersion>
+     <WindowsTargetPlatformMinVersion>10.0.18362.0</WindowsTargetPlatformMinVersion>
+   </PropertyGroup>
+   <PropertyGroup Label="Configuration">
+     <ConfigurationType>DynamicLibrary</ConfigurationType>
+     <CharacterSet>Unicode</CharacterSet>
+-    <PlatformToolset>v143</PlatformToolset>
++    <PlatformToolset Condition="'$(PlatformToolset)' == ''">$(DefaultPlatformToolset)</PlatformToolset>
+     <GenerateManifest>false</GenerateManifest>
+   </PropertyGroup>
+   <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+@@ -303,4 +309,4 @@
+     <Error Condition="'$(UseFabric)'=='true' And !Exists('$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppLib.props')" Text="$([System.String]::Format('$(ErrorText)', '$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppLib.props'))" />
+     <Error Condition="'$(UseFabric)'=='true' And !Exists('$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppLib.targets')" Text="$([System.String]::Format('$(ErrorText)', '$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.Composition.CppLib.targets'))" />
+   </Target>
+-</Project>
+\ No newline at end of file
++</Project>

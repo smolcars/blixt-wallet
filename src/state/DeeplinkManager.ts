@@ -11,6 +11,7 @@ import { namespaces } from "../i18n/i18n.constants";
 import { Chain, LnBech32Prefix } from "../utils/build";
 import { PLATFORM } from "../utils/constants";
 import NativeBlixtTools from "../turbomodules/NativeBlixtTools";
+import { startWindowsDeeplinks } from "../utils/windows-deeplinks";
 
 import { getLnurlProtocol } from "../utils/lnurl";
 import logger from "./../utils/log";
@@ -30,6 +31,13 @@ export interface IDeeplinkManager {
 
 export const deeplinkManager: IDeeplinkManager = {
   initialize: thunk((actions) => {
+    if (PLATFORM === "windows") {
+      startWindowsDeeplinks(async url => {
+        const result = await actions.checkDeeplink(url);
+        if (result) result(getNavigator());
+      });
+      return;
+    }
     actions.setupAppStateChangeListener();
     // Used for checking for URL intent invocations
     if (["android", "ios", "macos"].includes(PLATFORM)) {

@@ -37,6 +37,11 @@ const getRestartDialogStrings = () => {
 };
 
 export async function restartApp(options: { stopDaemonFirst?: boolean } = {}) {
+  if (!canRestartInCurrentRuntime) {
+    showRestartNeededAlert({ mode: "notice" });
+    return;
+  }
+
   const { stopDaemonFirst = canRestartInCurrentRuntime } = options;
 
   if (stopDaemonFirst) {
@@ -71,6 +76,11 @@ export function showRestartNeededAlert(options: ShowRestartNeededAlertOptions = 
   const { mode = "confirm", stopDaemonFirst = canRestartInCurrentRuntime } = options;
   const strings = getRestartDialogStrings();
 
+  if (!canRestartInCurrentRuntime || mode === "notice") {
+    Alert.alert(strings.title, strings.message);
+    return;
+  }
+
   if (mode === "acknowledge") {
     Alert.alert(strings.title, strings.message, [
       {
@@ -81,11 +91,6 @@ export function showRestartNeededAlert(options: ShowRestartNeededAlertOptions = 
         },
       },
     ]);
-    return;
-  }
-
-  if (!canRestartInCurrentRuntime || mode === "notice") {
-    Alert.alert(strings.title, strings.message);
     return;
   }
 

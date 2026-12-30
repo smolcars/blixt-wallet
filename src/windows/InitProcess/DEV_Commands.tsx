@@ -7,6 +7,7 @@ import React, { useState } from "react";
 import { StorageItem, getItem, removeItem, setItem, setItemObject } from "../../storage/app";
 import { bytesToHexString, hexToUint8Array, stringToUint8Array, toast } from "../../utils";
 import NativeBlixtTools from "../../turbomodules/NativeBlixtTools";
+import { restartApp } from "../../utils/restart-app";
 
 import {
   clearTransactions,
@@ -281,7 +282,9 @@ export default function DEV_Commands({ navigation, continueCallback }: IProps) {
                 return;
               }
 
-              const db = TurboSqlite.openDatabase(`/data/user/0/com.blixtwallet.debug/databases/Blixt`);
+              const db = TurboSqlite.openDatabase(
+                `/data/user/0/com.blixtwallet.debug/databases/Blixt`,
+              );
               console.log(db.executeSql("SELECT * from tx", []));
             }}
           >
@@ -1004,21 +1007,26 @@ export default function DEV_Commands({ navigation, continueCallback }: IProps) {
           <Button
             small
             onPress={async () => {
-              console.log(await getWalletPassword());
+              console.log("Wallet password stored:", (await getWalletPassword()) !== null);
             }}
           >
             <Text style={styles.buttonText}>getGenericPassword</Text>
           </Button>
-          <Button small onPress={async () => console.log(await getWalletPassword())}>
+          <Button
+            small
+            onPress={async () =>
+              console.log("Wallet password stored:", (await getWalletPassword()) !== null)
+            }
+          >
             <Text style={styles.buttonText}>getWalletPassword()</Text>
           </Button>
-          <Button small onPress={async () => console.log(await getPin())}>
+          <Button small onPress={async () => console.log("PIN stored:", (await getPin()) !== null)}>
             <Text style={styles.buttonText}>getPin()</Text>
           </Button>
           <Button
             small
             onPress={async () => {
-              NativeBlixtTools.restartApp();
+              void restartApp({ stopDaemonFirst: false });
             }}
           >
             <Text style={styles.buttonText}>restartApp()</Text>

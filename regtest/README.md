@@ -41,8 +41,10 @@ bun run regtest:up
 # 2. Check node pubkeys, balances, channels, and Blixt settings
 bun run regtest:status
 
-# 3. Start Blixt Wallet in regtest mode (macOS / iOS / Android)
+# 3. Start Blixt Wallet in regtest mode (Windows / macOS / iOS / Android)
 #    Default regtest settings already point at 127.0.0.1:19444, :18080, and :18081.
+bun run windows:regtest-debug
+# or
 bun run macos:regtest-debug
 # or
 bun run ios:regtest-debug
@@ -102,6 +104,41 @@ bun run regtest open-channel <pubkey> [amt] [push] # Open a channel from lsp to 
    bun run regtest:pay alice@127.0.0.1:18081 25000 "Hello from regtest"
    ```
    When Blixt is online and connected to `lsp`, Lightning Box forwards the LNURL-pay request over LN P2P directly to Blixt. When Blixt is offline, Lightning Box accepts it custodially.
+
+### 3. Seed + static channel backup recovery
+
+Use a disposable **regtest** wallet. SCB recovery closes the channel and recovers
+funds on-chain; it does not reopen the channel. Keep the original wallet offline
+throughout recovery and afterwards.
+
+1. Start the network and a fresh normal regtest build (for Windows,
+   `bun run windows:regtest-debug`). Create a wallet and record its test seed.
+2. Connect Blixt to the LSP URI from `bun run regtest:status`, then open a channel
+   with a known Blixt balance:
+   ```sh
+   bun run regtest open-channel <blixt-pubkey> 500000 100000
+   ```
+   This mines six blocks. Check that Blixt has one active channel and 100,000 sats.
+3. Export its static channel backup and keep it outside the app's storage.
+   A valid backup with zero channels is not sufficient for this test.
+4. Shut Blixt down cleanly. Preserve the source wallet's data separately, then
+   use fresh storage for that disposable regtest variant. On Windows, if moving
+   `LocalState` aside, recreate the empty directory before launching the app.
+   Leave other variants' storage untouched and keep the Docker network running.
+5. In **Restore Wallet**, enter the seed and use **Choose channel backup file on
+   disk** to select the backup. Press **Restore Wallet**.
+6. Wait for chain recovery and confirm LND logs `Inserting 1 SCB channel shells
+   into DB`. The LSP should broadcast its closing transaction automatically.
+   Check with `bun run regtest:lncli lsp pendingchannels`.
+7. Mine three blocks, wait for Blixt to broadcast its sweep, then mine six more:
+   ```sh
+   bun run regtest:mine 3
+   # Wait for the sweep transaction before continuing.
+   bun run regtest:mine 6
+   ```
+8. Verify the recovered balance on Blixt's **On-chain** screen, a confirmed sweep,
+   and no pending recovery funds. Close and reopen Blixt to check persistence.
+   Fees and the required block count can vary with channel type and fee settings.
 
 ## Environment Overrides
 

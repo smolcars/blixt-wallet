@@ -62,7 +62,7 @@ test("desktop selection does not replace the root mobile runtime or codegen", ()
   assert.equal(desktop.screensIOS, null);
   assert.equal(desktop.torExcluded, false);
   assert.equal(desktop.torUsesShim, false);
-  assert.match(desktop.corePath, /macos\/node_modules\/react-native-macos\//);
+  assert.match(desktop.corePath.replaceAll("\\", "/"), /macos\/node_modules\/react-native-macos\//);
   assert(desktop.metroPlatforms.includes("macos"));
   assert(mobileBefore.metroPlatforms.includes("ios"));
 });

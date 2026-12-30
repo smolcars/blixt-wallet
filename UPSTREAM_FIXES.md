@@ -17,8 +17,30 @@ Dependency fixes found during Blixt's platform work. Status reflects the last re
 | react-native-vector-icons | macOS native helper support | Deferred | Bundled fonts work; native helpers disabled. |
 | React Native macOS | glog headers imported inside a C++ namespace | Local workaround; upstream ownership undecided | Podfile marks two headers textual. |
 | React Native macOS | FlatList rendering/scrolling failure | Investigation deferred; no upstream fix yet | Settings screens use ScrollView. |
+| React Native Windows | Non-text clipboard read terminates the process | Confirmed in 0.85.2; upstream work deferred | Windows shim uses the guarded native `BlixtTools.getClipboardString` reader. |
 
 ## Prepared and submitted fixes
+
+### React Native Windows: non-text clipboard reads terminate the app
+
+Confirmed against the installed RNW 0.85.2 binary: pressing Paste on the Windows
+Send camera screen with non-text clipboard content raises `0x8004006a`
+("DataPackage does not contain the specified format"), followed by process
+termination `0xc0000409`. `Microsoft.ReactNative/Modules/ClipboardModule.cpp`
+calls `GetTextAsync()` without checking `Contains(StandardDataFormats::Text())`
+and without catching synchronous WinRT errors in its UI dispatcher callback.
+
+The Windows clipboard shim now reads through `BlixtTools.getClipboardString`:
+check the format on the UI thread, return an empty string for non-text content,
+and reject the promise for synchronous or asynchronous read failures. The app
+uses prebuilt RNW NuGet binaries, so patching the npm C++ source alone would not
+change the executing implementation. Other platforms retain their existing
+clipboard implementations.
+
+Upstream work is deferred. Apply the format guard and exception handling to
+RNW's Clipboard module, including failures from `GetContent`, `GetTextAsync`,
+and `GetResults`. Test empty, image/file-only, Unicode text, and failed reads.
+Remove the Blixt native read workaround only after adopting a fixed RNW binary.
 
 ### iOS status bar
 
@@ -54,6 +76,26 @@ Both fixes are in [react-native-svg@15.15.5.patch](patches/react-native-svg@15.1
 - **RN resolution:** preserve Node's resolved package JSON path instead of reconstructing a `react-native/package.json` path. Four regression tests cover normal resolution, a symlinked fork, fallback, and nightly versions.
 
 ## Deferred contributions and investigations
+
+### React Native Windows CLI: deployment paths
+
+Deferred; retain [the CLI 0.85.1 patch](patches/@react-native-windows%2Fcli@0.85.1.patch). No upstream PR has been opened for this work.
+
+The CLI assumes deployment artifacts live under `<project root>/windows`. Our isolated Windows JS package already uses `windows/` as its root, causing deployment to search `windows/windows` after a successful build. The patch resolves the configured native source directory and solution path, accepts an empty `sourceDir`, and handles DesktopBridge's extra project-name directory when locating manifests.
+
+Prepare the source-directory/solution-path corrections as a focused upstream change with regression coverage for conventional and isolated package layouts. Evaluate the DesktopBridge fallback separately, preserving unambiguous manifest/recipe selection. Current upstream `deploy.ts` still contains the hardcoded paths (checked 2026-12-26).
+
+Our patch also accepts `WindowsDeploymentRoot` through MSBuild properties for per-chain/flavor outputs. Treat that as a separate API/design discussion for custom output discovery, rather than submitting our override unchanged. Keep the local variant support until an adopted upstream solution covers it.
+
+### @dr.pogodin/react-native-fs: Windows writes and build integration
+
+The [2.39.2 patch](patches/@dr.pogodin%2Freact-native-fs@2.39.2.patch) has three upstream candidates:
+
+- Empty Base64 content: supply a zero-length buffer for `writeFile`, `appendFile`, and `write`, avoiding the Windows decoder's empty-input failure. Add tests for creating/truncating empty files and preserving content on empty append/positioned writes.
+- Toolset selection: respect an existing `PlatformToolset`, otherwise use `DefaultPlatformToolset`, instead of forcing v143. Validate VS 2022 and VS 2026 builds.
+- Codegen for installed consumers: resolve RNW codegen from consumer dependencies rather than relying on library development dependencies/platform registration. Reproduce using the published tarball in a minimal app and agree on the supported codegen entry point and packaging before proposing the exact wrapper.
+
+These are independent of the deferred ArrayBuffer compatibility work. Upstream master still uses the unguarded Base64 decoder and hardcoded v143, and has no explicit `CodegenCommand` in the Windows project (checked 2026-12-26). No PR has been opened for these local fixes.
 
 ### React Native macOS: teardown completion
 

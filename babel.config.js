@@ -1,12 +1,14 @@
 module.exports = (api) => {
-  const macos = api.caller((caller) => caller?.platform === "macos");
+  const platform = api.caller((caller) => caller?.platform);
+  const desktop = platform === "macos" || platform === "windows";
+  const desktopRequire = (name) => require.resolve(`./${platform}/node_modules/${name}`);
   return {
-    presets: [macos
-      ? require.resolve("./macos/node_modules/@react-native/babel-preset")
+    presets: [desktop
+      ? desktopRequire("@react-native/babel-preset")
       : "module:@react-native/babel-preset"],
     plugins: [
       [
-        macos ? require.resolve("./macos/node_modules/babel-plugin-react-compiler") : "babel-plugin-react-compiler",
+        desktop ? desktopRequire("babel-plugin-react-compiler") : "babel-plugin-react-compiler",
         {
           logger: {
             logEvent: (filename, event) => {
@@ -21,8 +23,8 @@ module.exports = (api) => {
           },
         },
       ],
-      macos ? require.resolve("./macos/node_modules/@babel/plugin-transform-export-namespace-from") : "@babel/plugin-transform-export-namespace-from",
-      macos ? require.resolve("./macos/node_modules/react-native-worklets/plugin") : "react-native-worklets/plugin",
+      desktop ? desktopRequire("@babel/plugin-transform-export-namespace-from") : "@babel/plugin-transform-export-namespace-from",
+      desktop ? desktopRequire("react-native-worklets/plugin") : "react-native-worklets/plugin",
     ],
   };
 };

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <!-- BEGIN Blixt Windows Debug symbols: cover native dependencies as well as
+       the app. VS 2026 can fail with C1090 when writing compiler vc145.pdb files.
+       /Z7 keeps symbols in object files; linker PDB generation is unchanged. -->
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectExtension)' == '.vcxproj' and '$(Configuration)' == 'Debug'">
+    <ClCompile>
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <!-- END Blixt -->
+
+  <PropertyGroup>
+    <BlixtDisableMicrosoftReactNativePch Condition="'$(BlixtDisableMicrosoftReactNativePch)' == ''">false</BlixtDisableMicrosoftReactNativePch>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectName)' == 'Microsoft.ReactNative'">
+    <ClCompile>
+      <DisableSpecificWarnings>4459;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectName)' == 'Microsoft.ReactNative' and '$(BlixtDisableMicrosoftReactNativePch)' == 'true'">
+    <ClCompile>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+  </ItemDefinitionGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Microsoft.ReactNative' and '$(BlixtDisableMicrosoftReactNativePch)' == 'true'">
+    <ClCompile Update="Pch\pch.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
+  </ItemGroup>
+
+</Project>

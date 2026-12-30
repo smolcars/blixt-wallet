@@ -4,7 +4,7 @@ require("../scripts/sync-macos-package.cjs").sync(true);
 
 const repoRoot = path.resolve(__dirname, "..");
 const desktopModules = path.join(__dirname, "node_modules");
-const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = value => value.split(/[/\\]/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\\\/]");
 const shims = {
   "react-native-keyboard-controller": "react-native-keyboard-controller",
   "react-native-icloudstore": "react-native-icloudstore",
@@ -21,7 +21,7 @@ module.exports = mergeConfig(getDefaultConfig(__dirname), {
     platforms: ["macos", "native"],
     // Shared source lives above this package. Never bundle mobile's installed
     // modules; resolve its bare imports as though they originated in macos/.
-    blockList: new RegExp(`^${escapeRegExp(path.join(repoRoot, "node_modules"))}/`),
+    blockList: new RegExp(`^${escapeRegExp(repoRoot)}[\\\\/](?:windows[\\\\/])?node_modules[\\\\/]`),
     nodeModulesPaths: [desktopModules],
     resolveRequest(context, moduleName, platform) {
       if (moduleName === "react-native-fingerprint-scanner") {

@@ -1,11 +1,7 @@
 import React from "react";
 import LightningBoxRegistration from "./LightningBoxRegistration";
 
-import {
-  CardStyleInterpolators,
-  createStackNavigator,
-  StackNavigationOptions,
-} from "@react-navigation/stack";
+import { createStackNavigator, StackNavigationOptions } from "@react-navigation/stack";
 import useStackNavigationOptions from "../../hooks/useStackNavigationOptions";
 import { useStoreState } from "../../state/store";
 import LightningBoxInfo from "./LightningBoxInfo";

@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { StatusBar, StyleSheet, Alert, TextInput } from "react-native";
 import {
   DocumentPickerResponse,
+  LocalCopyResponse,
+  keepLocalCopy,
   pick,
   types,
-  keepLocalCopy,
-  LocalCopyResponse,
 } from "@react-native-documents/picker";
-import { readFile } from "react-native-fs";
-import { Text, View, H1, Textarea, Spinner, H3 } from "native-base";
+import { readFile } from "@dr.pogodin/react-native-fs";
+import { Text, View, H1, Spinner, H3 } from "native-base";
 import { Button } from "../../components/Button";
 import { StackNavigationProp } from "@react-navigation/stack";
 
@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { namespaces } from "../../i18n/i18n.constants";
 import { setImportChannelDbOnStartup } from "../../storage/app";
 import NativeBlixtTools from "../../turbomodules/NativeBlixtTools";
+import { showRestartNeededAlert } from "../../utils/restart-app";
 
 const iconTopPadding = (StatusBar.currentHeight ?? 0) + getStatusBarHeight(true);
 
@@ -40,15 +41,14 @@ export default function Restore({ navigation }: IProps) {
   const [seedText, setSeedText] = useState("");
   const [passphraseText, setPassphraseText] = useState("");
   const [backupType, setBackupType] = useState<
-    "file" | "google_drive" | "icloud" | "macos" | "channeldb" | "none"
+    "file" | "google_drive" | "icloud" | "desktop" | "channeldb" | "none"
   >("none");
   const [backupFile, setBackupFile] = useState<DocumentPickerResponse | null>(null);
   const [channelDbFile, setChannelDbFile] = useState<LocalCopyResponse | null>(null);
-  const [macosBakBase64, setMacosBakBase64] = useState<string | undefined>();
+  const [desktopBakBase64, setDesktopBakBase64] = useState<string | undefined>();
   const [b64Backup, setB64Backup] = useState<string | null>(null);
   const setWalletSeed = useStoreActions((store) => store.setWalletSeed);
   const createWallet = useStoreActions((store) => store.createWallet);
-  const isSignedInGoogle = useStoreState((store) => store.google.isSignedIn);
   const signInGoogle = useStoreActions((store) => store.google.signIn);
   const googleDriveGetBackupFile = useStoreActions(
     (store) => store.googleDriveBackup.getBackupFile,
@@ -103,7 +103,7 @@ export default function Restore({ navigation }: IProps) {
               backupFileUri,
               PLATFORM === "android" ? "base64" : undefined,
             );
-          } catch (e) {
+          } catch {
             backupBase64 = await readFile(
               backupFileUri,
               PLATFORM === "android" ? undefined : "base64",
@@ -113,8 +113,8 @@ export default function Restore({ navigation }: IProps) {
         }
       } else if (backupType === "google_drive" || backupType === "icloud") {
         createWalletOpts.restore!.channelsBackup = b64Backup!;
-      } else if (backupType === "macos") {
-        createWalletOpts.restore!.channelsBackup = macosBakBase64;
+      } else if (backupType === "desktop") {
+        createWalletOpts.restore!.channelsBackup = desktopBakBase64;
       } else if (backupType === "channeldb") {
         if (!channelDbFile) {
           return;
@@ -130,19 +130,7 @@ export default function Restore({ navigation }: IProps) {
           passphrase: passphraseText,
         });
 
-        Alert.alert(
-          "Success",
-          "Blixt Wallet needs to be restarted in order to continue with the restore procedure. Close Blixt Wallet now and start it up again.",
-          [
-            {
-              style: "default",
-              text: t("buttons.ok", { ns: namespaces.common }),
-              onPress: async () => {
-                NativeBlixtTools.restartApp();
-              },
-            },
-          ],
-        );
+        showRestartNeededAlert({ mode: "acknowledge", stopDaemonFirst: false });
         return;
       }
 
@@ -202,7 +190,7 @@ export default function Restore({ navigation }: IProps) {
 
   const pickChannelsExportFile = async () => {
     try {
-      if (PLATFORM !== "macos") {
+      if (PLATFORM !== "macos" && PLATFORM !== "windows") {
         const [res] = await pick({
           type: [types.allFiles],
         });
@@ -210,11 +198,13 @@ export default function Restore({ navigation }: IProps) {
         setBackupFile(res);
         setBackupType("file");
       } else {
-        const b = await NativeBlixtTools.macosOpenFileDialog();
+        const b = await (PLATFORM === "windows"
+          ? NativeBlixtTools.windowsOpenFileDialog!()
+          : NativeBlixtTools.macosOpenFileDialog());
         // Native promise cancellation can bridge as null or undefined.
         if (b == null) return;
-        setMacosBakBase64(b);
-        setBackupType("macos");
+        setDesktopBakBase64(b);
+        setBackupType("desktop");
       }
     } catch (e: any) {
       console.log(e);
@@ -261,7 +251,7 @@ export default function Restore({ navigation }: IProps) {
   const undoBackupChoice = () => {
     setBackupFile(null);
     setB64Backup(null);
-    setMacosBakBase64(null);
+    setDesktopBakBase64(undefined);
     setBackupType("none");
   };
 
@@ -346,7 +336,7 @@ export default function Restore({ navigation }: IProps) {
                   </Button> */}
                 </View>
               )}
-              {(backupType === "file" || backupType === "macos") && (
+              {(backupType === "file" || backupType === "desktop") && (
                 <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                   <Text>{backupFile && backupFile.name}</Text>
                   <Button small onPress={undoBackupChoice}>

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { View } from "react-native";
 import { StyleProvider, Root } from "native-base";
 import { DefaultTheme, NavigationContainer, Theme } from "@react-navigation/native";
 import { StoreProvider } from "easy-peasy";
-import { MenuProvider } from "react-native-popup-menu";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { Menu, MenuProvider, renderers } from "react-native-popup-menu";
+import { GestureHandlerRootView } from "./shims/gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import Main from "./Main";
@@ -11,12 +12,17 @@ import DEV_Commands from "./windows/InitProcess/DEV_Commands";
 import { navigator } from "./utils/navigation";
 
 import getTheme from "./native-base-theme/components";
-import theme from "./native-base-theme/variables/commonColor";
+import theme, { blixtTheme } from "./native-base-theme/variables/commonColor";
 
 import store from "./state/store";
 import { clearApp } from "./storage/app";
 import { BLIXT_WEB_DEMO, IS_ELECTROBUN, PLATFORM } from "./utils/constants";
 import "./i18n/i18n";
+
+if (PLATFORM === "windows") {
+  // RNW leaves the native opening animation at its initial 0.1 scale.
+  Menu.setDefaultRenderer(renderers.NotAnimatedContextMenu);
+}
 
 export default function App() {
   const [debug, setDebug] = useState(__DEV__);
@@ -39,7 +45,7 @@ export default function App() {
   };
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: blixtTheme.dark }}>
       <KeyboardProvider>
         <StoreProvider store={store}>
           <StyleProvider.Context.Provider

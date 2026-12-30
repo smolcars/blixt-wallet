@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { Card, CardItem, Text } from "native-base";
 import { AlertButton, StyleSheet, View } from "react-native";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -7,6 +7,7 @@ import { RouteProp } from "@react-navigation/native";
 import { Button } from "../../components/Button";
 import BlurModal from "../../components/BlurModal";
 import { blixtTheme } from "../../native-base-theme/variables/commonColor";
+import { helperWindowKeyboard } from "./keyboard";
 
 export interface IHelperAlertNavigationProps {
   title: string;
@@ -26,8 +27,15 @@ export interface IHelperAlertProps {
 export default function HelperAlert({ navigation, route }: IHelperAlertProps) {
   const { title, message } = route.params;
   const buttons = route.params.buttons?.length ? route.params.buttons : [{ text: "OK" }];
+  const closing = useRef(false);
+  const confirm = buttons.find(
+    (button) => button.style !== "cancel" && button.style !== "destructive",
+  );
+  const cancel = buttons.find((button) => button.style === "cancel");
 
   function onPressButton(button: AlertButton) {
+    if (closing.current) return;
+    closing.current = true;
     navigation.pop();
     button.onPress?.();
   }
@@ -36,7 +44,15 @@ export default function HelperAlert({ navigation, route }: IHelperAlertProps) {
     <BlurModal goBackByClickingOutside={false} style={style.modal}>
       <Card>
         <CardItem>
-          <View style={style.container}>
+          <View
+            style={style.container}
+            {...helperWindowKeyboard(
+              () => {
+                if (confirm) onPressButton(confirm);
+              },
+              cancel ? () => onPressButton(cancel) : undefined,
+            )}
+          >
             <Text style={style.title}>{title}</Text>
             {message ? <Text style={style.message}>{message}</Text> : undefined}
             <View style={style.buttons}>
@@ -79,6 +95,7 @@ const style = StyleSheet.create({
   },
   title: {
     fontFamily: blixtTheme.fontMedium,
+    fontWeight: blixtTheme.fontMediumWeight,
     fontSize: 21,
     marginBottom: 13,
   },

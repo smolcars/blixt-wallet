@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <BlixtChain Condition="'$(BlixtChain)' == ''">mainnet</BlixtChain>
+    <BlixtFlavor Condition="'$(BlixtFlavor)' == ''">normal</BlixtFlavor>
+    <WindowsDeploymentRoot Condition="'$(WindowsDeploymentRoot)' == ''">$(MSBuildThisFileDirectory)variants\$(BlixtChain)\$(BlixtFlavor)</WindowsDeploymentRoot>
+    <BlixtVariantDir>$(MSBuildThisFileDirectory)generated-variants\$(BlixtChain)\$(BlixtFlavor)\$(Configuration)\</BlixtVariantDir>
+  </PropertyGroup>
+  <Target Name="GenerateBlixtVariant" BeforeTargets="PrepareForBuild;ClCompile;_ValidateAppxManifest">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)..\scripts\windows-variant.cjs&quot; &quot;$(BlixtChain)&quot; &quot;$(BlixtFlavor)&quot; &quot;$(Configuration)&quot; &quot;$(BlixtVariantDir).&quot;" />
+  </Target>
+</Project>

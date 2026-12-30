@@ -32,10 +32,10 @@ const cases = [
 const bytes = Buffer.from([0, 255, 1, 128, 10, 13]);
 const encoded = bytes.toString("base64");
 
-function bindings(selected, events) {
+function bindings(selected, events, desktop = "macos") {
   return {
-    PLATFORM: "macos",
-    NativeBlixtTools: { macosOpenFileDialog: async () => {
+    PLATFORM: desktop,
+    NativeBlixtTools: { [desktop === "windows" ? "windowsOpenFileDialog" : "macosOpenFileDialog"]: async () => {
       events.push(["open"]);
       if (selected instanceof Error) throw selected;
       return selected;
@@ -47,7 +47,7 @@ function bindings(selected, events) {
     restoreChannelBackups: async (request) => events.push(["restore", request]),
     create: (_, value) => value,
     RestoreChanBackupRequestSchema: {},
-    setMacosBakBase64: (value) => events.push(["contents", value]),
+    setDesktopBakBase64: (value) => events.push(["contents", value]),
     setBackupType: (value) => events.push(["type", value]),
     Alert: { alert: (...args) => events.push(["alert", ...args]) },
     toast: (...args) => events.push(["toast", ...args]),
@@ -55,33 +55,36 @@ function bindings(selected, events) {
   };
 }
 
-for (const [file, name, kind] of cases) {
-  for (const cancelled of [null, undefined]) {
-    test(`${kind}: macOS cancel (${cancelled}) leaves state and RPCs untouched`, async () => {
+for (const desktop of ["macos", "windows"]) {
+  for (const [file, name, kind] of cases) {
+    for (const cancelled of [null, undefined]) {
+      test(`${desktop}: ${kind}: cancel (${cancelled}) leaves state and RPCs untouched`, async () => {
+        const events = [];
+        await callback(file, name, bindings(cancelled, events, desktop))();
+        assert.deepEqual(events, [["open"]]);
+      });
+    }
+    test(`${desktop}: ${kind}: selected binary backup reaches the correct consumer`, async () => {
       const events = [];
-      await callback(file, name, bindings(cancelled, events))();
-      assert.deepEqual(events, [["open"]]);
+      await callback(file, name, bindings(encoded, events, desktop))();
+      if (kind === "welcome") {
+        assert.deepEqual(events, [["open"], ["contents", encoded], ["type", "desktop"]]);
+      } else if (kind === "verify") {
+        assert.deepEqual(events, [["open"], ["verify", { multiChanBackup: { multiChanBackup: bytes } }],
+          ["alert", "Channel backup file is valid"]]);
+      } else {
+        assert.deepEqual(events, [["open"], ["restore", { backup: { case: "multiChanBackup", value: bytes } }]]);
+      }
+    });
+    test(`${desktop}: ${kind}: file errors are surfaced without applying a backup`, async () => {
+      const events = [];
+      await callback(file, name, bindings(new Error("File cannot be read"), events, desktop))();
+      assert.equal(events.length, 2);
+      assert(["alert", "toast"].includes(events[1][0]));
+      assert(events[1].some((value) => typeof value === "string" && value.includes("File cannot be read")));
     });
   }
-  test(`${kind}: selected binary backup reaches the correct consumer`, async () => {
-    const events = [];
-    await callback(file, name, bindings(encoded, events))();
-    if (kind === "welcome") {
-      assert.deepEqual(events, [["open"], ["contents", encoded], ["type", "macos"]]);
-    } else if (kind === "verify") {
-      assert.deepEqual(events, [["open"], ["verify", { multiChanBackup: { multiChanBackup: bytes } }],
-        ["alert", "Channel backup file is valid"]]);
-    } else {
-      assert.deepEqual(events, [["open"], ["restore", { backup: { case: "multiChanBackup", value: bytes } }]]);
-    }
-  });
-  test(`${kind}: file errors are surfaced without applying a backup`, async () => {
-    const events = [];
-    await callback(file, name, bindings(new Error("File cannot be read"), events))();
-    assert.equal(events.length, 2);
-    assert(["alert", "toast"].includes(events[1][0]));
-    assert(events[1].some((value) => typeof value === "string" && value.includes("File cannot be read")));
-  });
+
 }
 
 for (const platform of ["ios", "android"]) {

@@ -1,13 +1,11 @@
 import React from "react";
-import {
-  createStackNavigator,
-  StackNavigationOptions,
-  CardStyleInterpolators,
-} from "@react-navigation/stack";
+import { createStackNavigator, StackNavigationOptions } from "@react-navigation/stack";
 import SendCamera from "./SendCamera";
 import SendConfirmation from "./SendConfirmation";
 import SendDone from "./SendDone";
-import useStackNavigationOptions from "../../hooks/useStackNavigationOptions";
+import useStackNavigationOptions, {
+  withHorizontalTransition,
+} from "../../hooks/useStackNavigationOptions";
 import type { PreparedPayment } from "../../state/Send";
 
 export type SendStackParamList = {
@@ -34,9 +32,7 @@ export default function SendIndex() {
       <Stack.Screen
         name="SendCamera"
         component={SendCamera}
-        options={{
-          cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
-        }}
+        options={withHorizontalTransition()}
       />
       <Stack.Screen
         name="SendConfirmation"

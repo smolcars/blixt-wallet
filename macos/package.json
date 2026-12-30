@@ -21,7 +21,8 @@
     "@babel/polyfill": "^7.12.1",
     "@babel/preset-react": "7.28.5",
     "@bufbuild/protobuf": "2.14.0",
-    "@legendapp/list": "3.3.8",
+    "@dr.pogodin/react-native-fs": "2.39.2",
+    "@legendapp/list": "3.9.2",
     "@notifee/react-native": "^9.1.8",
     "@react-native-async-storage/async-storage": "3.1.1",
     "@react-native-clipboard/clipboard": "1.16.3",
@@ -62,7 +63,6 @@
     "react-native-element-dropdown": "2.12.4",
     "react-native-enhanced-popup-menu": "^0.7.0",
     "react-native-fingerprint-scanner": "github:hsjoberg/react-native-fingerprint-scanner#b568a440472a04ae8ec2c409c53ce80cbcb9bf00",
-    "react-native-fs": "^2.19.0",
     "react-native-gesture-handler": "3.2.1",
     "react-native-haptic-feedback": "3.0.0",
     "react-native-hash": "^3.0.3",
@@ -162,6 +162,7 @@
     }
   },
   "patchedDependencies": {
+    "@dr.pogodin/react-native-fs@2.39.2": "../patches/@dr.pogodin%2Freact-native-fs@2.39.2.patch",
     "react-native-macos@0.83.2": "../patches/react-native-macos@0.83.2.patch",
     "react-native-screens@4.25.0": "../patches/react-native-screens@4.25.0.patch",
     "react-native-svg@15.15.5": "../patches/react-native-svg@15.15.5.patch"

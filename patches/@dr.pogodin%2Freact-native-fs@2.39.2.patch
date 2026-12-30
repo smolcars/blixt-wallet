@@ -1,0 +1,96 @@
+diff --git a/windows/ReactNativeFs/ReactNativeFs.cpp b/windows/ReactNativeFs/ReactNativeFs.cpp
+index 7eb79a64ce6d18c014fb8f4c2b17b8949a3bdcb9..2a3b0e2774767291a1ea7cd7d0e01989c624c110 100644
+--- a/windows/ReactNativeFs/ReactNativeFs.cpp
++++ b/windows/ReactNativeFs/ReactNativeFs.cpp
+@@ -31,6 +31,17 @@ using namespace winrt::Windows::Web::Http;
+ namespace winrt::ReactNativeFs
+ {
+ 
++// DecodeFromBase64String rejects an empty HSTRING with E_POINTER. Empty
++// writes are valid filesystem operations, so supply a zero-length buffer.
++static Streams::IBuffer DecodeFileContent(std::wstring const& content)
++{
++    if (content.empty())
++    {
++        return Streams::Buffer{ 0u };
++    }
++    return Cryptography::CryptographicBuffer::DecodeFromBase64String(content);
++}
++
+ // See https://microsoft.github.io/react-native-windows/docs/native-platform for help writing native modules
+ template <typename TPicker>
+ bool TryInitializePickerWindow(TPicker const& picker)
+@@ -770,8 +781,7 @@ winrt::fire_and_forget ReactNativeFs::writeFile(
+ ) noexcept
+ try
+ {
+-    winrt::hstring base64ContentStr{ base64Content };
+-    Streams::IBuffer buffer{ Cryptography::CryptographicBuffer::DecodeFromBase64String(base64ContentStr) };
++    Streams::IBuffer buffer{ DecodeFileContent(base64Content) };
+ 
+     winrt::hstring directoryPath, fileName;
+     splitPath(filePath, directoryPath, fileName);
+@@ -812,8 +822,7 @@ try
+     StorageFolder folder{ co_await StorageFolder::GetFolderFromPathAsync(directoryPath) };
+     StorageFile file{ co_await folder.CreateFileAsync(fileName, CreationCollisionOption::OpenIfExists) };
+ 
+-    winrt::hstring base64ContentStr{ base64Content };
+-    Streams::IBuffer buffer{ Cryptography::CryptographicBuffer::DecodeFromBase64String(base64ContentStr) };
++    Streams::IBuffer buffer{ DecodeFileContent(base64Content) };
+     Streams::IRandomAccessStream stream{ co_await file.OpenAsync(FileAccessMode::ReadWrite) };
+ 
+     stream.Seek(stream.Size()); // Writes to end of file
+@@ -849,8 +858,7 @@ try
+     StorageFolder folder{ co_await StorageFolder::GetFolderFromPathAsync(directoryPath) };
+     StorageFile file{ co_await folder.CreateFileAsync(fileName, CreationCollisionOption::OpenIfExists) };
+ 
+-    winrt::hstring base64ContentStr{ base64Content };
+-    Streams::IBuffer buffer{ Cryptography::CryptographicBuffer::DecodeFromBase64String(base64ContentStr) };
++    Streams::IBuffer buffer{ DecodeFileContent(base64Content) };
+     Streams::IRandomAccessStream stream{ co_await file.OpenAsync(FileAccessMode::ReadWrite) };
+ 
+     if (position < 0)
+diff --git a/windows/ReactNativeFs/ReactNativeFs.vcxproj b/windows/ReactNativeFs/ReactNativeFs.vcxproj
+index 05d97a7ee27560f442208186aa9a6e200861bd5a..3ef84d406ada44e0f223a6d1bba62a8570d827f8 100644
+--- a/windows/ReactNativeFs/ReactNativeFs.vcxproj
++++ b/windows/ReactNativeFs/ReactNativeFs.vcxproj
+@@ -17,6 +17,7 @@
+   <PropertyGroup Label="ReactNativeWindowsProps">
+     <ReactNativeWindowsDir Condition="'$(ReactNativeWindowsDir)' == ''">$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildThisFileDirectory), 'node_modules\react-native-windows\package.json'))\node_modules\react-native-windows\</ReactNativeWindowsDir>
+     <RunAutolinkCheck>false</RunAutolinkCheck>
++    <CodegenCommand>node &quot;$(MSBuildThisFileDirectory)..\generate-codegen.cjs&quot;</CodegenCommand>
+   </PropertyGroup>
+   <Import Project="$(ReactNativeWindowsDir)\PropertySheets\External\Microsoft.ReactNative.WindowsSdk.Default.props" />
+   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+@@ -49,7 +50,7 @@
+   <PropertyGroup Label="Configuration">
+     <ConfigurationType>DynamicLibrary</ConfigurationType>
+     <CharacterSet>Unicode</CharacterSet>
+-    <PlatformToolset>v143</PlatformToolset>
++    <PlatformToolset Condition="'$(PlatformToolset)' == ''">$(DefaultPlatformToolset)</PlatformToolset>
+     <GenerateManifest>false</GenerateManifest>
+   </PropertyGroup>
+   <PropertyGroup Condition="'$(Configuration)'=='Debug'" Label="Configuration">
+diff --git a/windows/generate-codegen.cjs b/windows/generate-codegen.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8acc4ec2c7a0f1ae5cffd6d0dd41d1b32408b26c
+--- /dev/null
++++ b/windows/generate-codegen.cjs
+@@ -0,0 +1,17 @@
++// The published library has no CLI platform registration of its own. Resolve
++// RNW codegen from the consuming app, without depending on library devDependencies.
++const path = require('node:path');
++const { runCodeGen } = require('@react-native-windows/codegen');
++const { codegenConfig } = require('../package.json');
++const root = path.resolve(__dirname, '..');
++
++process.chdir(root);
++runCodeGen({
++  files: [`${codegenConfig.jsSrcsDir}/**/*Native*.[jt]s`],
++  libraryName: codegenConfig.name,
++  namespace: codegenConfig.windows.namespace,
++  outputDirectory: path.join(root, codegenConfig.windows.outputDirectory),
++  modulesWindows: true,
++  separateDataTypes: codegenConfig.windows.separateDataTypes,
++  cppStringType: 'std::string',
++});
