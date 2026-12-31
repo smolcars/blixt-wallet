@@ -5,21 +5,39 @@ import {
   ViewStyle,
   InputAccessoryView,
   ScrollView,
+  View,
   KeyboardAvoidingView as RNKeyboardAvoidingView,
 } from "react-native";
-import { View, Item, Text, Label, Icon } from "native-base";
+import { Item, Text, Label, Icon } from "native-base";
 import { blixtTheme } from "../native-base-theme/variables/commonColor";
 import { MathPad, IMathPadProps } from "../components/MathPad";
 import { MATH_PAD_NATIVE_ID, PLATFORM } from "../utils/constants";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller"; // TODO(macos): potentially problematic on macos
 
-export interface IFormItem {
+interface FormFieldProps {
   title: string | null;
+  success?: boolean;
+  stacked?: boolean;
+}
+
+export interface IFormItem extends FormFieldProps {
   component: ReactNode;
   key: string | number;
-  success?: boolean;
   active?: boolean;
-  stacked?: boolean;
+}
+
+export function FormField({
+  title,
+  success,
+  stacked = true,
+  children,
+}: React.PropsWithChildren<FormFieldProps>) {
+  return (
+    <Item style={stacked ? styles.field : styles.inlineField} success={success}>
+      {title ? <Label style={stacked ? styles.label : styles.inlineLabel}>{title}</Label> : null}
+      {stacked ? <View style={styles.controls}>{children}</View> : children}
+    </Item>
+  );
 }
 
 export interface IFormProps {
@@ -52,29 +70,15 @@ export default function Form({
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.itemContainer}>
-          {items.map(({ key, title, component, success, active, stacked }, i) =>
-            (active ?? true) ? (
-              <Item
-                key={key}
-                style={{
-                  marginTop: i > 0 ? 16 : 8,
-                  ...(stacked ? { flexDirection: "column", alignItems: "stretch" } : {}),
-                }}
-                success={success}
-              >
-                <Label
-                  style={{
-                    ...styles.itemLabel,
-                    ...(stacked ? { width: "auto", marginBottom: 4 } : {}),
-                    fontSize: (title !== null && title.length) >= 14 ? 15 : 17,
-                  }}
-                >
-                  {title}
-                </Label>
-                {component}
-              </Item>
-            ) : null,
-          )}
+          <View style={styles.fields}>
+            {items.map(({ key, component, active = true, ...field }) =>
+              active ? (
+                <FormField key={key} {...field}>
+                  {component}
+                </FormField>
+              ) : null,
+            )}
+          </View>
           {noticeText && (
             <View style={styles.notice}>
               {noticeIcon == "info" && (
@@ -120,8 +124,28 @@ const styles = StyleSheet.create({
   itemContainer: {
     padding: 16,
   },
-  itemLabel: {
-    width: 105,
+  fields: {
+    marginTop: 8,
+    gap: 16,
+  },
+  field: {
+    flexDirection: "column",
+    alignItems: "stretch",
+  },
+  label: {
+    fontSize: 15,
+    marginBottom: 4,
+  },
+  controls: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  inlineField: {
+    minHeight: 44,
+  },
+  inlineLabel: {
+    flexShrink: 1,
+    fontSize: 15,
   },
   buttonContainer: {
     marginHorizontal: 2,

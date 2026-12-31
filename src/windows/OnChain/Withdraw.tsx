@@ -1,5 +1,4 @@
 import React, { useState, useLayoutEffect, useRef } from "react";
-import { useWindowDimensions } from "react-native";
 import { Text, Container, Icon, Spinner } from "native-base";
 import { Button } from "../../components/Button";
 import { StackNavigationProp } from "@react-navigation/stack";
@@ -24,7 +23,6 @@ export interface IOpenChannelProps {
   navigation: StackNavigationProp<OnChainStackParamList, "Withdraw">;
 }
 export default ({ navigation }: IOpenChannelProps) => {
-  const { width, fontScale } = useWindowDimensions();
   const t = useTranslation(namespaces.onchain.withdraw).t;
   const sendCoins = useStoreActions((actions) => actions.onChain.sendCoins);
   const sendCoinsAll = useStoreActions((actions) => actions.onChain.sendCoinsAll);
@@ -184,7 +182,6 @@ export default ({ navigation }: IOpenChannelProps) => {
           },
           {
             key: "SAT",
-            stacked: width / fontScale < 480,
             title: t("form.feeRate.title"),
             component: <OnchainFeePicker fee={fee} disabled={sending} />,
           },
