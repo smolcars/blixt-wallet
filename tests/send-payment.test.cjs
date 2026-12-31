@@ -4,9 +4,22 @@ const test = require("node:test");
 const babel = require("@babel/core");
 const { bech32 } = require("bech32");
 const { createStore, thunk } = require("easy-peasy");
-const { Payment_PaymentStatus } = require("react-native-turbo-lnd/protos/lightning_pb");
+const {
+  Payment_PaymentStatus,
+  PaymentFailureReason,
+} = require("react-native-turbo-lnd/protos/lightning_pb");
 
-function paymentStore(lnd, syncTransaction) {
+function paymentStore(lnd, syncTransaction, existingTransaction) {
+  const { code: helperCode } = babel.transformFileSync(
+    path.join(__dirname, "../src/utils/lndmobile.ts"),
+    {
+      babelrc: false,
+      configFile: false,
+      plugins: ["@babel/plugin-transform-typescript", "@babel/plugin-transform-modules-commonjs"],
+    },
+  );
+  const streamHelpers = {};
+  new Function("exports", helperCode)(streamHelpers);
   const { code } = babel.transformFileSync(path.join(__dirname, "../src/state/Send.ts"), {
     babelrc: false,
     configFile: false,
@@ -14,6 +27,7 @@ function paymentStore(lnd, syncTransaction) {
   });
   const imports = {
     "../utils": { hexToUint8Array: (hex) => Buffer.from(hex, "hex") },
+    "../utils/lndmobile": streamHelpers,
     "../utils/build": { LnBech32Prefix: "lnbc" },
     "../utils/constants": {},
     "../utils/lightning-services": { identifyService: () => null },
@@ -30,7 +44,7 @@ function paymentStore(lnd, syncTransaction) {
     settings: {},
     fiat: { fiatRates: { USD: { last: 0 } } },
     transaction: {
-      getTransactionByPaymentRequest: () => undefined,
+      getTransactionByPaymentRequest: () => existingTransaction,
       syncTransaction: thunk((_, tx) => syncTransaction(tx)),
     },
   }).getActions().send;
@@ -59,6 +73,9 @@ test("overlapping requests keep the reviewed invoice, amount, alias and metadata
             paymentRequest: options.paymentRequest,
             status: Payment_PaymentStatus.SUCCEEDED,
             paymentPreimage: "ff",
+            fee: 99n,
+            feeSat: 3n,
+            feeMsat: 3500n,
             htlcs: [{}],
           }),
         );
@@ -104,4 +121,118 @@ test("overlapping requests keep the reviewed invoice, amount, alias and metadata
     assert.equal(tx.nodeAliasCached, "Alice");
     assert.equal(tx.website, "alice.example");
   }
+  assert.equal(transactions.at(-1).fee, 3n);
+  assert.equal(transactions.at(-1).feeMsat, 3500n);
 });
+
+for (const error of [
+  "EOF",
+  "error reading from server: EOF",
+  "rpc error: code = Unknown desc = EOF",
+  "channel event store shutting down",
+  "permission denied",
+  "rpc error: code = Unavailable desc = transport is closing",
+  "unexpected EOF",
+  "Electrobun stream ended.",
+]) {
+  test(`payment interrupted by ${error} does not invent a settlement result`, async () => {
+    const invoice = bech32.encode("lnbc", [1, 2]);
+    const transactions = [];
+    const send = paymentStore(
+      {
+        decodePayReq: async () => ({
+          paymentHash: "hash-a",
+          destination: "alice",
+          numSatoshis: 21n,
+        }),
+        getNodeInfo: async () => ({ node: { alias: "Alice" } }),
+        routerSendPaymentV2(_options, _onResult, onError) {
+          queueMicrotask(() => onError(error));
+          return () => {};
+        },
+      },
+      (tx) => transactions.push(tx),
+    );
+    const payment = await send.preparePayment({ paymentRequestStr: invoice });
+    const normalClosure = [
+      "EOF",
+      "error reading from server: EOF",
+      "rpc error: code = Unknown desc = EOF",
+      "channel event store shutting down",
+    ].includes(error);
+    await assert.rejects(send.sendPayment({ payment }), (received) =>
+      normalClosure
+        ? received.message.includes("Check its status before retrying")
+        : received.message === error,
+    );
+    assert.deepEqual(
+      transactions.map((tx) => tx.status),
+      ["OPEN"],
+    );
+  });
+}
+
+for (const status of [
+  Payment_PaymentStatus.FAILED,
+  Payment_PaymentStatus.UNKNOWN,
+  Payment_PaymentStatus.IN_FLIGHT,
+  Payment_PaymentStatus.INITIATED,
+]) {
+  test(`only a confirmed FAILED payment result is marked canceled: ${status}`, async () => {
+    const invoice = bech32.encode("lnbc", [1, 2]);
+    const transactions = [];
+    const send = paymentStore(
+      {
+        decodePayReq: async () => ({ paymentHash: "hash-a", numSatoshis: 21n }),
+        getNodeInfo: async () => ({ node: { alias: "Alice" } }),
+        routerSendPaymentV2(_options, onResult) {
+          queueMicrotask(() =>
+            onResult({
+              paymentRequest: invoice,
+              status,
+              failureReason: PaymentFailureReason.FAILURE_REASON_NO_ROUTE,
+            }),
+          );
+          return () => {};
+        },
+      },
+      (tx) => transactions.push(tx),
+    );
+    const payment = await send.preparePayment({ paymentRequestStr: invoice });
+    const failed = status === Payment_PaymentStatus.FAILED;
+    await assert.rejects(
+      send.sendPayment({ payment }),
+      failed ? /Could not find route/ : /Check its status before retrying/,
+    );
+    assert.deepEqual(
+      transactions.map((tx) => tx.status),
+      failed ? ["OPEN", "CANCELED"] : ["OPEN"],
+    );
+  });
+}
+
+for (const status of ["CANCELED", "SETTLED"]) {
+  test(`an interrupted retry preserves recoverability without downgrading ${status}`, async () => {
+    const invoice = bech32.encode("lnbc", [1, 2]);
+    const existing = { paymentRequest: invoice, rHash: "hash-a", status, fee: 3n, feeMsat: 3500n };
+    const transactions = [];
+    const send = paymentStore(
+      {
+        decodePayReq: async () => ({ paymentHash: "hash-a", numSatoshis: 21n }),
+        getNodeInfo: async () => ({ node: { alias: "Alice" } }),
+        routerSendPaymentV2(_options, _onResult, onError) {
+          queueMicrotask(() => onError("EOF"));
+          return () => {};
+        },
+      },
+      (tx) => transactions.push(tx),
+      existing,
+    );
+    const payment = await send.preparePayment({ paymentRequestStr: invoice });
+    await assert.rejects(send.sendPayment({ payment }), /Check its status before retrying/);
+    assert.deepEqual(transactions, [
+      { ...existing, status: status === "SETTLED" ? "SETTLED" : "OPEN" },
+    ]);
+    assert.equal(existing.status, status, "do not mutate the previous transaction");
+  });
+}

@@ -5,13 +5,20 @@ const babel = require("@babel/core");
 const { createStore, thunk } = require("easy-peasy");
 const { Invoice_InvoiceState } = require("react-native-turbo-lnd/protos/lightning_pb");
 
-function loadReceiveModule(lnd) {
-  const { code } = babel.transformFileSync(path.join(__dirname, "../src/state/Receive.ts"), {
+function loadTs(file, imports = {}) {
+  const { code } = babel.transformFileSync(path.join(__dirname, "../src", file), {
     babelrc: false,
     configFile: false,
     plugins: ["@babel/plugin-transform-typescript", "@babel/plugin-transform-modules-commonjs"],
   });
-  const imports = {
+  const exports = {};
+  new Function("require", "exports", code)((name) => imports[name] ?? require(name), exports);
+  return exports;
+}
+
+function loadReceiveModule(lnd) {
+  return loadTs("state/Receive.ts", {
+    "../utils/lndmobile": loadTs("utils/lndmobile.ts"),
     "../utils/NameDesc": { setupDescription: (desc) => desc },
     "../utils/bitcoin-units": {
       valueFiat: () => 5.2,
@@ -35,10 +42,7 @@ function loadReceiveModule(lnd) {
       default: () => ({ d() {}, i() {}, w() {}, e() {} }),
     },
     "react-native-turbo-lnd": lnd,
-  };
-  const exports = {};
-  new Function("require", "exports", code)((name) => imports[name] ?? require(name), exports);
-  return exports;
+  });
 }
 
 function createReceiveHarness({ existingTransactions = [] } = {}) {
@@ -245,14 +249,10 @@ test("settled Lightning Box invoice push notification includes LUD-18 name and i
 });
 
 function loadLightningBoxModule(lnd) {
-  const { code } = babel.transformFileSync(path.join(__dirname, "../src/state/LightningBox.ts"), {
-    babelrc: false,
-    configFile: false,
-    plugins: ["@babel/plugin-transform-typescript", "@babel/plugin-transform-modules-commonjs"],
-  });
-  const imports = {
-    "../utils/lightning-box-pay": require("../src/utils/lightning-box-pay.ts"),
-    "../storage/database/lnurl-pay-onchain": require("../src/storage/database/lnurl-pay-onchain.ts"),
+  return loadTs("state/LightningBox.ts", {
+    "../utils/lndmobile": loadTs("utils/lndmobile.ts"),
+    "../utils/lightning-box-pay": loadTs("utils/lightning-box-pay.ts"),
+    "../storage/database/lnurl-pay-onchain": loadTs("storage/database/lnurl-pay-onchain.ts"),
     "react-native-turbo-lnd/protos/lightning_pb": { AddressType: {} },
     "react-native-hash": {
       CONSTANTS: { HashAlgorithms: { sha256: "sha256" } },
@@ -268,10 +268,7 @@ function loadLightningBoxModule(lnd) {
       default: () => ({ d() {}, i() {}, w() {}, e() {} }),
     },
     "react-native-turbo-lnd": lnd,
-  };
-  const exports = {};
-  new Function("require", "exports", code)((name) => imports[name] ?? require(name), exports);
-  return exports;
+  });
 }
 
 test("settled invoice falls back to stored LUD-18 payer data when temp data is absent", async () => {

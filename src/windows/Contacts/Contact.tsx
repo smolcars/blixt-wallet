@@ -9,6 +9,7 @@ import { useStoreState, useStoreActions } from "../../state/store";
 import { formatBitcoin, valueFiat } from "../../utils/bitcoin-units";
 import TextLink from "../../components/TextLink";
 import { toast } from "../../utils";
+import { isLndStreamClosed } from "../../utils/lndmobile";
 import { IContact } from "../../storage/database/contact";
 import { Alert } from "../../utils/alert";
 import { ILNUrlWithdrawRequest } from "../../state/LNURL";
@@ -59,6 +60,9 @@ export default function Contact({ contact }: IContactProps) {
           }
         },
         (err) => {
+          if (isLndStreamClosed(err)) {
+            return;
+          }
           console.log("From Contact component" + err);
         },
       );

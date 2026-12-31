@@ -10,6 +10,7 @@ import {
   ILNUrlPayResponseError,
   ILNUrlOnchainPayResponse,
 } from "./LNURL";
+import { isLndStreamClosed } from "../utils/lndmobile";
 import {
   bytesToHexString,
   hexToUint8Array,
@@ -200,7 +201,12 @@ export const lightningBox: ILightningBoxModel = {
           log.e("Error processing custom message", [error.message]);
         }
       },
-      (err) => log.w("An error occurred subscribing to custom messages", [err]),
+      (err) => {
+        if (isLndStreamClosed(err)) {
+          return;
+        }
+        log.w("An error occurred subscribing to custom messages", [err]);
+      },
     );
   }),
 };

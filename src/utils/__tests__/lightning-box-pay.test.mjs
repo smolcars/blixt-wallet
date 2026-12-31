@@ -9,6 +9,7 @@ import {
 } from "../../storage/database/sqlite-migrations.ts";
 import * as requests from "../../storage/database/lnurl-pay-onchain.ts";
 import * as pay from "../lightning-box-pay.ts";
+import * as lndmobile from "../lndmobile.ts";
 
 function database(t) {
   const db = new DatabaseSync(":memory:");
@@ -96,6 +97,7 @@ async function receiver(t) {
       hexToUint8Array: (hex) => Buffer.from(hex, "hex"),
     },
     "../utils/lightning-box-pay": pay,
+    "../utils/lndmobile": lndmobile,
     "../storage/database/lnurl-pay-onchain": requests,
     "./../utils/log": () => ({ w() {}, e: assert.fail }),
   };
