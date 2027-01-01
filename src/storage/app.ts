@@ -98,6 +98,8 @@ export enum StorageItem {
   lightningBoxLnurlPayDesc = "lightningBoxLnurlPayDesc",
   lightningBoxLnurlPayLongDesc = "lightningBoxLnurlPayLongDesc",
   lightningBoxProfilePicture = "lightningBoxProfilePicture",
+  lightningBoxNostrZapsEnabled = "lightningBoxNostrZapsEnabled",
+  lightningBoxNostrZapperMode = "lightningBoxNostrZapperMode",
   hideAmountsEnabled = "hideAmountsEnabled",
   randomizeSettingsOnStartup = "randomizeSettingsOnStartup",
 }
@@ -266,6 +268,8 @@ export const clearApp = async () => {
     removeItem(StorageItem.lightningBoxLnurlPayDesc),
     removeItem(StorageItem.lightningBoxLnurlPayLongDesc),
     removeItem(StorageItem.lightningBoxProfilePicture),
+    removeItem(StorageItem.lightningBoxNostrZapsEnabled),
+    removeItem(StorageItem.lightningBoxNostrZapperMode),
     removeItem(StorageItem.hideAmountsEnabled),
     removeItem(StorageItem.randomizeSettingsOnStartup),
   ]);
@@ -365,6 +369,8 @@ export const setupApp = async () => {
     setItem(StorageItem.lightningBoxLnurlPayDesc, DEFAULT_LIGHTNINGBOX_LNURLPDESC),
     setItem(StorageItem.lightningBoxLnurlPayLongDesc, ""),
     setItemObject(StorageItem.lightningBoxProfilePicture, null),
+    setItemObject<boolean>(StorageItem.lightningBoxNostrZapsEnabled, true),
+    setItem(StorageItem.lightningBoxNostrZapperMode, "derived"),
     setItemObject<boolean>(StorageItem.hideAmountsEnabled, false),
     setItemObject<boolean>(StorageItem.randomizeSettingsOnStartup, false),
   ]);

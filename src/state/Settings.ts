@@ -27,6 +27,7 @@ import {
 } from "../storage/app";
 
 import { Chain } from "../utils/build";
+import type { NostrZapperMode } from "../utils/nostr";
 import { defaultOnchainFeeServer, normalizeOnchainFeeServer } from "../utils/onchain-fees";
 import { BitcoinUnits, IBitcoinUnits } from "../utils/bitcoin-units";
 import { IFiatRates } from "./Fiat";
@@ -103,6 +104,8 @@ export interface ISettingsModel {
   changeLightningBoxServer: Thunk<ISettingsModel, string>;
   changeLightningBoxAddress: Thunk<ISettingsModel, string>;
   changeLightningBoxProfile: Thunk<ISettingsModel, LightningBoxProfile>;
+  changeLightningBoxNostrZapsEnabled: Thunk<ISettingsModel, boolean>;
+  changeLightningBoxNostrZapperMode: Thunk<ISettingsModel, NostrZapperMode>;
   changeHideAmountsEnabled: Thunk<ISettingsModel, boolean>;
   changeRandomizeSettingsOnStartup: Thunk<ISettingsModel, boolean>;
 
@@ -156,6 +159,8 @@ export interface ISettingsModel {
   setLightningBoxServer: Action<ISettingsModel, string>;
   setLightningBoxAddress: Action<ISettingsModel, string>;
   setLightningBoxProfile: Action<ISettingsModel, LightningBoxProfile>;
+  setLightningBoxNostrZapsEnabled: Action<ISettingsModel, boolean>;
+  setLightningBoxNostrZapperMode: Action<ISettingsModel, NostrZapperMode>;
   setHideAmountsEnabled: Action<ISettingsModel, boolean>;
   setRandomizeSettingsOnStartup: Action<ISettingsModel, boolean>;
 
@@ -209,6 +214,8 @@ export interface ISettingsModel {
   lightningBoxServer: string;
   lightningBoxAddress: string;
   lightningBoxProfile: LightningBoxProfile;
+  lightningBoxNostrZapsEnabled: boolean;
+  lightningBoxNostrZapperMode: NostrZapperMode;
   hideAmountsEnabled: boolean;
   randomizeSettingsOnStartup: boolean;
 
@@ -331,6 +338,13 @@ export const settings: ISettingsModel = {
         StorageItem.lightningBoxProfilePicture,
       ),
     });
+    actions.setLightningBoxNostrZapsEnabled(
+      (await getItemObject<boolean>(StorageItem.lightningBoxNostrZapsEnabled)) ?? true,
+    );
+    const nostrZapperMode = await getItem(StorageItem.lightningBoxNostrZapperMode);
+    actions.setLightningBoxNostrZapperMode(
+      nostrZapperMode === "custom" ? "custom" : "derived",
+    );
     actions.setHideAmountsEnabled((await getItemObject(StorageItem.hideAmountsEnabled)) ?? false);
 
     log.d("Done");
@@ -603,6 +617,16 @@ export const settings: ISettingsModel = {
     actions.setLightningBoxProfile(profile);
   }),
 
+  changeLightningBoxNostrZapsEnabled: thunk(async (actions, payload) => {
+    await setItemObject(StorageItem.lightningBoxNostrZapsEnabled, payload);
+    actions.setLightningBoxNostrZapsEnabled(payload);
+  }),
+
+  changeLightningBoxNostrZapperMode: thunk(async (actions, payload) => {
+    await setItem(StorageItem.lightningBoxNostrZapperMode, payload);
+    actions.setLightningBoxNostrZapperMode(payload);
+  }),
+
   changeHideAmountsEnabled: thunk(async (actions, payload) => {
     await setItemObject(StorageItem.hideAmountsEnabled, payload);
     actions.setHideAmountsEnabled(payload);
@@ -763,6 +787,12 @@ export const settings: ISettingsModel = {
   setLightningBoxProfile: action((state, payload) => {
     state.lightningBoxProfile = payload;
   }),
+  setLightningBoxNostrZapsEnabled: action((state, payload) => {
+    state.lightningBoxNostrZapsEnabled = payload;
+  }),
+  setLightningBoxNostrZapperMode: action((state, payload) => {
+    state.lightningBoxNostrZapperMode = payload;
+  }),
   setHideAmountsEnabled: action((state, payload) => {
     state.hideAmountsEnabled = payload;
   }),
@@ -825,6 +855,8 @@ export const settings: ISettingsModel = {
     longDescription: "",
     picture: null,
   },
+  lightningBoxNostrZapsEnabled: true,
+  lightningBoxNostrZapperMode: "derived",
   hideAmountsEnabled: false,
   randomizeSettingsOnStartup: false,
 

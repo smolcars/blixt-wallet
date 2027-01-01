@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useState } from "react";
-import { View } from "react-native";
-import { Text } from "native-base";
+import { TouchableOpacity, View } from "react-native";
+import { CheckBox, Text } from "native-base";
 import { errorCodes, isErrorWithCode, pick } from "@react-native-documents/picker";
 import type { StackNavigationProp } from "@react-navigation/stack";
 import { useTranslation } from "react-i18next";
@@ -20,6 +20,7 @@ import {
   LIGHTNINGBOX_MESSAGE_MAX_LENGTH,
   PLATFORM,
 } from "../../utils/constants";
+import { decodeNsec, encodeNpub, getPublicKeyHex, type NostrZapperMode } from "../../utils/nostr";
 import type { LightningBoxStackParamList } from "./index";
 import ProfilePicture from "./ProfilePicture";
 
@@ -46,17 +47,54 @@ export default function LightningBoxEdit({ navigation }: Props) {
   const { t } = useTranslation(namespaces.lightningBox.edit);
   const address = useStoreState((store) => store.settings.lightningBoxAddress);
   const profile = useStoreState((store) => store.settings.lightningBoxProfile);
+  const storedNostrZapsEnabled = useStoreState(
+    (store) => store.settings.lightningBoxNostrZapsEnabled,
+  );
+  const storedNostrZapperMode = useStoreState(
+    (store) => store.settings.lightningBoxNostrZapperMode,
+  );
+  const torEnabled = useStoreState((store) => store.torEnabled);
   const changeProfile = useStoreActions((store) => store.settings.changeLightningBoxProfile);
+  const changeNostrZapsEnabled = useStoreActions(
+    (store) => store.settings.changeLightningBoxNostrZapsEnabled,
+  );
+  const saveCustomNostrZapperNsec = useStoreActions(
+    (store) => store.lightningBox.saveCustomNostrZapperNsec,
+  );
+  const useDerivedNostrZapperKey = useStoreActions(
+    (store) => store.lightningBox.useDerivedNostrZapperKey,
+  );
+  const refreshNostrZapperKey = useStoreActions(
+    (store) => store.lightningBox.refreshNostrZapperKey,
+  );
+
   const [message, setMessage] = useState(profile.message);
   const [longDescription, setLongDescription] = useState(profile.longDescription);
   const [picture, setPicture] = useState(profile.picture);
+  const [nostrZapsEnabled, setNostrZapsEnabled] = useState(storedNostrZapsEnabled);
+  const [nostrZapperMode, setNostrZapperMode] = useState<NostrZapperMode>(storedNostrZapperMode);
+  const [customNsec, setCustomNsec] = useState("");
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const busy = picking || saving;
+
+  const trimmedCustomNsec = customNsec.trim();
+  let customNsecPreviewNpub: string | null = null;
+  if (trimmedCustomNsec) {
+    try {
+      customNsecPreviewNpub = encodeNpub(getPublicKeyHex(decodeNsec(trimmedCustomNsec)));
+    } catch {
+      customNsecPreviewNpub = null;
+    }
+  }
+
   const changed =
     (message.trim() || DEFAULT_LIGHTNINGBOX_LNURLPDESC) !== profile.message ||
     longDescription.trim() !== profile.longDescription ||
-    picture?.data !== profile.picture?.data;
+    picture?.data !== profile.picture?.data ||
+    nostrZapsEnabled !== storedNostrZapsEnabled ||
+    nostrZapperMode !== storedNostrZapperMode ||
+    (nostrZapsEnabled && nostrZapperMode === "custom" && trimmedCustomNsec.length > 0);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -79,9 +117,42 @@ export default function LightningBoxEdit({ navigation }: Props) {
   };
 
   const save = async () => {
+    if (nostrZapsEnabled && nostrZapperMode === "custom") {
+      if (!trimmedCustomNsec && storedNostrZapperMode !== "custom") {
+        toast(t("nostrCustomNsecRequired"), undefined, "danger");
+        return;
+      }
+      if (trimmedCustomNsec) {
+        try {
+          decodeNsec(trimmedCustomNsec);
+        } catch {
+          toast(t("nostrCustomNsecInvalid"), undefined, "danger");
+          return;
+        }
+      }
+    }
+
     setSaving(true);
     try {
       await changeProfile({ message, longDescription, picture });
+      await changeNostrZapsEnabled(nostrZapsEnabled);
+
+      if (nostrZapsEnabled) {
+        if (nostrZapperMode === "custom") {
+          if (trimmedCustomNsec) {
+            await saveCustomNostrZapperNsec(trimmedCustomNsec);
+          } else {
+            await refreshNostrZapperKey();
+          }
+        } else if (storedNostrZapperMode === "custom") {
+          await useDerivedNostrZapperKey();
+        } else {
+          await refreshNostrZapperKey();
+        }
+      } else if (nostrZapperMode === "derived" && storedNostrZapperMode === "custom") {
+        await useDerivedNostrZapperKey();
+      }
+
       if (navigation.isFocused()) {
         navigation.goBack();
       }
@@ -171,6 +242,96 @@ export default function LightningBoxEdit({ navigation }: Props) {
                 />
                 <Text note>
                   {longDescription.length}/{LONG_DESCRIPTION_MAX_LENGTH}
+                </Text>
+              </View>
+            ),
+          },
+          {
+            key: "nostrZaps",
+            title: t("nostrZaps"),
+            stacked: true,
+            component: (
+              <View style={{ marginVertical: 8 }}>
+                <TouchableOpacity
+                  disabled={busy}
+                  onPress={() => setNostrZapsEnabled((v) => !v)}
+                  style={{ flexDirection: "row", alignItems: "center" }}
+                >
+                  <CheckBox
+                    checked={nostrZapsEnabled}
+                    onPress={() => !busy && setNostrZapsEnabled((v) => !v)}
+                  />
+                  <Text style={{ marginLeft: 18, flex: 1 }}>{t("enableNostrZaps")}</Text>
+                </TouchableOpacity>
+                {nostrZapsEnabled && torEnabled && (
+                  <Text note style={{ marginTop: 8 }}>
+                    {t("nostrTorWarning")}
+                  </Text>
+                )}
+              </View>
+            ),
+          },
+          {
+            key: "nostrZapperKey",
+            title: t("nostrZapperKey"),
+            active: nostrZapsEnabled,
+            stacked: true,
+            component: (
+              <View style={{ marginVertical: 8 }}>
+                <TouchableOpacity
+                  disabled={busy}
+                  onPress={() => setNostrZapperMode("derived")}
+                  style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}
+                >
+                  <CheckBox
+                    checked={nostrZapperMode === "derived"}
+                    onPress={() => !busy && setNostrZapperMode("derived")}
+                  />
+                  <Text style={{ marginLeft: 18, flex: 1 }}>{t("nostrKeyDerived")}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  disabled={busy}
+                  onPress={() => setNostrZapperMode("custom")}
+                  style={{ flexDirection: "row", alignItems: "center" }}
+                >
+                  <CheckBox
+                    checked={nostrZapperMode === "custom"}
+                    onPress={() => !busy && setNostrZapperMode("custom")}
+                  />
+                  <Text style={{ marginLeft: 18, flex: 1 }}>{t("nostrKeyCustom")}</Text>
+                </TouchableOpacity>
+              </View>
+            ),
+          },
+          {
+            key: "nostrCustomNsec",
+            title: t("nostrCustomNsec"),
+            active: nostrZapsEnabled && nostrZapperMode === "custom",
+            stacked: true,
+            component: (
+              <View style={{ marginVertical: 4 }}>
+                <Input
+                  accessibilityLabel={t("nostrCustomNsec")}
+                  value={customNsec}
+                  placeholder={
+                    storedNostrZapperMode === "custom"
+                      ? t("nostrCustomNsecStoredPlaceholder")
+                      : t("nostrCustomNsecPlaceholder")
+                  }
+                  editable={!busy}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  secureTextEntry={true}
+                  onChangeText={setCustomNsec}
+                  returnKeyType="done"
+                />
+                {customNsecPreviewNpub && (
+                  <Text note style={{ marginTop: 4 }} numberOfLines={1}>
+                    {customNsecPreviewNpub}
+                  </Text>
+                )}
+                <Text note style={{ marginTop: 6 }}>
+                  {t("nostrCustomNsecHelp")}
                 </Text>
               </View>
             ),

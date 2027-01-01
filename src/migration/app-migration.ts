@@ -388,4 +388,11 @@ export const appMigration: IAppMigration[] = [
       await setItem(StorageItem.lndChainBackend, "neutrino");
     },
   },
+  // Version 43
+  {
+    async beforeLnd(db, i) {
+      await db.executeSql("ALTER TABLE tx ADD nostrZapRequest TEXT NULL", []);
+      await db.executeSql("ALTER TABLE tx ADD nostrZapReceiptStatus TEXT NULL", []);
+    },
+  },
 ];

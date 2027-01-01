@@ -74,6 +74,7 @@ bun run regtest:mine [blocks=1]              # Mine regtest blocks and wait for 
 bun run regtest:fund <addr> [btc=1] [blocks] # Send on-chain regtest BTC and confirm it
 bun run regtest:pay <bolt11>                 # Pay a Blixt invoice from payer
 bun run regtest:pay <user@host:port> <sats>  # Pay a Lightning Box Lightning Address from payer
+bun run regtest:zap <user@host:port> <sats>  # Send a NIP-57 Zap and verify the Kind 9735 receipt via a local relay
 bun run regtest:invoice [sats=10000] [memo]  # Generate an invoice on payer for Blixt to pay
 bun run regtest:lncli <lsp|payer> [args...]  # Run lncli on lsp or payer
 bun run regtest:bitcoin-cli [args...]        # Run bitcoin-cli on bitcoind
@@ -103,6 +104,14 @@ bun run regtest open-channel <pubkey> [amt] [push] # Open a channel from lsp to 
    ```
    When Blixt is online and connected to `lsp`, Lightning Box forwards the LNURL-pay request over LN P2P directly to Blixt. When Blixt is offline, Lightning Box accepts it custodially.
 
+### 3. Nostr NIP-57 Zaps (via Lightning Box)
+1. In Blixt's **Lightning Box** screen, tap Edit and enable **Nostr Zaps (NIP-57)** (using either the default wallet-derived signer or a custom `nsec`).
+2. Send a NIP-57 Zap from `payer` (spins up a temporary local NIP-01 relay on port `18082`, verifies `allowsNostr`/`nostrPubkey` and `description_hash`, pays the invoice, and validates the published Kind `9735` receipt):
+   ```sh
+   bun run regtest:zap alice@127.0.0.1:18081 21 "Hello NIP-57 Zap"
+   ```
+   On Android emulator/USB device, re-run `bun run regtest:adb-reverse` so port `18082` is also forwarded.
+
 ## Environment Overrides
 
 All ports, images, and upstream Git refs can be overridden via environment variables:
@@ -114,4 +123,4 @@ All ports, images, and upstream Git refs can be overridden via environment varia
 - `REGTEST_BITCOIND_RPC_PORT` (`19443`), `REGTEST_BITCOIND_P2P_PORT` (`19444`), `REGTEST_BITCOIND_ZMQ_BLOCK_PORT` (`29332`), `REGTEST_BITCOIND_ZMQ_TX_PORT` (`29333`)
 - `REGTEST_LSP_P2P_PORT` (`19735`), `REGTEST_LSP_GRPC_PORT` (`20009`), `REGTEST_LSP_REST_PORT` (`28080`)
 - `REGTEST_PAYER_P2P_PORT` (`19736`), `REGTEST_PAYER_GRPC_PORT` (`20011`), `REGTEST_PAYER_REST_PORT` (`28081`)
-- `REGTEST_DUNDER_PORT` (`18080`), `REGTEST_LIGHTNINGBOX_PORT` (`18081`)
+- `REGTEST_DUNDER_PORT` (`18080`), `REGTEST_LIGHTNINGBOX_PORT` (`18081`), `REGTEST_NOSTR_RELAY_PORT` (`18082`)

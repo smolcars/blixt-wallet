@@ -142,7 +142,7 @@ export const transaction: ITransactionModel = {
    * On app start, check if any invoices have
    * been settled while we were away.
    */
-  checkOpenTransactions: thunk(async (actions, _, { getState, getStoreState }) => {
+  checkOpenTransactions: thunk(async (actions, _, { getState, getStoreState, getStoreActions }) => {
     const db = getStoreState().db;
     if (!db) {
       throw new Error("checkOpenTransactions(): db not ready");
@@ -217,31 +217,49 @@ export const transaction: ITransactionModel = {
           );
         } else {
           const check = await lookupInvoice({ rHash: hexToUint8Array(tx.rHash) });
-          if (Date.now() / 1000 > check.creationDate + check.expiry) {
-            const updated: ITransaction = {
-              ...tx,
-              status: "EXPIRED",
-            };
-            // tslint:disable-next-line
-            updateTransaction(db, updated).then(() => {
-              actions.updateTransaction({ transaction: updated });
-            });
-          } else if (check.state === Invoice_InvoiceState.SETTLED) {
+          if (check.state === Invoice_InvoiceState.SETTLED) {
             const updated: ITransaction = {
               ...tx,
               status: "SETTLED",
               value: check.amtPaidSat,
               valueMsat: check.amtPaidMsat,
+              amtPaidSat: check.amtPaidSat,
+              amtPaidMsat: check.amtPaidMsat,
+              preimage: check.rPreimage,
               // TODO add valueUSD, valueFiat and valueFiatCurrency?
             };
             // tslint:disable-next-line
-            updateTransaction(db, updated).then(() =>
-              actions.updateTransaction({ transaction: updated }),
-            );
+            updateTransaction(db, updated).then(() => {
+              actions.updateTransaction({ transaction: updated });
+              if (updated.nostrZapRequest && updated.nostrZapReceiptStatus !== "PUBLISHED") {
+                getStoreActions()
+                  .lightningBox.publishZapReceipt({
+                    rHash: updated.rHash,
+                    rawZapRequestJson: updated.nostrZapRequest,
+                    paymentRequest: check.paymentRequest || updated.paymentRequest,
+                    preimageHex: bytesToHexString(check.rPreimage),
+                    settleDate: Number(check.settleDate),
+                  })
+                  .catch((error: any) => {
+                    log.w("Failed publishing zap receipt from checkOpenTransactions", [
+                      error?.message ?? error,
+                    ]);
+                  });
+              }
+            });
           } else if (check.state === Invoice_InvoiceState.CANCELED) {
             const updated: ITransaction = {
               ...tx,
               status: "CANCELED",
+            };
+            // tslint:disable-next-line
+            updateTransaction(db, updated).then(() => {
+              actions.updateTransaction({ transaction: updated });
+            });
+          } else if (Date.now() / 1000 > check.creationDate + check.expiry) {
+            const updated: ITransaction = {
+              ...tx,
+              status: "EXPIRED",
             };
             // tslint:disable-next-line
             updateTransaction(db, updated).then(() => {

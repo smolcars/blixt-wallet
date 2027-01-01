@@ -157,6 +157,13 @@
     "preimage": "Preimage",
     "status": "Status",
     "goBack": "Go back",
+    "nostrZap": {
+      "sender": "Nostr Zap sender",
+      "receiptStatus": "Zap receipt status",
+      "retryPublish": "Retry zap receipt",
+      "retrySuccess": "Zap receipt published to relays",
+      "retryFailed": "Could not publish zap receipt to relays"
+    },
     "button": {
       "setNote": "Set note",
       "cancelInvoice": "Cancel invoice",
@@ -1231,7 +1238,12 @@
     "yourLightningAddress": "Your Lightning Address by Lightning Box is:",
     "showQrCode": "Show QR code",
     "longDescription": "Long description",
-    "editProfile": "Edit profile"
+    "editProfile": "Edit profile",
+    "nostrZaps": "Nostr Zaps (NIP-57)",
+    "nostrZapsEnabledDerived": "Enabled (Wallet-derived signer)",
+    "nostrZapsEnabledCustom": "Enabled (Custom nsec signer)",
+    "nostrZapsDisabled": "Disabled",
+    "nostrPubkey": "Zap receipt signer pubkey"
   },
   "lightningBox.edit": {
     "title": "Edit Lightning Address",
@@ -1242,7 +1254,19 @@
     "longDescriptionPlaceholder": "Add payment details (optional)",
     "visibility": "Anyone who looks up this Lightning Address can see your picture, message and long description.",
     "pictureError": "Couldn’t load this picture. Choose a different PNG or JPEG.",
-    "saveError": "Couldn’t save your profile. Please try again."
+    "saveError": "Couldn’t save your profile. Please try again.",
+    "nostrZaps": "Nostr Zaps (NIP-57)",
+    "enableNostrZaps": "Receive Nostr Zaps on this Lightning Address",
+    "nostrZapperKey": "Receipt signer key",
+    "nostrKeyDerived": "Wallet-derived (Recommended)",
+    "nostrKeyCustom": "Custom nsec",
+    "nostrCustomNsec": "Custom signer nsec",
+    "nostrCustomNsecPlaceholder": "nsec1...",
+    "nostrCustomNsecStoredPlaceholder": "Custom nsec saved (enter new nsec1... to replace)",
+    "nostrCustomNsecHelp": "Signs NIP-57 zap receipts (kind 9735) with this key instead of a key derived from your wallet seed, for example to sign receipts directly with your own Nostr identity. Stored in your device keystore; not backed up by your wallet seed.",
+    "nostrCustomNsecRequired": "Enter a valid nsec1... key or switch back to Wallet-derived.",
+    "nostrCustomNsecInvalid": "Invalid nsec key. Make sure it starts with nsec1.",
+    "nostrTorWarning": "Note: When Tor is enabled, Nostr relay WebSockets still connect directly outside LND's Tor proxy."
   },
   "welcome.almostDone": {
     "autopilot": {

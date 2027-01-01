@@ -42,6 +42,7 @@ const PORTS = {
   payerRest: Number(process.env.REGTEST_PAYER_REST_PORT || 28081),
   dunder: Number(process.env.REGTEST_DUNDER_PORT || 18080),
   lightningBox: Number(process.env.REGTEST_LIGHTNINGBOX_PORT || 18081),
+  nostrRelay: Number(process.env.REGTEST_NOSTR_RELAY_PORT || 18082),
 };
 
 const FUNDING_BTC = { lsp: 10, payer: 5 };
@@ -697,6 +698,165 @@ async function pay(args) {
   });
 }
 
+async function zap(args) {
+  const [targetRaw, amountSatArg, ...commentParts] = args;
+  if (!targetRaw || !targetRaw.includes("@")) {
+    throw new Error(
+      "Usage: bun run regtest:zap <user@host:port> <amountSat> [comment]",
+    );
+  }
+
+  const [username, domain] = targetRaw.trim().split("@");
+  const amountSat = Number(amountSatArg);
+  if (!username || !domain || !Number.isSafeInteger(amountSat) || amountSat <= 0) {
+    throw new Error(
+      "Provide a valid Lightning Address and positive satoshi amount: bun run regtest:zap alice@127.0.0.1:18081 21 \"Zap!\"",
+    );
+  }
+
+  const {
+    computeDescriptionHashHex,
+    deriveZapperPrivateKeyFromSignature,
+    getPublicKeyHex,
+    signEvent,
+    verifyEvent,
+  } = await import("../src/utils/nostr.ts");
+
+  const protocol = domain.startsWith("http://") || domain.startsWith("https://") ? "" : "http://";
+  const metaUrl = `${protocol}${domain}/.well-known/lnurlp/${encodeURIComponent(username)}`;
+  console.log(`Resolving Lightning Address via ${metaUrl}...`);
+  const meta = await fetchJson(metaUrl);
+  if (meta.status === "ERROR") {
+    throw new Error(meta.reason || "LNURL-pay metadata request failed");
+  }
+  if (meta.tag !== "payRequest" || !meta.callback) {
+    throw new Error(`Unexpected LNURL-pay response: ${JSON.stringify(meta)}`);
+  }
+  if (meta.allowsNostr !== true || typeof meta.nostrPubkey !== "string" || !/^[0-9a-f]{64}$/.test(meta.nostrPubkey)) {
+    throw new Error(
+      `Recipient does not advertise NIP-57 zaps (allowsNostr=${meta.allowsNostr}, nostrPubkey=${meta.nostrPubkey})`,
+    );
+  }
+  console.log(`NIP-57 enabled! zapper nostrPubkey=${meta.nostrPubkey}`);
+
+  const parsedCallback = new URL(meta.callback);
+  const relayHost = process.env.REGTEST_NOSTR_RELAY_HOST || parsedCallback.hostname || "127.0.0.1";
+  const relayUrl = `ws://${relayHost}:${PORTS.nostrRelay}`;
+
+  let resolveReceipt;
+  const receiptPromise = new Promise((resolve) => {
+    resolveReceipt = resolve;
+  });
+
+  const server = Bun.serve({
+    hostname: "0.0.0.0",
+    port: PORTS.nostrRelay,
+    fetch(req, srv) {
+      if (srv.upgrade(req)) {
+        return;
+      }
+      return new Response("Blixt regtest NIP-57 relay", { status: 200 });
+    },
+    websocket: {
+      message(ws, message) {
+        try {
+          const parsed = JSON.parse(typeof message === "string" ? message : new TextDecoder().decode(message));
+          if (Array.isArray(parsed) && parsed[0] === "EVENT" && parsed[1]) {
+            const event = parsed[1];
+            ws.send(JSON.stringify(["OK", event.id, true, ""]));
+            if (event.kind === 9735) {
+              resolveReceipt(event);
+            }
+          }
+        } catch {
+          // Ignore malformed test frames.
+        }
+      },
+    },
+  });
+
+  try {
+    console.log(`Started local regtest NIP-01 relay on ${relayUrl}`);
+
+    const senderPrivkey = deriveZapperPrivateKeyFromSignature("blixt-regtest-zap-sender");
+    const senderPubkey = getPublicKeyHex(senderPrivkey);
+    const recipientPubkey = process.env.REGTEST_ZAP_RECIPIENT_PUBKEY || meta.nostrPubkey;
+    const amountMsat = amountSat * 1000;
+    const comment = commentParts.join(" ").trim() || "Regtest NIP-57 Zap!";
+
+    const zapRequest = signEvent(
+      {
+        pubkey: senderPubkey,
+        created_at: Math.floor(Date.now() / 1000),
+        kind: 9734,
+        tags: [
+          ["relays", relayUrl],
+          ["amount", String(amountMsat)],
+          ["p", recipientPubkey],
+        ],
+        content: comment,
+      },
+      senderPrivkey,
+    );
+    const rawZapRequestJson = JSON.stringify(zapRequest);
+    const expectedDescHash = computeDescriptionHashHex(rawZapRequestJson);
+
+    const callbackUrl = new URL(meta.callback);
+    callbackUrl.searchParams.set("amount", String(amountMsat));
+    callbackUrl.searchParams.set("nostr", rawZapRequestJson);
+
+    console.log(`Requesting ${amountSat} sat NIP-57 invoice from ${callbackUrl.origin}${callbackUrl.pathname}...`);
+    const invoiceRes = await fetchJson(callbackUrl.toString());
+    if (invoiceRes.status === "ERROR" || !invoiceRes.pr) {
+      throw new Error(invoiceRes.reason || `Failed to obtain zap invoice: ${JSON.stringify(invoiceRes)}`);
+    }
+
+    const decoded = lncli("payer", ["decodepayreq", invoiceRes.pr]);
+    if (decoded.description_hash !== expectedDescHash) {
+      throw new Error(
+        `Invoice description_hash mismatch: expected ${expectedDescHash}, got ${decoded.description_hash}`,
+      );
+    }
+    if (String(decoded.num_msat) !== String(amountMsat)) {
+      throw new Error(`Invoice amount mismatch: expected ${amountMsat} msat, got ${decoded.num_msat}`);
+    }
+    console.log(`Verified BOLT11 description_hash=${decoded.description_hash} and amount=${decoded.num_msat} msat`);
+
+    console.log("Paying zap invoice from payer node...");
+    compose(["exec", "-T", "payer", "lncli", "--network=regtest", "payinvoice", "--force", invoiceRes.pr], {
+      capture: false,
+    });
+
+    console.log("Waiting up to 15s for Kind 9735 Zap Receipt on local relay...");
+    const receipt = await Promise.race([
+      receiptPromise,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Timed out waiting for Kind 9735 zap receipt")), 15_000),
+      ),
+    ]);
+
+    if (!verifyEvent(receipt)) {
+      throw new Error("Received Kind 9735 zap receipt failed NIP-01 signature verification");
+    }
+    if (receipt.pubkey !== meta.nostrPubkey) {
+      throw new Error(`Zap receipt pubkey mismatch: expected ${meta.nostrPubkey}, got ${receipt.pubkey}`);
+    }
+    const bolt11Tag = receipt.tags.find((t) => t[0] === "bolt11")?.[1];
+    const descTag = receipt.tags.find((t) => t[0] === "description")?.[1];
+    if (bolt11Tag !== invoiceRes.pr) {
+      throw new Error("Zap receipt bolt11 tag does not match paid invoice");
+    }
+    if (descTag !== rawZapRequestJson) {
+      throw new Error("Zap receipt description tag does not match original zap request JSON");
+    }
+
+    console.log("SUCCESS! Received and verified Kind 9735 Zap Receipt:");
+    console.log(JSON.stringify(receipt, null, 2));
+  } finally {
+    server.stop(true);
+  }
+}
+
 function createInvoice(args) {
   const [amountSatArg = "10000", ...memoParts] = args;
   const amountSat = Number(amountSatArg);
@@ -773,6 +933,7 @@ function adbReverse(args) {
     PORTS.payerP2p,
     PORTS.dunder,
     PORTS.lightningBox,
+    PORTS.nostrRelay,
   ];
   for (const port of reversePorts) {
     const adbArgs = remove
@@ -809,6 +970,8 @@ Commands:
   fund <addr> [btc=1] [blocks=1]   Send regtest BTC to an on-chain address and mine blocks
   pay <bolt11 | user@host:port> [amountSat] [comment]
                                    Pay a BOLT11 invoice or Lightning Box address from payer
+  zap <user@host:port> <amountSat> [comment]
+                                   Send a NIP-57 Zap via a local relay and verify the Kind 9735 receipt
   invoice [amountSat=10000] [memo] Create a BOLT11 invoice on payer for Blixt to pay
   open-channel <pubkey> [amt=500000] [push=100000]
                                    Open a channel from lsp to a connected wallet peer and mine 6 blocks
@@ -823,6 +986,7 @@ Examples:
   bun run regtest:fund bcrt1q... 0.5
   bun run regtest:pay lnbcrt...
   bun run regtest:pay alice@127.0.0.1:18081 50000 "Hello Lightning Box"
+  bun run regtest:zap alice@127.0.0.1:18081 21 "Hello NIP-57 Zap"
   bun run regtest:invoice 25000 "Coffee"
   bun run regtest:lncli lsp listchannels`);
 }
@@ -874,6 +1038,9 @@ if (isExecutedDirectly()) {
         break;
       case "pay":
         await pay(args);
+        break;
+      case "zap":
+        await zap(args);
         break;
       case "invoice":
         createInvoice(args);

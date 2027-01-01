@@ -15,6 +15,8 @@ import {
 import { TLV_RECORD_NAME, TLV_SATOGRAM, TLV_WHATSAT_MESSAGE } from "../utils/constants";
 import { identifyService } from "../utils/lightning-services";
 import { ILNUrlPayResponsePayerData } from "./LNURL";
+import { extractZapRequestMetadata } from "../utils/nostr";
+import { Chain } from "../utils/build";
 
 import {
   AddInvoiceResponse,
@@ -41,12 +43,14 @@ interface IInvoiceTempData {
   lightningBox?: {
     descHash: Uint8Array;
     payerData?: ILNUrlPayResponsePayerData;
+    nostrZapRequest?: string;
   };
 }
 
 interface IReceiveModelAddInvoicePayload {
   description: string;
   sat: number;
+  msat?: number;
   expiry?: number;
   tmpData?: IInvoiceTempData;
   preimage?: Uint8Array;
@@ -145,7 +149,9 @@ export const receive: IReceiveModel = {
       : setupDescription(payload.description, name);
 
     const result = await addInvoice({
-      value: BigInt(payload.sat),
+      ...(payload.msat !== undefined
+        ? { valueMsat: BigInt(payload.msat) }
+        : { value: BigInt(payload.sat) }),
       memo: description,
       expiry: payload.expiry ? BigInt(payload.expiry) : BigInt(invoiceExpiry),
       descriptionHash: payload.tmpData?.lightningBox?.descHash,
@@ -247,6 +253,11 @@ export const receive: IReceiveModel = {
             website: existingTransaction?.website ?? null,
           };
 
+          const nostrZapRequest =
+            tmpData.lightningBox?.nostrZapRequest ?? existingTransaction?.nostrZapRequest ?? null;
+          const nostrZapReceiptStatus =
+            existingTransaction?.nostrZapReceiptStatus ?? (nostrZapRequest ? "PENDING" : null);
+
           const transaction: ITransaction = {
             description: invoice.memo || (invoice.isKeysend ? "Keysend payment" : ""),
             value: invoice.value,
@@ -282,6 +293,8 @@ export const receive: IReceiveModel = {
             lnurlPayResponse: null,
             lud18PayerData:
               tmpData.lightningBox?.payerData ?? existingTransaction?.lud18PayerData ?? null,
+            nostrZapRequest,
+            nostrZapReceiptStatus,
 
             hops: [],
           };
@@ -326,15 +339,23 @@ export const receive: IReceiveModel = {
             }
 
             const bitcoinUnit = getStoreState().settings.bitcoinUnit;
-            let message = `Received ${formatBitcoin(
-              invoice.amtPaidSat,
-              bitcoinUnit,
-            )} (${valFiat.toFixed(2)} ${fiatUnit})`;
+            const zapMetadata = extractZapRequestMetadata(transaction.nostrZapRequest, Chain);
+            let message = zapMetadata
+              ? `Received Nostr Zap of ${formatBitcoin(
+                  invoice.amtPaidSat,
+                  bitcoinUnit,
+                )} (${valFiat.toFixed(2)} ${fiatUnit})`
+              : `Received ${formatBitcoin(
+                  invoice.amtPaidSat,
+                  bitcoinUnit,
+                )} (${valFiat.toFixed(2)} ${fiatUnit})`;
             const sender = formatReceivedPaymentSender(transaction);
             if (sender) {
               message += ` from ${sender}`;
             }
-            if (tlvRecordWhatSatMessage) {
+            if (zapMetadata?.comment) {
+              message += `: ${zapMetadata.comment}`;
+            } else if (tlvRecordWhatSatMessage) {
               message += ` with the message: ` + tlvRecordWhatSatMessage;
             }
 
@@ -347,10 +368,6 @@ export const receive: IReceiveModel = {
             // We can now delete the temp data
             // as the invoice has been settled
             actions.deleteInvoiceTmpData(rHash);
-          } else if (invoice.state === Invoice_InvoiceState.OPEN) {
-            if (tmpData.callback) {
-              tmpData.callback(invoice.paymentRequest);
-            }
           }
 
           if (
@@ -362,11 +379,36 @@ export const receive: IReceiveModel = {
             transaction.identifiedService = "hampus";
           }
 
+          // Persist to SQLite before forwarding the BOLT11 invoice or publishing zap receipts
+          // so zap metadata survives any restart between OPEN and SETTLED.
+          await dispatch.transaction.syncTransaction(transaction);
+
+          if (invoice.state === Invoice_InvoiceState.OPEN) {
+            if (tmpData.callback) {
+              await tmpData.callback(invoice.paymentRequest);
+            }
+          } else if (
+            invoice.state === Invoice_InvoiceState.SETTLED &&
+            transaction.nostrZapRequest &&
+            transaction.nostrZapReceiptStatus !== "PUBLISHED"
+          ) {
+            getStoreActions()
+              .lightningBox.publishZapReceipt({
+                rHash,
+                rawZapRequestJson: transaction.nostrZapRequest,
+                paymentRequest: invoice.paymentRequest,
+                preimageHex: bytesToHexString(invoice.rPreimage),
+                settleDate: Number(invoice.settleDate),
+              })
+              .catch((error: any) => {
+                log.w("Failed publishing zap receipt", [error?.message ?? error]);
+              });
+          }
+
           setTimeout(async () => {
             await dispatch.channel.getBalance();
             await dispatch.fiat.getRate();
           }, 500);
-          await dispatch.transaction.syncTransaction(transaction);
         } catch (error: any) {
           log.e("Error receiving invoice", [error]);
           toast("Error receiving payment: " + error.message, undefined, "danger");
