@@ -46,7 +46,9 @@ const schema = [
     lud16IdentifierMimeType TEXT NULL,
     lud18PayerDataName TEXT NULL,
     lud18PayerDataIdentifier TEXT NULL,
-    lud18PayerDataEmail TEXT NULL
+    lud18PayerDataEmail TEXT NULL,
+    nostrZapRequest TEXT NULL,
+    nostrZapReceiptStatus TEXT NULL
   )`,
 
   `CREATE TABLE tx_hops (

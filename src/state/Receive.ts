@@ -16,6 +16,8 @@ import { TLV_RECORD_NAME, TLV_SATOGRAM, TLV_WHATSAT_MESSAGE } from "../utils/con
 import { identifyService } from "../utils/lightning-services";
 import { isLndStreamClosed } from "../utils/lndmobile";
 import { ILNUrlPayResponsePayerData } from "./LNURL";
+import { extractZapRequestMetadata } from "../utils/nostr";
+import { Chain } from "../utils/build";
 
 import {
   AddInvoiceResponse,
@@ -41,6 +43,7 @@ interface IInvoiceTempData {
   lightningBox?: {
     descHash: Uint8Array;
     payerData?: ILNUrlPayResponsePayerData;
+    nostrZapRequest?: string;
   };
 }
 
@@ -246,6 +249,11 @@ export const receive: IReceiveModel = {
             website: existingTransaction?.website ?? null,
           };
 
+          const nostrZapRequest =
+            tmpData.lightningBox?.nostrZapRequest ?? existingTransaction?.nostrZapRequest ?? null;
+          const nostrZapReceiptStatus =
+            existingTransaction?.nostrZapReceiptStatus ?? (nostrZapRequest ? "PENDING" : null);
+
           const transaction: ITransaction = {
             description: invoice.memo || (invoice.isKeysend ? "Keysend payment" : ""),
             value: invoice.value,
@@ -281,6 +289,8 @@ export const receive: IReceiveModel = {
             lnurlPayResponse: null,
             lud18PayerData:
               tmpData.lightningBox?.payerData ?? existingTransaction?.lud18PayerData ?? null,
+            nostrZapRequest,
+            nostrZapReceiptStatus,
 
             hops: [],
           };
@@ -325,15 +335,23 @@ export const receive: IReceiveModel = {
             }
 
             const bitcoinUnit = getStoreState().settings.bitcoinUnit;
-            let message = `Received ${formatBitcoin(
-              invoice.amtPaidSat,
-              bitcoinUnit,
-            )} (${valFiat.toFixed(2)} ${fiatUnit})`;
+            const zapMetadata = extractZapRequestMetadata(transaction.nostrZapRequest, Chain);
+            let message = zapMetadata
+              ? `Received Nostr Zap of ${formatBitcoin(
+                  invoice.amtPaidSat,
+                  bitcoinUnit,
+                )} (${valFiat.toFixed(2)} ${fiatUnit})`
+              : `Received ${formatBitcoin(
+                  invoice.amtPaidSat,
+                  bitcoinUnit,
+                )} (${valFiat.toFixed(2)} ${fiatUnit})`;
             const sender = formatReceivedPaymentSender(transaction);
             if (sender) {
               message += ` from ${sender}`;
             }
-            if (tlvRecordWhatSatMessage) {
+            if (zapMetadata?.comment) {
+              message += `: ${zapMetadata.comment}`;
+            } else if (tlvRecordWhatSatMessage) {
               message += ` with the message: ` + tlvRecordWhatSatMessage;
             }
 
@@ -357,11 +375,31 @@ export const receive: IReceiveModel = {
             transaction.identifiedService = "hampus";
           }
 
+          // Persist to SQLite before publishing zap receipts so zap metadata survives restarts.
+          await dispatch.transaction.syncTransaction(transaction);
+
+          if (
+            invoice.state === Invoice_InvoiceState.SETTLED &&
+            transaction.nostrZapRequest &&
+            transaction.nostrZapReceiptStatus !== "PUBLISHED"
+          ) {
+            getStoreActions()
+              .nostrZap.publishZapReceipt({
+                rHash,
+                rawZapRequestJson: transaction.nostrZapRequest,
+                paymentRequest: invoice.paymentRequest,
+                preimageHex: bytesToHexString(invoice.rPreimage),
+                settleDate: Number(invoice.settleDate),
+              })
+              .catch((error: any) => {
+                log.w("Failed publishing zap receipt", [error?.message ?? error]);
+              });
+          }
+
           setTimeout(async () => {
             await dispatch.channel.getBalance();
             await dispatch.fiat.getRate();
           }, 500);
-          await dispatch.transaction.syncTransaction(transaction);
         } catch (error: any) {
           log.e("Error receiving invoice", [error]);
           toast("Error receiving payment: " + error.message, undefined, "danger");

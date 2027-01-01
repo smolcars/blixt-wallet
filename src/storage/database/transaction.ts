@@ -4,6 +4,7 @@ import { queryInsert, queryMulti, querySingle, query } from "./db-utils";
 import { ILNUrlPayResponse, ILNUrlPayResponsePayerData } from "../../state/LNURL";
 import { ILightningServices } from "../../utils/lightning-services";
 import { hexToUint8Array, bytesToHexString } from "../../utils";
+import type { NostrZapReceiptStatus } from "../../utils/nostr";
 
 export interface IDBTransaction {
   id: number;
@@ -40,6 +41,8 @@ export interface IDBTransaction {
   lud18PayerDataName: string | null;
   lud18PayerDataIdentifier: string | null;
   lud18PayerDataEmail: string | null;
+  nostrZapRequest: string | null;
+  nostrZapReceiptStatus: NostrZapReceiptStatus | null;
 }
 
 export interface ITransaction {
@@ -75,6 +78,8 @@ export interface ITransaction {
   lightningAddress: string | null;
   lud16IdentifierMimeType: string | null;
   lud18PayerData: ILNUrlPayResponsePayerData | null;
+  nostrZapRequest?: string | null;
+  nostrZapReceiptStatus?: NostrZapReceiptStatus | null;
 
   hops: ITransactionHop[];
 }
@@ -137,10 +142,14 @@ export const createTransaction = async (
       lud16IdentifierMimeType,
       lud18PayerDataName,
       lud18PayerDataIdentifier,
-      lud18PayerDataEmail
+      lud18PayerDataEmail,
+      nostrZapRequest,
+      nostrZapReceiptStatus
     )
     VALUES
     (
+      ?,
+      ?,
       ?,
       ?,
       ?,
@@ -209,6 +218,8 @@ export const createTransaction = async (
       transaction.lud18PayerData?.name ?? null,
       transaction.lud18PayerData?.identifier ?? null,
       transaction.lud18PayerData?.email ?? null,
+      transaction.nostrZapRequest ?? null,
+      transaction.nostrZapReceiptStatus ?? null,
     ],
   );
 
@@ -276,7 +287,9 @@ export const updateTransaction = async (db: Database, transaction: ITransaction)
         lud16IdentifierMimeType = ?,
         lud18PayerDataName = ?,
         lud18PayerDataIdentifier = ?,
-        lud18PayerDataEmail = ?
+        lud18PayerDataEmail = ?,
+        nostrZapRequest = ?,
+        nostrZapReceiptStatus = ?
     WHERE id = ?`,
     [
       transaction.date.toString(),
@@ -312,6 +325,8 @@ export const updateTransaction = async (db: Database, transaction: ITransaction)
       transaction.lud18PayerData?.name ?? null,
       transaction.lud18PayerData?.identifier ?? null,
       transaction.lud18PayerData?.email ?? null,
+      transaction.nostrZapRequest ?? null,
+      transaction.nostrZapReceiptStatus ?? null,
       transaction.id,
     ],
   );
@@ -401,6 +416,8 @@ const convertDBTransaction = (transaction: IDBTransaction): ITransaction => {
     lightningAddress: transaction.lightningAddress,
     lud16IdentifierMimeType: transaction.lud16IdentifierMimeType,
     lud18PayerData,
+    nostrZapRequest: transaction.nostrZapRequest ?? null,
+    nostrZapReceiptStatus: transaction.nostrZapReceiptStatus ?? null,
     hops: [],
   };
 };

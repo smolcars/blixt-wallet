@@ -24,12 +24,14 @@ import { StackNavigationProp } from "@react-navigation/stack";
 import { bytesToHexString, stringToUint8Array, toast } from "../../utils";
 import { useTranslation } from "react-i18next";
 import { namespaces } from "../../i18n/i18n.constants";
-import { Platform, StyleSheet } from "react-native";
+import { KeyboardAvoidingView as RNKeyboardAvoidingView, Platform, StyleSheet } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useStoreActions, useStoreState } from "../../state/store";
 import { Alert } from "../../utils/alert";
 import {
   DEFAULT_LIGHTNINGBOX_LNURLPDESC,
   LIGHTNINGBOX_MESSAGE_MAX_LENGTH,
+  PLATFORM,
 } from "../../utils/constants";
 import Input from "../../components/Input";
 import { generateSecureRandom } from "../../lndmobile/index";
@@ -196,9 +198,18 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
     restartNeeded();
   };
 
+  const TheKeyboardAvoidingView =
+    PLATFORM === "android" ? KeyboardAvoidingView : RNKeyboardAvoidingView;
+
   return (
     <Container>
-      <Content>
+      <TheKeyboardAvoidingView
+        enabled={true}
+        style={{ flex: 1 }}
+        behavior={"padding"}
+        keyboardVerticalOffset={PLATFORM === "android" ? 120 : 77}
+      >
+        <Content>
         <H1>📥 {t("generic.lightningBox", { ns: namespaces.common })}</H1>
         <View style={{ marginTop: 10 }}>
           <Text style={style.p}>{t("info.welcome")}</Text>
@@ -302,7 +313,8 @@ export default function LightningBoxRegistration({ navigation }: ILightningBoxPr
             <Text>{t("registration.register")}</Text>
           )}
         </Button>
-      </Content>
+        </Content>
+      </TheKeyboardAvoidingView>
     </Container>
   );
 }

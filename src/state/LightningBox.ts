@@ -4,11 +4,11 @@ import { newAddress, sendCustomMessage, subscribeCustomMessages } from "react-na
 import { AddressType } from "react-native-turbo-lnd/protos/lightning_pb";
 
 import { IStoreModel } from "./index";
-import {
-  ILNUrlPayRequestMetadata,
+import type {
+  ILNUrlOnchainPayResponse,
   ILNUrlPayResponse,
   ILNUrlPayResponseError,
-  ILNUrlOnchainPayResponse,
+  ILNUrlPayResponsePayerData,
 } from "./LNURL";
 import { isLndStreamClosed } from "../utils/lndmobile";
 import {
@@ -18,7 +18,9 @@ import {
   unicodeStringToUint8Array,
 } from "../utils";
 import {
+  buildLightningBoxMetadata,
   lightningBoxPayRequest,
+  lightningPayResponse,
   onchainPayResponse,
   parsePayCallback,
 } from "../utils/lightning-box-pay";
@@ -69,6 +71,7 @@ export const lightningBox: ILightningBoxModel = {
 
   subscribeCustomMessages: thunk(async (_, _2, { getStoreActions, getStoreState }) => {
     let relay: { server: string; pubkey: Promise<string> } | undefined;
+
     async function isRelay(peer: Uint8Array) {
       const { lightningBoxServer: server, lightningBoxAddress } = getStoreState().settings;
       if (!server || !lightningBoxAddress) return false;
@@ -83,6 +86,34 @@ export const lightningBox: ILightningBoxModel = {
       }
     }
 
+    async function handleOnchainCallback(
+      msat: number,
+      descHash: string,
+      identifier?: string,
+      comment?: string,
+      payerData?: ILNUrlPayResponsePayerData,
+    ): Promise<ILNUrlOnchainPayResponse | ILNUrlPayResponseError> {
+      return withAddressLock(async () => {
+        const { db, onChain } = getStoreState();
+        if (!db || !(await canIssueAddress(db, onChain.transactions))) {
+          return { status: "ERROR", reason: "Unsupported paymentOption" } as const;
+        }
+
+        const { address } = await newAddress({ type: AddressType.TAPROOT_PUBKEY });
+        if (!address) throw new Error("No address returned");
+        const sat = msat / 1000;
+        await saveOnchainRequest(db, {
+          address,
+          amountSat: String(sat),
+          descriptionHash: descHash,
+          lightningAddress: identifier,
+          comment,
+          lud18PayerData: payerData,
+        });
+        return onchainPayResponse(address, sat);
+      });
+    }
+
     async function callback(
       data: Record<string, unknown>,
       metadata: string,
@@ -91,29 +122,21 @@ export const lightningBox: ILightningBoxModel = {
       const payment = parsePayCallback(data, getStoreState().channel.remoteBalance);
       if ("status" in payment) return payment;
       const { msat, payerData, comment, rawPayerData } = payment;
+
+      if (data.nostr !== undefined && data.nostr !== "") {
+        return await getStoreActions().nostrZap.createZapInvoice({
+          rawNostr: data.nostr,
+          msat,
+          paymentOption: payment.option,
+          requestedPaymentOption: data.paymentOption,
+        });
+      }
+
       // LUD-18 covers the original JSON bytes, including whitespace and field order.
       const descHash = await JSHash(metadata + rawPayerData, CONSTANTS.HashAlgorithms.sha256);
 
       if (payment.option === "onchain") {
-        return withAddressLock(async () => {
-          const { db, onChain } = getStoreState();
-          if (!db || !(await canIssueAddress(db, onChain.transactions))) {
-            return { status: "ERROR", reason: "Unsupported paymentOption" } as const;
-          }
-
-          const { address } = await newAddress({ type: AddressType.TAPROOT_PUBKEY });
-          if (!address) throw new Error("No address returned");
-          const sat = msat / 1000;
-          await saveOnchainRequest(db, {
-            address,
-            amountSat: String(sat),
-            descriptionHash: descHash,
-            lightningAddress: identifier,
-            comment,
-            lud18PayerData: payerData,
-          });
-          return onchainPayResponse(address, sat);
-        });
+        return handleOnchainCallback(msat, descHash, identifier, comment, payerData);
       }
 
       const { paymentRequest } = await getStoreActions().receive.addInvoice({
@@ -127,12 +150,7 @@ export const lightningBox: ILightningBoxModel = {
           lightningBox: { descHash: hexToUint8Array(descHash), payerData },
         },
       });
-      return {
-        pr: paymentRequest,
-        routes: [],
-        successAction: null,
-        ...(data.paymentOption === "lightning" && { paymentOption: "lightning" }),
-      };
+      return lightningPayResponse(paymentRequest, data.paymentOption);
     }
 
     subscribeCustomMessages(
@@ -149,23 +167,17 @@ export const lightningBox: ILightningBoxModel = {
 
           const { settings, channel, db, onChain } = getStoreState();
           const { lightningBoxProfile, lightningBoxAddress } = settings;
-          const { message, longDescription, picture } = lightningBoxProfile;
           const identifier =
             typeof payload.metadata?.lightningAddress === "string"
               ? payload.metadata.lightningAddress
               : undefined;
-          const metadata: ILNUrlPayRequestMetadata = [["text/plain", message]];
-          if (longDescription) {
-            metadata.push(["text/long-desc", longDescription]);
-          }
-          if (identifier) {
-            metadata.push(["text/identifier", identifier]);
-            if (picture && identifier.toLowerCase() === lightningBoxAddress.toLowerCase()) {
-              metadata.push([picture.type, picture.data]);
-            }
-          }
-          const metadataStr = JSON.stringify(metadata);
+          const metadataStr = buildLightningBoxMetadata(
+            lightningBoxProfile,
+            lightningBoxAddress,
+            identifier,
+          );
           const supportsOptions = payload.metadata?.supportsPaymentOptions === true;
+
           let data;
           if (payload.request === "LNURLPAY_REQUEST1") {
             const available =
@@ -173,11 +185,13 @@ export const lightningBox: ILightningBoxModel = {
               !!db &&
               (await isRelay(customMessage.peer)) &&
               (await canIssueAddress(db, onChain.transactions).catch(() => false));
+            const nostrPubkey = await getStoreActions().nostrZap?.getActiveZapperPubkey();
             data = lightningBoxPayRequest(
               metadataStr,
               channel.remoteBalance,
               supportsOptions,
               available,
+              nostrPubkey,
             );
           } else if (
             payload.data?.paymentOption === "onchain" &&

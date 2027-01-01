@@ -391,4 +391,11 @@ export const appMigration: IAppMigration[] = [
   },
   // Version 43
   { beforeLnd: migrateLnurlPayOnchain },
+  // Version 44
+  {
+    async beforeLnd(db, i) {
+      await db.executeSql("ALTER TABLE tx ADD nostrZapRequest TEXT NULL", []);
+      await db.executeSql("ALTER TABLE tx ADD nostrZapReceiptStatus TEXT NULL", []);
+    },
+  },
 ];

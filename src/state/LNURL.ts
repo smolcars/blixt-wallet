@@ -136,6 +136,8 @@ export interface ILNUrlPayRequest {
   disposable?: boolean | null;
   tag: "payRequest";
   payerData?: ILNUrlPayRequestPayerData;
+  allowsNostr?: boolean;
+  nostrPubkey?: string;
   paymentOptions?: ILNUrlPaymentOption[];
 }
 

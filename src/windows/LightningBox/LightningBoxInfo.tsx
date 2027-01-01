@@ -1,4 +1,4 @@
-import React, { useState, useLayoutEffect } from "react";
+import React, { useEffect, useState, useLayoutEffect } from "react";
 
 import { Text, View, H1, Icon } from "native-base";
 import { Button } from "../../components/Button";
@@ -10,9 +10,10 @@ import Container from "../../components/Container";
 import { StackNavigationProp } from "@react-navigation/stack";
 import type { LightningBoxStackParamList } from "./index";
 import { toast } from "../../utils";
+import { encodeNpub } from "../../utils/nostr";
 import { useTranslation } from "react-i18next";
 import { namespaces } from "../../i18n/i18n.constants";
-import { useStoreState } from "../../state/store";
+import { useStoreActions, useStoreState } from "../../state/store";
 import QrCode from "../../components/QrCode";
 import CopyAddress from "../../components/CopyAddress";
 import ProfilePicture from "./ProfilePicture";
@@ -27,8 +28,18 @@ export default function LightningBoxInfo({ navigation }: ILightningBoxProps) {
   const { message, longDescription, picture } = useStoreState(
     (store) => store.settings.lightningBoxProfile,
   );
+  const nostrZapsEnabled = useStoreState((store) => store.settings.lightningBoxNostrZapsEnabled);
+  const nostrZapperMode = useStoreState((store) => store.settings.lightningBoxNostrZapperMode);
+  const nostrPubkey = useStoreState((store) => store.nostrZap.nostrPubkey);
+  const refreshNostrZapperKey = useStoreActions((store) => store.nostrZap.refreshZapperKey);
 
   const [showQrCode, setShowQrCode] = useState(false);
+
+  useEffect(() => {
+    if (nostrZapsEnabled && !nostrPubkey) {
+      refreshNostrZapperKey();
+    }
+  }, [nostrZapsEnabled, nostrPubkey, refreshNostrZapperKey]);
 
   const onPressShowQrCode = () => {
     setShowQrCode(true);
@@ -54,8 +65,25 @@ export default function LightningBoxInfo({ navigation }: ILightningBoxProps) {
   const domain = lightningBoxAddress.split("@")[1];
   const lud17 = `lnurlp://${domain}/.well-known/lnurlp/${identifier}`;
 
+  let nostrNpub: string | null = null;
+  if (nostrPubkey) {
+    try {
+      nostrNpub = encodeNpub(nostrPubkey);
+    } catch {
+      nostrNpub = null;
+    }
+  }
+
   const onPressLightningAddress = () => {
     Clipboard.setString(lightningBoxAddress);
+    toast(t("msg.clipboardCopy", { ns: namespaces.common }), undefined, "warning");
+  };
+
+  const onPressNostrPubkey = () => {
+    if (!nostrNpub && !nostrPubkey) {
+      return;
+    }
+    Clipboard.setString(nostrNpub ?? nostrPubkey!);
     toast(t("msg.clipboardCopy", { ns: namespaces.common }), undefined, "warning");
   };
 
@@ -86,6 +114,25 @@ export default function LightningBoxInfo({ navigation }: ILightningBoxProps) {
             <Text numberOfLines={4} style={{ textAlign: "center", marginBottom: 20 }}>
               {longDescription}
             </Text>
+          </>
+        )}
+        <Text note>{t("nostrZaps")}</Text>
+        <Text style={{ textAlign: "center", marginBottom: nostrZapsEnabled && nostrPubkey ? 8 : 20 }}>
+          {nostrZapsEnabled
+            ? nostrZapperMode === "custom"
+              ? t("nostrZapsEnabledCustom")
+              : t("nostrZapsEnabledDerived")
+            : t("nostrZapsDisabled")}
+        </Text>
+        {nostrZapsEnabled && (nostrNpub || nostrPubkey) && (
+          <>
+            <Text note>{t("nostrPubkey")}</Text>
+            <View style={{ width: "89%", marginBottom: 20 }}>
+              <CopyAddress
+                text={nostrNpub ?? nostrPubkey!}
+                onPress={onPressNostrPubkey}
+              />
+            </View>
           </>
         )}
         {showQrCode && <QrCode size={150} border={15} data={lud17} onPress={onPressQrCode} />}

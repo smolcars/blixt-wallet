@@ -54,3 +54,7 @@ export const removePin = async () => removeItem("pin");
 
 export const setWalletPassword = async (password: string) => setItem("password", password, Keychain.ACCESSIBLE.ALWAYS);
 export const getWalletPassword = async (): Promise<string | null> => getItem("password");
+
+export const setNostrZapperPrivkey = async (nsec: string) => setItem("nostrZapperPrivkey", nsec, Keychain.ACCESSIBLE.ALWAYS);
+export const getNostrZapperPrivkey = async (): Promise<string | null> => getItem("nostrZapperPrivkey");
+export const removeNostrZapperPrivkey = async () => removeItem("nostrZapperPrivkey");

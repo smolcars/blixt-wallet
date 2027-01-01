@@ -37,6 +37,8 @@ function loadReceiveModule(lnd) {
       TLV_WHATSAT_MESSAGE: 34349334,
     },
     "../utils/lightning-services": { identifyService: () => null },
+    "../utils/nostr": { extractZapRequestMetadata: () => null },
+    "../utils/build": { Chain: "mainnet" },
     "./../utils/log": {
       __esModule: true,
       default: () => ({ d() {}, i() {}, w() {}, e() {} }),

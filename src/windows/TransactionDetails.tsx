@@ -34,6 +34,8 @@ import { IMetaDataProps, MetaData, PayerMetaData } from "../components/Transacti
 import { ITransaction } from "../storage/database/transaction";
 import { blixtTheme } from ".././native-base-theme/variables/commonColor";
 import { PLATFORM } from "../utils/constants";
+import { Chain } from "../utils/build";
+import { extractZapRequestMetadata } from "../utils/nostr";
 import { Alert } from "../utils/alert";
 
 import { useTranslation } from "react-i18next";
@@ -127,7 +129,9 @@ export default function TransactionDetails({ route, navigation }: ITransactionDe
     (store) => store.settings.transactionGeolocationMapStyle,
   );
   const [mapActive, setMapActive] = useState(false);
+  const [retryingZapReceipt, setRetryingZapReceipt] = useState(false);
   const syncTransaction = useStoreActions((store) => store.transaction.syncTransaction);
+  const publishZapReceipt = useStoreActions((store) => store.nostrZap.publishZapReceipt);
 
   const [currentScreen, setCurrentScreen] = useState<"Overview" | "Map">("Overview");
   const showInvoiceQr = transaction?.status === "OPEN" && transaction.type !== "LNURL";
@@ -143,6 +147,33 @@ export default function TransactionDetails({ route, navigation }: ITransactionDe
   }
 
   const { name, description } = extractDescription(transaction.description);
+  const nostrZapMetadata = extractZapRequestMetadata(transaction.nostrZapRequest, Chain);
+  const canRetryZapReceipt =
+    transaction.status === "SETTLED" &&
+    !!transaction.nostrZapRequest &&
+    transaction.nostrZapReceiptStatus !== "PUBLISHED";
+
+  const onPressRetryZapReceipt = async () => {
+    if (!transaction.nostrZapRequest || retryingZapReceipt) {
+      return;
+    }
+    setRetryingZapReceipt(true);
+    try {
+      const published = await publishZapReceipt({
+        rHash: transaction.rHash,
+        rawZapRequestJson: transaction.nostrZapRequest,
+        paymentRequest: transaction.paymentRequest,
+        preimageHex: bytesToHexString(transaction.preimage),
+      });
+      toast(
+        t(published ? "nostrZap.retrySuccess" : "nostrZap.retryFailed"),
+        undefined,
+        published ? "success" : "danger",
+      );
+    } finally {
+      setRetryingZapReceipt(false);
+    }
+  };
 
   const onQrPress = async () => {
     await Share.share({
@@ -238,6 +269,16 @@ export default function TransactionDetails({ route, navigation }: ITransactionDe
                     <Text>{t("button.cancelInvoice")}</Text>
                   </Button>
                 )}
+                {canRetryZapReceipt && (
+                  <Button
+                    small
+                    disabled={retryingZapReceipt}
+                    onPress={onPressRetryZapReceipt}
+                    style={style.actionBarButton}
+                  >
+                    <Text>{t("nostrZap.retryPublish")}</Text>
+                  </Button>
+                )}
                 {hasCoordinates && (
                   <Button
                     small={true}
@@ -290,6 +331,15 @@ export default function TransactionDetails({ route, navigation }: ITransactionDe
                 <PayerMetaData
                   payerData={transaction.lud18PayerData}
                   fallbackPayer={transaction.tlvRecordName || transaction.payer}
+                />
+              )}
+              {direction === "receive" && !!nostrZapMetadata && (
+                <MetaData title={t("nostrZap.sender")} data={nostrZapMetadata.senderNpub} />
+              )}
+              {direction === "receive" && !!transaction.nostrZapReceiptStatus && (
+                <MetaData
+                  title={t("nostrZap.receiptStatus")}
+                  data={capitalize(transaction.nostrZapReceiptStatus)}
                 />
               )}
               {direction === "send" && !!name && <MetaData title={t("recipient")} data={name} />}

@@ -23,6 +23,7 @@ import {
 import { IClipboardManagerModel, clipboardManager } from "./ClipboardManager";
 import { IContactsModel, contacts } from "./Contacts";
 import { ILightningBoxModel, lightningBox } from "./LightningBox";
+import { INostrZapModel, nostrZap } from "./NostrZap";
 import { IDeeplinkManager, deeplinkManager } from "./DeeplinkManager";
 import { IFiatModel, fiat } from "./Fiat";
 import { IGoogleDriveBackupModel, googleDriveBackup } from "./GoogleDriveBackup";
@@ -177,6 +178,7 @@ export interface IStoreModel {
   blixtLsp: IBlixtLsp;
   contacts: IContactsModel;
   lightningBox: ILightningBoxModel;
+  nostrZap: INostrZapModel;
   channelAcceptanceManager: IChannelAcceptanceManagerModel;
 
   walletSeed?: string[];
@@ -865,6 +867,7 @@ routerrpc.estimator=${lndPathfindingAlgorithm}
   contacts,
   channelAcceptanceManager,
   lightningBox,
+  nostrZap,
 };
 
 export default model;

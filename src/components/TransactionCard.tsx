@@ -76,6 +76,8 @@ export default function TransactionCard({ onPress, transaction, unit }: IProps) 
       recipientOrSender = tlvRecordName;
     } else if (transaction.value >= 0 && transaction.payer) {
       recipientOrSender = transaction.payer;
+    } else if (transaction.value >= 0 && transaction.nostrZapRequest) {
+      recipientOrSender = "Nostr Zap";
     }
   }
 
