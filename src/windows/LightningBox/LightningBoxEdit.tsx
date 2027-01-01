@@ -135,23 +135,29 @@ export default function LightningBoxEdit({ navigation }: Props) {
     setSaving(true);
     try {
       await changeProfile({ message, longDescription, picture });
-      await changeNostrZapsEnabled(nostrZapsEnabled);
 
       if (nostrZapsEnabled) {
+        let zapperPubkey: string | null = null;
         if (nostrZapperMode === "custom") {
           if (trimmedCustomNsec) {
-            await saveCustomNostrZapperNsec(trimmedCustomNsec);
+            zapperPubkey = await saveCustomNostrZapperNsec(trimmedCustomNsec);
           } else {
-            await refreshNostrZapperKey();
+            zapperPubkey = await refreshNostrZapperKey();
           }
         } else if (storedNostrZapperMode === "custom") {
-          await useDerivedNostrZapperKey();
+          zapperPubkey = await useDerivedNostrZapperKey();
         } else {
-          await refreshNostrZapperKey();
+          zapperPubkey = await refreshNostrZapperKey();
+        }
+
+        if (!zapperPubkey) {
+          throw new Error("Failed to load Nostr zapper key");
         }
       } else if (nostrZapperMode === "derived" && storedNostrZapperMode === "custom") {
         await useDerivedNostrZapperKey();
       }
+
+      await changeNostrZapsEnabled(nostrZapsEnabled);
 
       if (navigation.isFocused()) {
         navigation.goBack();

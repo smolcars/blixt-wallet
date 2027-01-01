@@ -253,12 +253,48 @@ test("validateZapRequest enforces NIP-57 Appendix D rejection rules", () => {
             tags: [
               ["p", RECIPIENT_PUBKEY],
               ["a", "not-a-coordinate"],
+              ["relays", "wss://nos.lol"],
             ],
           }),
         ),
         { amountMsat: 21000, zapperPubkeyHex: ZAPPER_PUBKEY },
       ),
     /valid event coordinate/,
+  );
+
+  // Missing relays tag
+  assert.throws(
+    () =>
+      validateZapRequest(
+        JSON.stringify(
+          createSignedZapRequest({
+            tags: [
+              ["p", RECIPIENT_PUBKEY],
+              ["amount", "21000"],
+            ],
+          }),
+        ),
+        { amountMsat: 21000, zapperPubkeyHex: ZAPPER_PUBKEY },
+      ),
+    /at least one valid relay/,
+  );
+
+  // Only invalid/blocked relays
+  assert.throws(
+    () =>
+      validateZapRequest(
+        JSON.stringify(
+          createSignedZapRequest({
+            tags: [
+              ["p", RECIPIENT_PUBKEY],
+              ["amount", "21000"],
+              ["relays", "ws://127.0.0.1:8080", "https://example.com"],
+            ],
+          }),
+        ),
+        { amountMsat: 21000, zapperPubkeyHex: ZAPPER_PUBKEY, chain: "mainnet" },
+      ),
+    /at least one valid relay/,
   );
 });
 

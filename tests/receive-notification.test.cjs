@@ -5,13 +5,20 @@ const babel = require("@babel/core");
 const { createStore, thunk } = require("easy-peasy");
 const { Invoice_InvoiceState } = require("react-native-turbo-lnd/protos/lightning_pb");
 
-function loadReceiveModule(lnd) {
-  const { code } = babel.transformFileSync(path.join(__dirname, "../src/state/Receive.ts"), {
+function loadTs(file, imports = {}) {
+  const { code } = babel.transformFileSync(path.join(__dirname, "../src", file), {
     babelrc: false,
     configFile: false,
     plugins: ["@babel/plugin-transform-typescript", "@babel/plugin-transform-modules-commonjs"],
   });
-  const imports = {
+  const exports = {};
+  new Function("require", "exports", code)((name) => imports[name] ?? require(name), exports);
+  return exports;
+}
+
+function loadReceiveModule(lnd) {
+  return loadTs("state/Receive.ts", {
+    "../utils/lndmobile": loadTs("utils/lndmobile.ts"),
     "../utils/NameDesc": { setupDescription: (desc) => desc },
     "../utils/bitcoin-units": {
       valueFiat: () => 5.2,
@@ -30,15 +37,14 @@ function loadReceiveModule(lnd) {
       TLV_WHATSAT_MESSAGE: 34349334,
     },
     "../utils/lightning-services": { identifyService: () => null },
+    "../utils/nostr": { extractZapRequestMetadata: () => null },
+    "../utils/build": { Chain: "mainnet" },
     "./../utils/log": {
       __esModule: true,
       default: () => ({ d() {}, i() {}, w() {}, e() {} }),
     },
     "react-native-turbo-lnd": lnd,
-  };
-  const exports = {};
-  new Function("require", "exports", code)((name) => imports[name] ?? require(name), exports);
-  return exports;
+  });
 }
 
 function createReceiveHarness({ existingTransactions = [] } = {}) {
@@ -245,30 +251,51 @@ test("settled Lightning Box invoice push notification includes LUD-18 name and i
 });
 
 function loadLightningBoxModule(lnd) {
-  const { code } = babel.transformFileSync(path.join(__dirname, "../src/state/LightningBox.ts"), {
-    babelrc: false,
-    configFile: false,
-    plugins: ["@babel/plugin-transform-typescript", "@babel/plugin-transform-modules-commonjs"],
-  });
-  const imports = {
+  return loadTs("state/LightningBox.ts", {
+    "../utils/lndmobile": loadTs("utils/lndmobile.ts"),
+    "../utils/lightning-box-pay": loadTs("utils/lightning-box-pay.ts"),
+    "../storage/database/lnurl-pay-onchain": loadTs("storage/database/lnurl-pay-onchain.ts"),
+    "react-native-turbo-lnd/protos/lightning_pb": { AddressType: {} },
     "react-native-hash": {
       CONSTANTS: { HashAlgorithms: { sha256: "sha256" } },
       JSHash: async () => "00".repeat(32),
     },
     "../utils": {
+      bytesToHexString: (bytes) => Buffer.from(bytes).toString("hex"),
       hexToUint8Array: (hex) => Uint8Array.from(Buffer.from(hex, "hex")),
+      stringToUint8Array: (str) => Uint8Array.from(Buffer.from(str, "utf8")),
       uint8ArrayToUnicodeString: (bytes) => Buffer.from(bytes).toString("utf8"),
       unicodeStringToUint8Array: (str) => Uint8Array.from(Buffer.from(str, "utf8")),
+    },
+    "../utils/build": { Chain: "mainnet" },
+    "../lndmobile/index": { generateSecureRandom: async (len) => new Uint8Array(len) },
+    "../storage/keystore": {
+      getNostrZapperPrivkey: async () => null,
+      setNostrZapperPrivkey: async () => {},
+      removeNostrZapperPrivkey: async () => {},
+    },
+    "../utils/nostr": {
+      NOSTR_ZAPPER_DERIVATION_PHRASE: "test",
+      buildZapReceipt: () => {
+        throw new Error("not implemented");
+      },
+      computeDescriptionHashHex: () => "00".repeat(32),
+      decodeNsec: () => new Uint8Array(32),
+      deriveZapperPrivateKeyFromSignature: () => new Uint8Array(32),
+      encodeNsec: () => "nsec1test",
+      extractZapRequestMetadata: () => null,
+      getPublicKeyHex: () => "00".repeat(32),
+      publishZapReceiptToRelays: async () => ({ published: false, results: [] }),
+      validateZapRequest: () => {
+        throw new Error("not implemented");
+      },
     },
     "./../utils/log": {
       __esModule: true,
       default: () => ({ d() {}, i() {}, w() {}, e() {} }),
     },
     "react-native-turbo-lnd": lnd,
-  };
-  const exports = {};
-  new Function("require", "exports", code)((name) => imports[name] ?? require(name), exports);
-  return exports;
+  });
 }
 
 test("settled invoice falls back to stored LUD-18 payer data when temp data is absent", async () => {
@@ -403,9 +430,6 @@ test("Lightning Box LUD-18 payerdata flows into settled push notification", asyn
     peer: Uint8Array.from([1, 2, 3]),
     data: Uint8Array.from(Buffer.from(JSON.stringify(p2pPayload), "utf8")),
   });
-
-  // Wait a tick for addInvoice thunk inside subscribeCustomMessages to complete
-  await new Promise((resolve) => setTimeout(resolve, 10));
 
   await onInvoice({
     rHash: rHashBytes,

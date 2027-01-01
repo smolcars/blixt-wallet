@@ -149,6 +149,9 @@
       "secretMessage": "Secret message"
     },
     "payer": "Payer",
+    "payerName": "Payer name",
+    "payerLightningAddress": "Payer's Lightning Address",
+    "payerEmail": "Payer email",
     "recipient": "Recipient",
     "amountInFiatTimeOfPayment": "Amount in Fiat (Time of Payment)",
     "numberOfHops": "Number of hops",
@@ -380,6 +383,7 @@
     "totalFees": "Fees",
     "label": "Label",
     "destAddresses": "Destination",
+    "comment": "Payer comment",
     "numConfirmations": "Confirmations",
     "blockHeight": "Block height",
     "blockHash": "Block hash",

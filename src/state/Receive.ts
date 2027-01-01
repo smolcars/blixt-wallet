@@ -14,6 +14,7 @@ import {
 } from "../utils";
 import { TLV_RECORD_NAME, TLV_SATOGRAM, TLV_WHATSAT_MESSAGE } from "../utils/constants";
 import { identifyService } from "../utils/lightning-services";
+import { isLndStreamClosed } from "../utils/lndmobile";
 import { ILNUrlPayResponsePayerData } from "./LNURL";
 import { extractZapRequestMetadata } from "../utils/nostr";
 import { Chain } from "../utils/build";
@@ -39,7 +40,6 @@ interface IInvoiceTempData {
   payer: string | null;
   type: ITransaction["type"];
   website: string | null;
-  callback?: (pr: string) => void;
   lightningBox?: {
     descHash: Uint8Array;
     payerData?: ILNUrlPayResponsePayerData;
@@ -47,15 +47,13 @@ interface IInvoiceTempData {
   };
 }
 
-interface IReceiveModelAddInvoicePayload {
+type IReceiveModelAddInvoicePayload = {
   description: string;
-  sat: number;
-  msat?: number;
   expiry?: number;
   tmpData?: IInvoiceTempData;
   preimage?: Uint8Array;
   skipNameDesc?: boolean;
-}
+} & ({ sat: number } | { msat: number });
 
 interface IReceiveModelAddInvoiceBlixtLspPayload {
   description: string;
@@ -149,9 +147,7 @@ export const receive: IReceiveModel = {
       : setupDescription(payload.description, name);
 
     const result = await addInvoice({
-      ...(payload.msat !== undefined
-        ? { valueMsat: BigInt(payload.msat) }
-        : { value: BigInt(payload.sat) }),
+      ...("msat" in payload ? { valueMsat: BigInt(payload.msat) } : { value: BigInt(payload.sat) }),
       memo: description,
       expiry: payload.expiry ? BigInt(payload.expiry) : BigInt(invoiceExpiry),
       descriptionHash: payload.tmpData?.lightningBox?.descHash,
@@ -379,15 +375,10 @@ export const receive: IReceiveModel = {
             transaction.identifiedService = "hampus";
           }
 
-          // Persist to SQLite before forwarding the BOLT11 invoice or publishing zap receipts
-          // so zap metadata survives any restart between OPEN and SETTLED.
+          // Persist to SQLite before publishing zap receipts so zap metadata survives restarts.
           await dispatch.transaction.syncTransaction(transaction);
 
-          if (invoice.state === Invoice_InvoiceState.OPEN) {
-            if (tmpData.callback) {
-              await tmpData.callback(invoice.paymentRequest);
-            }
-          } else if (
+          if (
             invoice.state === Invoice_InvoiceState.SETTLED &&
             transaction.nostrZapRequest &&
             transaction.nostrZapReceiptStatus !== "PUBLISHED"
@@ -415,6 +406,10 @@ export const receive: IReceiveModel = {
         }
       },
       (e) => {
+        actions.setInvoiceSubscriptionStarted(false);
+        if (isLndStreamClosed(e)) {
+          return;
+        }
         log.w("An error occourred inside receive invoice subscription", [e]);
       },
     );

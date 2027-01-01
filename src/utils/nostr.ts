@@ -559,6 +559,9 @@ export function validateZapRequest(
   const rawRelays = relayTags.flatMap((t) => t.slice(1));
   const chain = options.chain ?? "mainnet";
   const relays = sanitizeRelayList([...rawRelays, ...(options.fallbackRelays ?? [])], chain);
+  if (relays.length === 0) {
+    throw new Error("Zap request must include at least one valid relay");
+  }
 
   return {
     rawJson,

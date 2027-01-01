@@ -5,6 +5,7 @@ import { bytesToHexString } from "../utils";
 import { IStoreModel } from "./index";
 
 import { channelAcceptor } from "react-native-turbo-lnd";
+import { isLndStreamClosed } from "../utils/lndmobile";
 import { CommitmentType } from "react-native-turbo-lnd/protos/lightning_pb";
 
 import logger from "../utils/log";
@@ -61,8 +62,11 @@ export const channelAcceptanceManager: IChannelAcceptanceManagerModel = {
         });
       },
       (error) => {
-        log.e("Channel acceptance error: ", [error]);
         close();
+        if (isLndStreamClosed(error)) {
+          return;
+        }
+        log.e("Channel acceptance error: ", [error]);
       },
     );
   }),

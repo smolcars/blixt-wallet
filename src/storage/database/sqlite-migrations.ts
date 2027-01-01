@@ -1,3 +1,16 @@
+import type { Database } from "react-native-turbo-sqlite";
+
+const lnurlPayOnchainSchema = `CREATE TABLE IF NOT EXISTS lnurl_pay_onchain_request (
+    address TEXT NOT NULL PRIMARY KEY,
+    amountSat TEXT NOT NULL,
+    descriptionHash TEXT NOT NULL,
+    lightningAddress TEXT,
+    comment TEXT,
+    lud18PayerDataName TEXT,
+    lud18PayerDataIdentifier TEXT,
+    lud18PayerDataEmail TEXT
+  )`;
+
 const schema = [
   `CREATE TABLE tx (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -58,6 +71,8 @@ const schema = [
     type STRING NOT NULL
   )`,
 
+  lnurlPayOnchainSchema,
+
   `CREATE TABLE contact (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     domain TEXT NOT NULL,
@@ -74,5 +89,28 @@ const schema = [
 const migrations: string[][] = [];
 
 export const getInitialSchema = () => schema;
+
+export const migrateLnurlPayOnchain = async (db: Database) => {
+  await db.executeSql(lnurlPayOnchainSchema, []);
+
+  // Preserve reservations issued by the first LNURL-pay builds. Keep their
+  // issuance order for the address gap check, even if setup is interrupted.
+  const { rows } = await db.executeSql(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'lnurl_onchain_request'",
+    [],
+  );
+  if (rows.length > 0) {
+    await db.executeSql(
+      `INSERT OR IGNORE INTO lnurl_pay_onchain_request
+         (address, amountSat, descriptionHash, lightningAddress, comment,
+          lud18PayerDataName, lud18PayerDataIdentifier, lud18PayerDataEmail)
+       SELECT address, amountSat, descriptionHash, lightningAddress, comment,
+              payerName, payerIdentifier, payerEmail
+       FROM lnurl_onchain_request ORDER BY rowid`,
+      [],
+    );
+    await db.executeSql("DROP TABLE lnurl_onchain_request", []);
+  }
+};
 
 export default migrations;

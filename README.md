@@ -29,13 +29,9 @@ powered by lnd and Neutrino SPV.
 - [x] Support for [Multi-Part Payments (MPP)](https://lightning.engineering/posts/2020-05-07-mpp/)
 - [x] Integrated Tor support
 - [x] Sending to Lightning Address
-- [ ] Automatically open channels when needed ([LSP](https://github.com/hsjoberg/dunder-lsp))
-- [ ] Receiving via Lightning Address by [Lightning Box](https://github.com/hsjoberg/lightning-box)
-- [ ] NFC
-
-## Known Bugs
-
-The wallet uses lnd that is young and might have bugs. Check [lnd bug list here](https://github.com/lightningnetwork/lnd/issues?q=is%3Aissue+is%3Aopen+label%3Abug).
+- [x] Automatically open channels when needed ([LSP](https://github.com/hsjoberg/dunder-lsp))
+- [x] Receiving via Lightning Address by [Lightning Box](https://github.com/hsjoberg/lightning-box)
+- [x] NFC
 
 ## Translation
 

@@ -1,5 +1,6 @@
 import { NativeModules } from "react-native";
 import { Database } from "react-native-turbo-sqlite";
+import { migrateLnurlPayOnchain } from "../storage/database/sqlite-migrations";
 import { LndChainBackend } from "../state/Lightning";
 import {
   getWalletCreated,
@@ -389,6 +390,8 @@ export const appMigration: IAppMigration[] = [
     },
   },
   // Version 43
+  { beforeLnd: migrateLnurlPayOnchain },
+  // Version 44
   {
     async beforeLnd(db, i) {
       await db.executeSql("ALTER TABLE tx ADD nostrZapRequest TEXT NULL", []);

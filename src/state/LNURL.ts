@@ -119,6 +119,14 @@ export interface ILNUrlPayResponsePayerData {
   identifier?: string;
 }
 
+export interface ILNUrlPaymentOption {
+  id: string;
+  type: string;
+  available?: boolean;
+  minSendable?: number;
+  maxSendable?: number;
+}
+
 export interface ILNUrlPayRequest {
   callback: string;
   maxSendable: number;
@@ -130,9 +138,11 @@ export interface ILNUrlPayRequest {
   payerData?: ILNUrlPayRequestPayerData;
   allowsNostr?: boolean;
   nostrPubkey?: string;
+  paymentOptions?: ILNUrlPaymentOption[];
 }
 
 export interface ILNUrlPayResponse {
+  paymentOption?: string;
   pr: string;
   successAction:
     | ILNUrlPayResponseSuccessActionAes
@@ -141,6 +151,13 @@ export interface ILNUrlPayResponse {
     | null;
   routes: any[]; // NOT SUPPORTED
   disposable?: boolean | null;
+}
+
+export interface ILNUrlOnchainPayResponse {
+  status: "OK";
+  paymentOption: "onchain";
+  paymentDestination: string;
+  paymentURI: string;
 }
 
 export interface ILNUrlPayResponseSuccessActionUrl {
@@ -515,7 +532,10 @@ export const lnUrl: ILNUrlModel = {
             }
           },
           (error) => {
-            log.e("subscribeInvoices error", [error]);
+            // This stream is awaited by a withdrawal request. Reject on closure
+            // too, otherwise the request remains pending without an invoice.
+            unsubscribe();
+            reject(new Error(error));
           },
         );
       });

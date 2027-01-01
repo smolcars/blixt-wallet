@@ -9,6 +9,7 @@ import { getNodeInfo, subscribeTransactions, walletBalance } from "react-native-
 import { convertBitcoinToFiat, formatBitcoin } from "../utils/bitcoin-units";
 import { NodeInfo } from "react-native-turbo-lnd/protos/lightning_pb";
 import { Flavor } from "../utils/build";
+import { isLndStreamClosed } from "../utils/lndmobile";
 
 const log = logger("Autopilot");
 
@@ -59,6 +60,10 @@ export const autopilot: IAutopilotModel = {
         }
       },
       (error) => {
+        actions.setTransactionSubscriptionStarted(false);
+        if (isLndStreamClosed(error)) {
+          return;
+        }
         log.e("Got error from SubscribeTransactions", [error]);
       },
     );
