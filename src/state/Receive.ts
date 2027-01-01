@@ -384,7 +384,7 @@ export const receive: IReceiveModel = {
             transaction.nostrZapReceiptStatus !== "PUBLISHED"
           ) {
             getStoreActions()
-              .lightningBox.publishZapReceipt({
+              .nostrZap.publishZapReceipt({
                 rHash,
                 rawZapRequestJson: transaction.nostrZapRequest,
                 paymentRequest: invoice.paymentRequest,

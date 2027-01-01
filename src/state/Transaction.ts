@@ -239,7 +239,7 @@ export const transaction: ITransactionModel = {
               actions.updateTransaction({ transaction: updated });
               if (updated.nostrZapRequest && updated.nostrZapReceiptStatus !== "PUBLISHED") {
                 getStoreActions()
-                  .lightningBox.publishZapReceipt({
+                  .nostrZap.publishZapReceipt({
                     rHash: updated.rHash,
                     rawZapRequestJson: updated.nostrZapRequest,
                     paymentRequest: check.paymentRequest || updated.paymentRequest,
@@ -277,7 +277,7 @@ export const transaction: ITransactionModel = {
     }
 
     getStoreActions()
-      .lightningBox?.retryPendingZapReceipts?.()
+      .nostrZap?.retryPendingZapReceipts?.()
       .catch((error: any) => {
         log.w("Failed retrying pending zap receipts from checkOpenTransactions", [
           error?.message ?? error,

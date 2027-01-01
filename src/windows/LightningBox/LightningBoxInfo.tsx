@@ -30,10 +30,8 @@ export default function LightningBoxInfo({ navigation }: ILightningBoxProps) {
   );
   const nostrZapsEnabled = useStoreState((store) => store.settings.lightningBoxNostrZapsEnabled);
   const nostrZapperMode = useStoreState((store) => store.settings.lightningBoxNostrZapperMode);
-  const nostrPubkey = useStoreState((store) => store.lightningBox.nostrPubkey);
-  const refreshNostrZapperKey = useStoreActions(
-    (store) => store.lightningBox.refreshNostrZapperKey,
-  );
+  const nostrPubkey = useStoreState((store) => store.nostrZap.nostrPubkey);
+  const refreshNostrZapperKey = useStoreActions((store) => store.nostrZap.refreshZapperKey);
 
   const [showQrCode, setShowQrCode] = useState(false);
 

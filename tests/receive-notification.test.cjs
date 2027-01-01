@@ -261,17 +261,9 @@ function loadLightningBoxModule(lnd) {
       JSHash: async () => "00".repeat(32),
     },
     "../utils": {
-      bytesToHexString: (bytes) => Buffer.from(bytes).toString("hex"),
       hexToUint8Array: (hex) => Uint8Array.from(Buffer.from(hex, "hex")),
       uint8ArrayToUnicodeString: (bytes) => Buffer.from(bytes).toString("utf8"),
       unicodeStringToUint8Array: (str) => Uint8Array.from(Buffer.from(str, "utf8")),
-    },
-    "../utils/lightning-box-zaps": {
-      clearCustomZapperKey: async () => {},
-      prepareZapInvoice: () => ({ status: "ERROR", reason: "Nostr zaps are not enabled." }),
-      publishZapReceiptOnce: async () => false,
-      refreshZapperKeypair: async () => null,
-      saveCustomZapperKey: async () => "",
     },
     "./../utils/log": {
       __esModule: true,

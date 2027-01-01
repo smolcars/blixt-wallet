@@ -59,14 +59,12 @@ export default function LightningBoxEdit({ navigation }: Props) {
     (store) => store.settings.changeLightningBoxNostrZapsEnabled,
   );
   const saveCustomNostrZapperNsec = useStoreActions(
-    (store) => store.lightningBox.saveCustomNostrZapperNsec,
+    (store) => store.nostrZap.saveCustomZapperNsec,
   );
   const useDerivedNostrZapperKey = useStoreActions(
-    (store) => store.lightningBox.useDerivedNostrZapperKey,
+    (store) => store.nostrZap.useDerivedZapperKey,
   );
-  const refreshNostrZapperKey = useStoreActions(
-    (store) => store.lightningBox.refreshNostrZapperKey,
-  );
+  const refreshNostrZapperKey = useStoreActions((store) => store.nostrZap.refreshZapperKey);
 
   const [message, setMessage] = useState(profile.message);
   const [longDescription, setLongDescription] = useState(profile.longDescription);

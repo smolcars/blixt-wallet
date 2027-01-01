@@ -96,13 +96,6 @@ async function receiver(t) {
       unicodeStringToUint8Array: (str) => Buffer.from(str),
       hexToUint8Array: (hex) => Buffer.from(hex, "hex"),
     },
-    "../utils/lightning-box-zaps": {
-      clearCustomZapperKey: async () => {},
-      prepareZapInvoice: () => ({ status: "ERROR", reason: "Nostr zaps are not enabled." }),
-      publishZapReceiptOnce: async () => false,
-      refreshZapperKeypair: async () => null,
-      saveCustomZapperKey: async () => "",
-    },
     "../utils/lightning-box-pay": pay,
     "../utils/lndmobile": lndmobile,
     "../storage/database/lnurl-pay-onchain": requests,

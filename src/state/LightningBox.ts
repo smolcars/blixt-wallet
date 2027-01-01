@@ -1,4 +1,4 @@
-import { Action, action, Thunk, thunk } from "easy-peasy";
+import { Thunk, thunk } from "easy-peasy";
 import { CONSTANTS, JSHash } from "react-native-hash";
 import { newAddress, sendCustomMessage, subscribeCustomMessages } from "react-native-turbo-lnd";
 import { AddressType } from "react-native-turbo-lnd/protos/lightning_pb";
@@ -24,13 +24,6 @@ import {
   onchainPayResponse,
   parsePayCallback,
 } from "../utils/lightning-box-pay";
-import {
-  clearCustomZapperKey,
-  prepareZapInvoice,
-  publishZapReceiptOnce,
-  refreshZapperKeypair,
-  saveCustomZapperKey,
-} from "../utils/lightning-box-zaps";
 import {
   canIssueAddress,
   saveOnchainRequest,
@@ -65,120 +58,18 @@ interface ILnurlPayForwardP2PMessage {
   metadata?: { lightningAddress?: string; supportsPaymentOptions?: boolean };
 }
 
-export interface IPublishZapReceiptPayload {
-  rHash: string;
-  rawZapRequestJson: string;
-  paymentRequest: string;
-  preimageHex?: string;
-  settleDate?: number;
-}
-
 export interface ILightningBoxModel {
-  nostrPubkey: string | null;
-  setNostrPubkey: Action<ILightningBoxModel, string | null>;
-
-  initialize: Thunk<ILightningBoxModel, void, any, IStoreModel>;
-  refreshNostrZapperKey: Thunk<ILightningBoxModel, void, any, IStoreModel, Promise<string | null>>;
-  saveCustomNostrZapperNsec: Thunk<ILightningBoxModel, string, any, IStoreModel, Promise<string>>;
-  useDerivedNostrZapperKey: Thunk<ILightningBoxModel, void, any, IStoreModel, Promise<string | null>>;
-  publishZapReceipt: Thunk<
-    ILightningBoxModel,
-    IPublishZapReceiptPayload,
-    any,
-    IStoreModel,
-    Promise<boolean>
-  >;
-  retryPendingZapReceipts: Thunk<ILightningBoxModel, void, any, IStoreModel>;
+  initialize: Thunk<ILightningBoxModel>;
   subscribeCustomMessages: Thunk<ILightningBoxModel, void, any, IStoreModel>;
 }
 
 export const lightningBox: ILightningBoxModel = {
-  nostrPubkey: null,
-
-  setNostrPubkey: action((state, payload) => {
-    state.nostrPubkey = payload;
-  }),
-
-  initialize: thunk(async (actions, _, { getStoreState }) => {
+  initialize: thunk(async (actions) => {
     log.i("Initializing Lightning Box subsystem");
-    if (getStoreState().settings.lightningBoxNostrZapsEnabled) {
-      await actions.refreshNostrZapperKey();
-    }
     await actions.subscribeCustomMessages();
-    // Retry any settled zaps whose receipt publishing previously failed or was interrupted.
-    actions.retryPendingZapReceipts().catch((error: any) => {
-      log.w("Failed retrying pending zap receipts", [error?.message ?? error]);
-    });
   }),
 
-  refreshNostrZapperKey: thunk(async (actions, _, { getState, getStoreState }) => {
-    return await refreshZapperKeypair(
-      getStoreState().settings.lightningBoxNostrZapperMode,
-      actions.setNostrPubkey,
-      () => getState().nostrPubkey,
-    );
-  }),
-
-  saveCustomNostrZapperNsec: thunk(async (actions, nsecInput, { getStoreActions }) => {
-    return await saveCustomZapperKey(
-      nsecInput,
-      async () => {
-        await getStoreActions().settings.changeLightningBoxNostrZapperMode("custom");
-      },
-      actions.setNostrPubkey,
-    );
-  }),
-
-  useDerivedNostrZapperKey: thunk(async (actions, _, { getStoreActions }) => {
-    await clearCustomZapperKey(async () => {
-      await getStoreActions().settings.changeLightningBoxNostrZapperMode("derived");
-    });
-    return await actions.refreshNostrZapperKey();
-  }),
-
-  publishZapReceipt: thunk(async (actions, payload, { getStoreState, getStoreActions }) => {
-    const existingTx = getStoreState().transaction.getTransactionByRHash(payload.rHash);
-    if (existingTx?.nostrZapReceiptStatus === "PUBLISHED") {
-      return true;
-    }
-
-    return await publishZapReceiptOnce({
-      ...payload,
-      fallbackDate: existingTx?.date ? Number(existingTx.date) : undefined,
-      zapperMode: getStoreState().settings.lightningBoxNostrZapperMode,
-      onPubkeyLoaded: actions.setNostrPubkey,
-      onStatusChange: async (status) => {
-        const latestTx =
-          getStoreState().transaction.getTransactionByRHash(payload.rHash) ?? existingTx;
-        if (latestTx) {
-          await getStoreActions().transaction.syncTransaction({
-            ...latestTx,
-            nostrZapRequest: latestTx.nostrZapRequest ?? payload.rawZapRequestJson,
-            nostrZapReceiptStatus: status,
-          });
-        }
-      },
-    });
-  }),
-
-  retryPendingZapReceipts: thunk(async (actions, _, { getStoreState }) => {
-    for (const tx of getStoreState().transaction.transactions) {
-      if (
-        tx.status === "SETTLED" &&
-        tx.nostrZapRequest &&
-        (tx.nostrZapReceiptStatus === "PENDING" || tx.nostrZapReceiptStatus === "FAILED")
-      ) {
-        await actions.publishZapReceipt({
-          rHash: tx.rHash,
-          rawZapRequestJson: tx.nostrZapRequest,
-          paymentRequest: tx.paymentRequest,
-          preimageHex: bytesToHexString(tx.preimage),
-        });
-      }
-    }
-  }),
-
-  subscribeCustomMessages: thunk(async (actions, _2, { getState, getStoreActions, getStoreState }) => {
+  subscribeCustomMessages: thunk(async (_, _2, { getStoreActions, getStoreState }) => {
     let relay: { server: string; pubkey: Promise<string> } | undefined;
 
     async function isRelay(peer: Uint8Array) {
@@ -193,32 +84,6 @@ export const lightningBox: ILightningBoxModel = {
         relay = undefined;
         return false;
       }
-    }
-
-    async function getActiveZapperPubkey(): Promise<string | null> {
-      if (!getStoreState().settings.lightningBoxNostrZapsEnabled) return null;
-      return getState().nostrPubkey ?? (await actions.refreshNostrZapperKey());
-    }
-
-    async function handleDiscovery(
-      peer: Uint8Array,
-      metadataStr: string,
-      supportsOptions: boolean,
-    ) {
-      const { channel, db, onChain } = getStoreState();
-      const onchainAvailable =
-        supportsOptions &&
-        !!db &&
-        (await isRelay(peer)) &&
-        (await canIssueAddress(db, onChain.transactions).catch(() => false));
-      const nostrPubkey = await getActiveZapperPubkey();
-      return lightningBoxPayRequest(
-        metadataStr,
-        channel.remoteBalance,
-        supportsOptions,
-        onchainAvailable,
-        nostrPubkey,
-      );
     }
 
     async function handleOnchainCallback(
@@ -249,7 +114,7 @@ export const lightningBox: ILightningBoxModel = {
       });
     }
 
-    async function handlePayCallback(
+    async function callback(
       data: Record<string, unknown>,
       metadata: string,
       identifier?: string,
@@ -259,35 +124,12 @@ export const lightningBox: ILightningBoxModel = {
       const { msat, payerData, comment, rawPayerData } = payment;
 
       if (data.nostr !== undefined && data.nostr !== "") {
-        const zapsEnabled = getStoreState().settings.lightningBoxNostrZapsEnabled;
-        const zapperPubkey =
-          zapsEnabled && payment.option === "lightning" && typeof data.nostr === "string"
-            ? await getActiveZapperPubkey()
-            : null;
-        const prepared = prepareZapInvoice({
+        return await getStoreActions().nostrZap.createZapInvoice({
           rawNostr: data.nostr,
-          amountMsat: msat,
-          paymentOption: payment.option,
-          zapsEnabled,
-          zapperPubkey,
-        });
-        if ("status" in prepared) return prepared;
-
-        const { paymentRequest } = await getStoreActions().receive.addInvoice({
-          description: prepared.description,
           msat,
-          skipNameDesc: true,
-          tmpData: {
-            payer: null,
-            type: "LIGHTNINGBOX_FORWARD",
-            website: null,
-            lightningBox: {
-              descHash: prepared.descHash,
-              nostrZapRequest: prepared.rawZapRequestJson,
-            },
-          },
+          paymentOption: payment.option,
+          requestedPaymentOption: data.paymentOption,
         });
-        return lightningPayResponse(paymentRequest, data.paymentOption);
       }
 
       // LUD-18 covers the original JSON bytes, including whitespace and field order.
@@ -323,7 +165,8 @@ export const lightningBox: ILightningBoxModel = {
             return;
           }
 
-          const { lightningBoxProfile, lightningBoxAddress } = getStoreState().settings;
+          const { settings, channel, db, onChain } = getStoreState();
+          const { lightningBoxProfile, lightningBoxAddress } = settings;
           const identifier =
             typeof payload.metadata?.lightningAddress === "string"
               ? payload.metadata.lightningAddress
@@ -337,19 +180,29 @@ export const lightningBox: ILightningBoxModel = {
 
           let data;
           if (payload.request === "LNURLPAY_REQUEST1") {
-            data = await handleDiscovery(customMessage.peer, metadataStr, supportsOptions);
+            const available =
+              supportsOptions &&
+              !!db &&
+              (await isRelay(customMessage.peer)) &&
+              (await canIssueAddress(db, onChain.transactions).catch(() => false));
+            const nostrPubkey = await getStoreActions().nostrZap?.getActiveZapperPubkey();
+            data = lightningBoxPayRequest(
+              metadataStr,
+              channel.remoteBalance,
+              supportsOptions,
+              available,
+              nostrPubkey,
+            );
           } else if (
             payload.data?.paymentOption === "onchain" &&
             (!supportsOptions || !(await isRelay(customMessage.peer)))
           ) {
             data = { status: "ERROR", reason: "Unsupported paymentOption" };
           } else {
-            data = await handlePayCallback(payload.data ?? {}, metadataStr, identifier).catch(
-              () => {
-                log.w("Failed to create Lightning Box payment request");
-                return { status: "ERROR", reason: "Unable to create payment request" };
-              },
-            );
+            data = await callback(payload.data ?? {}, metadataStr, identifier).catch(() => {
+              log.w("Failed to create Lightning Box payment request");
+              return { status: "ERROR", reason: "Unable to create payment request" };
+            });
           }
 
           const response = { id: payload.id, request: `${payload.request}_RESPONSE`, data };

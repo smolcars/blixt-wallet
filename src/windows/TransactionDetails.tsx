@@ -131,7 +131,7 @@ export default function TransactionDetails({ route, navigation }: ITransactionDe
   const [mapActive, setMapActive] = useState(false);
   const [retryingZapReceipt, setRetryingZapReceipt] = useState(false);
   const syncTransaction = useStoreActions((store) => store.transaction.syncTransaction);
-  const publishZapReceipt = useStoreActions((store) => store.lightningBox.publishZapReceipt);
+  const publishZapReceipt = useStoreActions((store) => store.nostrZap.publishZapReceipt);
 
   const [currentScreen, setCurrentScreen] = useState<"Overview" | "Map">("Overview");
   const showInvoiceQr = transaction?.status === "OPEN" && transaction.type !== "LNURL";
