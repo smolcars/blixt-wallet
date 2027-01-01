@@ -223,9 +223,10 @@ export const transaction: ITransactionModel = {
           );
         } else {
           const check = await lookupInvoice({ rHash: hexToUint8Array(tx.rHash) });
+          const latestTx = getState().getTransactionByRHash(tx.rHash) ?? tx;
           if (check.state === Invoice_InvoiceState.SETTLED) {
             const updated: ITransaction = {
-              ...tx,
+              ...latestTx,
               status: "SETTLED",
               value: check.amtPaidSat,
               valueMsat: check.amtPaidMsat,

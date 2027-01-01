@@ -176,8 +176,7 @@ export const lightning: ILightningModel = {
         dispatch.deeplinkManager.initialize(),
         dispatch.blixtLsp.initialize(),
         dispatch.channelAcceptanceManager.initialize(),
-        dispatch.lightningBox.initialize(),
-        dispatch.nostrZap.initialize(),
+        dispatch.nostrZap.initialize().then(() => dispatch.lightningBox.initialize()),
       ]);
 
       if (PLATFORM === "android") {

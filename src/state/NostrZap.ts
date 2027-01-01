@@ -32,6 +32,8 @@ const log = logger("NostrZap");
 // Cached in memory so LNURLPAY_REQUEST1/2 do not re-hit keystore or LND on every request.
 let cachedZapperKey: { mode: NostrZapperMode; privkey: Uint8Array; pubkey: string } | null = null;
 let signerGeneration = 0;
+let inFlightRefresh: { mode: NostrZapperMode; generation: number; promise: Promise<string | null> } | null =
+  null;
 const publishingZapReceipts = new Map<string, Promise<boolean>>();
 
 async function loadZapperKeypair(
@@ -160,23 +162,40 @@ export const nostrZap: INostrZapModel = {
   }),
 
   refreshZapperKey: thunk(async (actions, _, { getState, getStoreState }) => {
-    const generation = ++signerGeneration;
-    try {
-      cachedZapperKey = null;
-      const mode = getStoreState().settings.lightningBoxNostrZapperMode;
-      const { pubkey } = await loadZapperKeypair(mode, generation);
-      if (generation !== signerGeneration) {
-        return getState().nostrPubkey;
-      }
-      actions.setNostrPubkey(pubkey);
-      return pubkey;
-    } catch (error: any) {
-      log.e("Failed to load Nostr zapper key", [error?.message ?? error]);
-      if (generation === signerGeneration) {
-        actions.setNostrPubkey(null);
-      }
-      return null;
+    const mode = getStoreState().settings.lightningBoxNostrZapperMode;
+    if (
+      inFlightRefresh &&
+      inFlightRefresh.mode === mode &&
+      inFlightRefresh.generation === signerGeneration
+    ) {
+      return await inFlightRefresh.promise;
     }
+
+    const generation = ++signerGeneration;
+    const promise = (async () => {
+      try {
+        cachedZapperKey = null;
+        const { pubkey } = await loadZapperKeypair(mode, generation);
+        if (generation !== signerGeneration) {
+          return getState().nostrPubkey;
+        }
+        actions.setNostrPubkey(pubkey);
+        return pubkey;
+      } catch (error: any) {
+        log.e("Failed to load Nostr zapper key", [error?.message ?? error]);
+        if (generation === signerGeneration) {
+          actions.setNostrPubkey(null);
+        }
+        return null;
+      } finally {
+        if (inFlightRefresh?.generation === generation) {
+          inFlightRefresh = null;
+        }
+      }
+    })();
+
+    inFlightRefresh = { mode, generation, promise };
+    return await promise;
   }),
 
   saveCustomZapperNsec: thunk(async (actions, nsecInput, { getStoreActions }) => {
@@ -184,6 +203,7 @@ export const nostrZap: INostrZapModel = {
     const normalizedNsec = encodeNsec(privkey);
     const pubkey = getPublicKeyHex(privkey);
     const generation = ++signerGeneration;
+    inFlightRefresh = null;
 
     await setNostrZapperPrivkey(normalizedNsec);
     await getStoreActions().settings.changeLightningBoxNostrZapperMode("custom");
@@ -196,6 +216,7 @@ export const nostrZap: INostrZapModel = {
 
   useDerivedZapperKey: thunk(async (actions, _, { getStoreActions }) => {
     ++signerGeneration;
+    inFlightRefresh = null;
     cachedZapperKey = null;
     await removeNostrZapperPrivkey();
     await getStoreActions().settings.changeLightningBoxNostrZapperMode("derived");
