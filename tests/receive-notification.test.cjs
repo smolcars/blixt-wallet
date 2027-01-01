@@ -263,32 +263,15 @@ function loadLightningBoxModule(lnd) {
     "../utils": {
       bytesToHexString: (bytes) => Buffer.from(bytes).toString("hex"),
       hexToUint8Array: (hex) => Uint8Array.from(Buffer.from(hex, "hex")),
-      stringToUint8Array: (str) => Uint8Array.from(Buffer.from(str, "utf8")),
       uint8ArrayToUnicodeString: (bytes) => Buffer.from(bytes).toString("utf8"),
       unicodeStringToUint8Array: (str) => Uint8Array.from(Buffer.from(str, "utf8")),
     },
-    "../utils/build": { Chain: "mainnet" },
-    "../lndmobile/index": { generateSecureRandom: async (len) => new Uint8Array(len) },
-    "../storage/keystore": {
-      getNostrZapperPrivkey: async () => null,
-      setNostrZapperPrivkey: async () => {},
-      removeNostrZapperPrivkey: async () => {},
-    },
-    "../utils/nostr": {
-      NOSTR_ZAPPER_DERIVATION_PHRASE: "test",
-      buildZapReceipt: () => {
-        throw new Error("not implemented");
-      },
-      computeDescriptionHashHex: () => "00".repeat(32),
-      decodeNsec: () => new Uint8Array(32),
-      deriveZapperPrivateKeyFromSignature: () => new Uint8Array(32),
-      encodeNsec: () => "nsec1test",
-      extractZapRequestMetadata: () => null,
-      getPublicKeyHex: () => "00".repeat(32),
-      publishZapReceiptToRelays: async () => ({ published: false, results: [] }),
-      validateZapRequest: () => {
-        throw new Error("not implemented");
-      },
+    "../utils/lightning-box-zaps": {
+      clearCustomZapperKey: async () => {},
+      prepareZapInvoice: () => ({ status: "ERROR", reason: "Nostr zaps are not enabled." }),
+      publishZapReceiptOnce: async () => false,
+      refreshZapperKeypair: async () => null,
+      saveCustomZapperKey: async () => "",
     },
     "./../utils/log": {
       __esModule: true,

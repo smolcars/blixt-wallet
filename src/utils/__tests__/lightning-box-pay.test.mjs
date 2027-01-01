@@ -10,7 +10,6 @@ import {
 import * as requests from "../../storage/database/lnurl-pay-onchain.ts";
 import * as pay from "../lightning-box-pay.ts";
 import * as lndmobile from "../lndmobile.ts";
-import * as nostr from "../nostr.ts";
 
 function database(t) {
   const db = new DatabaseSync(":memory:");
@@ -95,17 +94,15 @@ async function receiver(t) {
       bytesToHexString: (b) => b.toString("hex"),
       uint8ArrayToUnicodeString: (b) => b.toString(),
       unicodeStringToUint8Array: (str) => Buffer.from(str),
-      stringToUint8Array: (str) => Buffer.from(str),
       hexToUint8Array: (hex) => Buffer.from(hex, "hex"),
     },
-    "../utils/build": { Chain: "regtest" },
-    "../lndmobile/index": { generateSecureRandom: async (len) => Buffer.alloc(len, 1) },
-    "../storage/keystore": {
-      getNostrZapperPrivkey: async () => null,
-      setNostrZapperPrivkey: async () => {},
-      removeNostrZapperPrivkey: async () => {},
+    "../utils/lightning-box-zaps": {
+      clearCustomZapperKey: async () => {},
+      prepareZapInvoice: () => ({ status: "ERROR", reason: "Nostr zaps are not enabled." }),
+      publishZapReceiptOnce: async () => false,
+      refreshZapperKeypair: async () => null,
+      saveCustomZapperKey: async () => "",
     },
-    "../utils/nostr": nostr,
     "../utils/lightning-box-pay": pay,
     "../utils/lndmobile": lndmobile,
     "../storage/database/lnurl-pay-onchain": requests,

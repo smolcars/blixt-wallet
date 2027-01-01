@@ -1,20 +1,42 @@
 import type {
   ILNUrlOnchainPayResponse,
   ILNUrlPayRequest,
+  ILNUrlPayRequestMetadata,
+  ILNUrlPayResponse,
   ILNUrlPayResponseError,
   ILNUrlPayResponsePayerData,
 } from "../state/LNURL";
+import type { LightningBoxProfile } from "../storage/app";
 
 const COMMENT_LIMIT = 500;
 // Default Bitcoin Core dust threshold for a P2TR output.
 const ONCHAIN_MIN_MSAT = 330_000;
 const ONCHAIN_MAX_MSAT = Math.floor(Number.MAX_SAFE_INTEGER / 1000) * 1000;
 
+export function buildLightningBoxMetadata(
+  profile: Pick<LightningBoxProfile, "message" | "longDescription" | "picture">,
+  lightningBoxAddress: string,
+  identifier?: string,
+): string {
+  const metadata: ILNUrlPayRequestMetadata = [["text/plain", profile.message]];
+  if (profile.longDescription) {
+    metadata.push(["text/long-desc", profile.longDescription]);
+  }
+  if (identifier) {
+    metadata.push(["text/identifier", identifier]);
+    if (profile.picture && identifier.toLowerCase() === lightningBoxAddress.toLowerCase()) {
+      metadata.push([profile.picture.type, profile.picture.data]);
+    }
+  }
+  return JSON.stringify(metadata);
+}
+
 export function lightningBoxPayRequest(
   metadata: string,
   remoteBalance: bigint,
   supportsPaymentOptions: boolean,
   onchainAvailable: boolean,
+  nostrPubkey?: string | null,
 ): Omit<ILNUrlPayRequest, "callback"> {
   const lightningMax = Number(remoteBalance) * 1000;
   const request: Omit<ILNUrlPayRequest, "callback"> = {
@@ -29,6 +51,10 @@ export function lightningBoxPayRequest(
       email: { mandatory: false },
     },
   };
+  if (nostrPubkey) {
+    request.allowsNostr = true;
+    request.nostrPubkey = nostrPubkey;
+  }
   // Older relays drop paymentOption, so they can only serve the legacy flow.
   if (supportsPaymentOptions) {
     request.maxSendable = Math.max(lightningMax, ONCHAIN_MAX_MSAT);
@@ -98,6 +124,18 @@ export function parsePayCallback(
   }
 
   return { option: paymentOption, msat, comment, payerData, rawPayerData: payerdata ?? "" };
+}
+
+export function lightningPayResponse(
+  paymentRequest: string,
+  paymentOption?: unknown,
+): ILNUrlPayResponse {
+  return {
+    pr: paymentRequest,
+    routes: [],
+    successAction: null,
+    ...(paymentOption === "lightning" && { paymentOption: "lightning" }),
+  };
 }
 
 export function onchainPayResponse(address: string, sat: number): ILNUrlOnchainPayResponse {
